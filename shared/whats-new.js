@@ -48,6 +48,60 @@
 
 window.DFL_UPDATES = [
   {
+    id: '2026-11-29-customer-screen',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'A tidier customer screen',
+    items: [
+      'When you open a customer, their sales now come first: Budget vs Actual, purchase timing and the suggested order. Tap Customer details to see contact info.',
+      'Order history shows the latest 5 invoices and products. Tap Show all to see the rest.',
+      'Key SKUs now lists only the key items this customer has never bought.',
+    ],
+  },
+  {
+    id: '2026-11-29-all-customers',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'See all your customers',
+    items: [
+      'On the Customers tab, tap All to see every customer you look after, most recent order first.',
+      'Each customer shows how many orders they placed this month and the date of their last order.',
+    ],
+  },
+  {
+    id: '2026-11-29-back-orders',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'Close or reopen your back orders',
+    items: [
+      'When sales support sends you a back orders link, open it to see your back orders.',
+      'Check with the customer, then tap Close it if they don’t want it any more, or Reopen it if it should still go ahead.',
+      'To close several at once, tick them and tap Close selected.',
+    ],
+  },
+  {
+    id: '2026-11-29-sales-fixes',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'Fixes and improvements',
+    items: [
+      'Next due dates on the customer screen and weekly plan now count from the last full order, so a small top-up no longer resets them. A due date never lands on a weekend.',
+      'Fixed: some dates were showing one day early.',
+      'New product photos for Rhino garbage bags, Ezee-Pull, deli sheets and more.',
+    ],
+  },
+  {
+    id: '2026-11-29-relief-last-week',
+    date: '2026-11-29',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Days Worked: catch up last week’s relief days',
+    items: [
+      'Team leaders: a relief line in Days Worked & Payroll now shows last week as well as the week you picked.',
+      'Days worked that haven’t been claimed yet come ticked. Days already claimed stay locked, so nothing is paid twice.',
+    ],
+  },
+  {
     id: '2026-11-20-whats-new-menu',
     date: '2026-11-20',
     apps: ['sales', 'merch'],
