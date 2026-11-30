@@ -939,7 +939,8 @@ body.dfl-readonly .readonly-note{display:block}
   <!-- Shown only while an admin/manager is viewing another person's app.
        Sits directly above the tab bar, mirroring the Sales app's .viewasbar. -->
   <div class="viewas-bar" id="viewas-bar">
-    <span>Viewing as <b id="viewas-name"></b> · read-only</span>
+    <span id="viewas-ro">Viewing as <b id="viewas-name"></b> · read-only</span>
+    <span id="viewas-lead" style="display:none">Leading your team · <b id="viewas-lead-area"></b></span>
     <button onclick="exitViewAs()">Exit</button>
   </div>
 
@@ -2683,6 +2684,9 @@ async function launchTLMerch(u){
 async function loadTLIncentive(u, period){
   const card=document.getElementById('tl-incentive-card');
   if(!card) return;
+  // A manager leading a team earns no TL incentive (calc_tl_incentive pays TL
+  // roles only), and get_tl_incentive would return every TL's row to them.
+  if(cu&&cu.leadingTeam){ card.style.display='none'; return; }
   try{
     const row=((await restRpc('get_tl_incentive',{p_period:period}))||[])[0];
     if(!row || !row.total_stores){ card.style.display='none'; return; }
@@ -3598,7 +3602,9 @@ function closeStockModal(){ document.getElementById('pl-modal').style.display='n
 // ══════════════════════════════════════════════
 let _daysWorked=null, _daysWorkedFor=null;
 function daysWorked(){
-  const who=(cu&&cu.viewingAs)?cu.id:'self';
+  // A manager leading their own team (leadMyTeam) also passes p_as_rep = their
+  // own id, or get_days_worked would hand them the all-areas manager scope.
+  const who=(cu&&(cu.viewingAs||cu.leadingTeam))?cu.id:'self';
   if(!_daysWorked||_daysWorkedFor!==who){
     _daysWorkedFor=who;
     _daysWorked=DFL_DAYS.mount(document.getElementById('dw-body'),{
@@ -4929,7 +4935,27 @@ function renderTeamLeadOverview(){
     list.innerHTML='<div class="empty-feed">No team leaders on the roster.</div>';
     return;
   }
-  list.innerHTML=teamLeadRows.map(r=>{
+  // A manager/admin who leads a team directly gets their own card on top,
+  // opening the live (not read-only) TL screen — see leadMyTeam().
+  const me=adminSelf||cu;
+  const myTeam=(me&&me.id)?overviewRows.filter(m=>m.team_lead_id===me.id && !isTempReliefRow(m)):[];
+  const myCard=myTeam.length?(()=>{
+    const present=myTeam.filter(m=>latestVisitByName[m.name]).length;
+    const attCls=present===myTeam.length?'b-ok':present===0?'b-issue':'b-pend';
+    const area=escapeHtmlM(myTeam[0].area||'My team');
+    return `<div class="merch-card tappable" onclick="leadMyTeam()" style="border-color:var(--navy)">
+      <div class="merch-hdr">
+        <div class="merch-av">★</div>
+        <div style="flex:1">
+          <div class="merch-nm">My team</div>
+          <div class="merch-rt">${area} · you are team leader</div>
+        </div>
+        <div class="badge ${attCls}">${present}/${myTeam.length} logged in</div>
+      </div>
+      <div style="font-size:11px;color:var(--navy);font-weight:700;margin-top:8px">Lead my team (payroll, approvals, sign-offs) →</div>
+    </div>`;
+  })():'';
+  list.innerHTML=myCard+teamLeadRows.map(r=>{
     const ini=r.name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
     const teamMembers=overviewRows.filter(m=>m.team_lead_id===r.id && !isTempReliefRow(m));
     const present=teamMembers.filter(m=>latestVisitByName[m.name]).length;
@@ -5104,10 +5130,32 @@ async function viewAsTeamLeader(repId){
   else await launchTL(cu);
 }
 
+// A manager/admin who is themselves a team's TL (BAs with team_lead_id = their
+// own reps.id — e.g. Beth for North East since 2026-11-30) opens the TL screen
+// AS THEMSELVES: not read-only, not viewingAs. Writes go under their own login;
+// the server allows the TL-only ones via acts_as_tl() (payroll, eval sign-off),
+// scoped to their own team. Role is set to team_leader only for client display.
+async function leadMyTeam(){
+  if(!cu||!cu.id) return;
+  if(!adminSelf) adminSelf=cu;
+  const self=adminSelf;
+  const mine=overviewRows.filter(m=>m.team_lead_id===self.id);
+  const area=self.territory||(mine[0]&&mine[0].area)||'My team';
+  cu=Object.assign({}, self, { territory: area, role: 'team_leader', leadingTeam: true });
+  document.body.classList.remove('dfl-readonly');
+  document.getElementById('viewas-ro').style.display='none';
+  document.getElementById('viewas-lead').style.display='';
+  document.getElementById('viewas-lead-area').textContent=area;
+  document.getElementById('viewas-bar').classList.add('show');
+  await launchTL(cu);
+}
+
 function exitViewAs(){
   cu=adminSelf;
   adminSelf=null;
   document.body.classList.remove('dfl-readonly');
+  document.getElementById('viewas-ro').style.display='';
+  document.getElementById('viewas-lead').style.display='none';
   document.getElementById('viewas-bar').classList.remove('show');
   // Reset the merchandiser-scoped state so nothing leaks into the next person.
   visits=[];issueCount=0;myStores=[];storePerf=[];storesLoaded=false;
