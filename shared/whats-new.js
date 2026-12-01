@@ -28,6 +28,12 @@
 //   roles:['ba'] → Brand Ambassadors / relief only (plus TL+BA, managers).
 // Raw role codes ('rep', 'merchandiser', …) work too. See ROLE_GROUPS.
 //
+// For news about specific people (a team change, say):
+//   people: ['<reps.id>', …] → ONLY those people (matched on profile.rep_id),
+//                  whatever their role; managers are not added. Overrides roles.
+//   from: '2026-12-01T08:20:00-05:00' → hidden until then (ISO date or
+//                  date-time; a bare date means midnight Jamaica time).
+//
 // Write for field staff on a phone: short, plain, what changed and where to
 // find it. Plain text only — no HTML (it's escaped anyway).
 //
@@ -47,6 +53,152 @@
 // ============================================================
 
 window.DFL_UPDATES = [
+  // ── Westmoreland handover, 1 Dec 2026 (shown after the 8:20am switch) ──
+  {
+    id: '2026-12-01-westmoreland-jomo-tl',
+    date: '2026-12-01',
+    from: '2026-12-01T08:20:00-05:00',
+    apps: ['merch'],
+    people: ['13746d22-890d-4ba7-8174-b53e11701152'], // Jomo Thompson
+    title: 'You are now the Westmoreland team leader',
+    items: [
+      'From today, the Westmoreland Brand Ambassadors and relief team report to you.',
+      'You can now approve their leave and route changes, sign their evaluations and submit their Days Worked & Payroll.',
+      'Your team leader incentive is now worked out on your team’s stores.',
+    ],
+  },
+  {
+    id: '2026-12-01-westmoreland-new-tl',
+    date: '2026-12-01',
+    from: '2026-12-01T08:20:00-05:00',
+    apps: ['merch'],
+    people: [
+      'd11a8627-ac3a-4d89-ae0d-408210845c76', // Alister Forbes
+      '94a2aeec-c6e0-41ef-8be0-ea03c478936b', // Andrea Jamieson
+      '67032003-153c-4ce2-a9de-a5748065d827', // Felecia Ebanks
+      '2483b9ab-b0ea-40cb-805e-9317cd65412c', // Georgia Lloyd
+      '6a667767-ea6d-4f57-995d-0e8cabea25fe', // Shanique Salmon
+      '8621140f-e6ef-4f8f-8bdf-f03560e39ab6', // Trecia Harley
+      'f9d5902c-70e2-4112-a9eb-b9eff36df14f', // Aldane Stona
+      '4cbb0084-8857-411a-978d-f67fa3c782ac', // Anna-kay Garby
+      '889481d8-a609-4fc6-abb4-3b26bca6d10d', // Anthony Myles
+      '8adfb7a3-06f0-4bbb-81d7-34b1242a10ea', // Chantoy Cunningham
+      '259f4b6e-2861-4604-88a0-0b3edc3e7a33', // N'kashie Baker
+    ],
+    title: 'Jomo Thompson is your new team leader',
+    items: [
+      'From today, Jomo Thompson is the team leader for Westmoreland.',
+      'Leave requests, route changes and store questions now go to Jomo.',
+    ],
+  },
+  {
+    id: '2026-12-01-westmoreland-coliesha',
+    date: '2026-12-01',
+    from: '2026-12-01T08:20:00-05:00',
+    apps: ['merch'],
+    people: ['a0583273-5273-4073-9c29-9c137dc295b0'], // Coliesha Smith
+    title: 'Westmoreland team handed over to Jomo',
+    items: [
+      'From today, the Westmoreland team reports to Jomo Thompson.',
+      'You are still a team leader. Your November team leader incentive is paid as normal.',
+    ],
+  },
+  // ── North East: Beth leads the team, 30 Nov 2026 ──
+  {
+    id: '2026-11-30-north-east-beth-tl',
+    date: '2026-11-30',
+    apps: ['merch'],
+    people: ['00c636cb-f197-43d6-ae0a-9e20371ed89e'], // Elizabeth (Beth) Decasseres
+    title: 'You now lead the North East team',
+    items: [
+      'On the team leaders list, tap My team at the top to open the North East team leader screen.',
+      'From there you can submit Days Worked & Payroll, sign evaluations and handle approvals. Tap Exit to go back.',
+    ],
+  },
+  {
+    id: '2026-11-30-north-east-new-tl',
+    date: '2026-11-30',
+    apps: ['merch'],
+    people: [
+      '92fe9453-2574-476e-808e-d0b76df30584', // Chad Wayne Reid
+      '952d241d-90fa-4e64-b305-5e807a3bf8e7', // Dayna Henry
+      '1f7af9b7-5a58-455b-855d-6d02fe92e792', // Diana Dyer
+      '3eceb736-3303-4551-964f-fe5f63bae9fa', // Latoya Gray
+      '407a9676-9386-466c-a5ae-a540061513eb', // Ravaughn Willocks
+      'ba510fcf-e2c5-449d-bd75-9382eb9064d3', // Richard Wheeler
+      'd056d5e2-d496-4db3-8c0d-eebba043e41d', // Christina Lindo
+    ],
+    title: 'Beth Decasseres is your team leader',
+    items: [
+      'Elizabeth (Beth) Decasseres is now the team leader for North East.',
+      'Leave requests, route changes and store questions now go to Beth.',
+    ],
+  },
+  {
+    id: '2026-11-30-christina-ba',
+    date: '2026-11-30',
+    apps: ['merch'],
+    people: ['d056d5e2-d496-4db3-8c0d-eebba043e41d'], // Christina Lindo
+    title: 'Your app now shows the Brand Ambassador screens',
+    items: [
+      'You keep logging visits, photos and stock counts for your stores as before.',
+      'The team leader screens are no longer in your app.',
+    ],
+  },
+  {
+    id: '2026-11-29-customer-screen',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'A tidier customer screen',
+    items: [
+      'When you open a customer, their sales now come first: Budget vs Actual, purchase timing and the suggested order. Tap Customer details to see contact info.',
+      'Order history shows the latest 5 invoices and products. Tap Show all to see the rest.',
+      'Key SKUs now lists only the key items this customer has never bought.',
+    ],
+  },
+  {
+    id: '2026-11-29-all-customers',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'See all your customers',
+    items: [
+      'On the Customers tab, tap All to see every customer you look after, most recent order first.',
+      'Each customer shows how many orders they placed this month and the date of their last order.',
+    ],
+  },
+  {
+    id: '2026-11-29-back-orders',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'Close or reopen your back orders',
+    items: [
+      'When sales support sends you a back orders link, open it to see your back orders.',
+      'Check with the customer, then tap Close it if they don’t want it any more, or Reopen it if it should still go ahead.',
+      'To close several at once, tick them and tap Close selected.',
+    ],
+  },
+  {
+    id: '2026-11-29-sales-fixes',
+    date: '2026-11-29',
+    apps: ['sales'],
+    title: 'Fixes and improvements',
+    items: [
+      'Next due dates on the customer screen and weekly plan now count from the last full order, so a small top-up no longer resets them. A due date never lands on a weekend.',
+      'Fixed: some dates were showing one day early.',
+      'New product photos for Rhino garbage bags, Ezee-Pull, deli sheets and more.',
+    ],
+  },
+  {
+    id: '2026-11-29-relief-last-week',
+    date: '2026-11-29',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Days Worked: catch up last week’s relief days',
+    items: [
+      'Team leaders: a relief line in Days Worked & Payroll now shows last week as well as the week you picked.',
+      'Days worked that haven’t been claimed yet come ticked. Days already claimed stay locked, so nothing is paid twice.',
+    ],
+  },
   {
     id: '2026-11-20-whats-new-menu',
     date: '2026-11-20',
@@ -145,6 +297,13 @@ window.DFL_UPDATES = [
     var role = profile && profile.role;
     return (window.DFL_UPDATES || []).filter(function (u) {
       if (!u || !u.id || (u.apps && u.apps.indexOf(app) === -1)) return false;
+      if (u.from) {
+        var t = Date.parse(/T/.test(u.from) ? u.from : u.from + 'T00:00:00-05:00');
+        if (!isNaN(t) && Date.now() < t) return false;
+      }
+      if (u.people && u.people.length) {
+        return !!(profile && profile.rep_id) && u.people.indexOf(profile.rep_id) !== -1;
+      }
       return roleMatches(u.roles, role);
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   }
