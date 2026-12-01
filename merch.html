@@ -309,6 +309,37 @@ body.dfl-readonly .readonly-note{display:block}
 /* OVERLAY */
 .overlay{position:fixed;inset:0;background:rgba(27,43,94,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
 .overlay.show{opacity:1;pointer-events:all}
+/* Commission earned — tap for per-store breakdown */
+.comm-earned-btn{display:block;width:100%;margin-top:10px;text-align:center;background:var(--green-lt);border:0;border-radius:8px;padding:10px;font:inherit;color:inherit;cursor:pointer}
+.comm-earned-btn:active{filter:brightness(.96)}
+.comm-tap-hint{font-size:11px;color:var(--green);font-weight:600;margin-top:2px}
+.comm-bd{margin-top:8px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.comm-bd-row{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-top:1px solid var(--border);font-size:13px}
+.comm-bd-row:first-child{border-top:0}
+.comm-bd-name{font-weight:700;color:var(--text);overflow-wrap:anywhere}
+.comm-bd-sub{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+.comm-bd-amt{font-weight:800;white-space:nowrap;text-align:right}
+.comm-bd-pct{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:3px}
+.comm-bd-pct.p100{background:var(--green-lt);color:var(--green)}
+.comm-bd-pct.p80{background:var(--amber-lt);color:var(--amber)}
+.comm-bd-pct.p0{background:var(--bg);color:var(--muted)}
+.comm-bd-total{display:flex;justify-content:space-between;padding:9px 11px;background:var(--bg);font-weight:800;font-size:13px;border-top:1px solid var(--border)}
+.comm-bd-note{padding:8px 11px;font-size:11px;color:var(--muted);background:var(--bg);line-height:1.45}
+.comm-bd-link{background:none;border:0;padding:6px 0 0;font:inherit;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}
+/* This month / last month switch on earnings cards */
+.mo-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.mo-tog{display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:2px}
+.mo-tog button{border:0;background:none;font:inherit;font-size:11px;font-weight:700;color:var(--muted);padding:5px 11px;border-radius:18px;cursor:pointer;white-space:nowrap}
+.mo-tog button.on{background:var(--navy);color:#fff}
+.mo-hint{font-size:10px;color:var(--muted);text-align:right;margin:-4px 0 6px}
+.mo-swipe{touch-action:pan-y}
+@keyframes moInL{from{opacity:.2;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes moInR{from{opacity:.2;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.mo-in-l{animation:moInL .22s ease-out}
+.mo-in-r{animation:moInR .22s ease-out}
+@media (prefers-reduced-motion:reduce){.mo-in-l,.mo-in-r{animation:none}}
+.mo-perf{font-size:12px;color:var(--muted);margin-bottom:8px}
+.mo-perf strong{color:var(--text)}
 .ov-ico{font-size:60px;line-height:1}
 .ov-title{font-size:20px;font-weight:800;color:#fff}
 .ov-sub{font-size:14px;color:rgba(255,255,255,.72);text-align:center;max-width:260px}
@@ -435,15 +466,23 @@ body.dfl-readonly .readonly-note{display:block}
       <!-- YOUR COMMISSION — hidden for relief unless they turn out to have a
            real route (see revealReliefRouteUI()), same as My Stores. -->
       <div class="merch-card" id="m-comm-card" style="margin-bottom:14px;display:none">
-        <div class="sec-hdr" style="margin-bottom:8px">Your commission</div>
+        <div class="mo-bar">
+          <div class="sec-hdr" style="margin:0">Your commission</div>
+          <div class="mo-tog" id="m-comm-tog" data-hint="m-comm-swipe"></div>
+        </div>
+        <div class="mo-hint" id="m-comm-swipe"></div>
+        <div class="mo-perf" id="m-comm-perf"></div>
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-lbl">At 80%+ target</div><div class="stat-val c-amber" id="m-comm-80">–</div></div>
           <div class="stat-box"><div class="stat-lbl">At 100%+ target</div><div class="stat-val c-green" id="m-comm-100">–</div></div>
         </div>
-        <div style="margin-top:10px;text-align:center;background:var(--green-lt);border-radius:8px;padding:10px">
-          <div class="stat-lbl">Commission earned so far</div>
+        <!-- Tap to expand the per-store breakdown (get_my_store_commission). -->
+        <button type="button" class="comm-earned-btn" id="m-comm-earned-btn" data-target="m-comm-breakdown" onclick="toggleStoreBreakdown(this)" aria-expanded="false" aria-controls="m-comm-breakdown">
+          <div class="stat-lbl" id="m-comm-earned-lbl">Commission earned so far</div>
           <div style="font-size:24px;font-weight:800;color:var(--green)" id="m-comm-earned">–</div>
-        </div>
+          <div class="comm-tap-hint">Tap to see by store ▾</div>
+        </button>
+        <div id="m-comm-breakdown" class="comm-bd" style="display:none"></div>
       </div>
 
       <!-- RELIEF INCENTIVE — flat J$500 per completed relief visit, shown to
@@ -1027,6 +1066,14 @@ body.dfl-readonly .readonly-note{display:block}
       </div>
     </div>
 
+    <!-- One switch for every earnings/performance number below: team stats,
+         TL incentive, own commission and each BA's card (loadTLPeriod()). -->
+    <div id="tl-earn-swipe">
+    <div class="mo-bar" style="margin-top:4px">
+      <div class="sec-hdr" style="margin:0">Earnings &amp; performance</div>
+      <div class="mo-tog" id="tl-mo-tog" data-hint="tl-mo-swipe"></div>
+    </div>
+    <div class="mo-hint" id="tl-mo-swipe"></div>
     <div class="stats-grid">
       <div class="stat-box"><div class="stat-lbl">Brand Ambassadors</div><div class="stat-val c-navy" id="tl-tot">–</div></div>
       <div class="stat-box"><div class="stat-lbl">Qualifying</div><div class="stat-val c-green" id="tl-qual">–</div></div>
@@ -1044,10 +1091,12 @@ body.dfl-readonly .readonly-note{display:block}
         <div class="stat-box"><div class="stat-lbl">Stores @ 80-99%</div><div class="stat-val c-amber" id="tl-inc-80">–</div></div>
         <div class="stat-box"><div class="stat-lbl">Stores @ 100%+</div><div class="stat-val c-green" id="tl-inc-100">–</div></div>
       </div>
-      <div style="margin-top:10px;text-align:center;background:var(--green-lt);border-radius:8px;padding:10px">
-        <div class="stat-lbl">Total incentive earned</div>
+      <button type="button" class="comm-earned-btn" data-target="tl-inc-breakdown" onclick="toggleTLIncBreakdown(this)" aria-expanded="false" aria-controls="tl-inc-breakdown">
+        <div class="stat-lbl" id="tl-inc-lbl">Total incentive earned</div>
         <div style="font-size:24px;font-weight:800;color:var(--green)" id="tl-inc-earn">–</div>
-      </div>
+        <div class="comm-tap-hint">Tap to see by store ▾</div>
+      </button>
+      <div id="tl-inc-breakdown" class="comm-bd" style="display:none"></div>
       <div style="margin-top:6px;font-size:10px;color:var(--muted);text-align:center">J$250/store @80%+, J$1,000/store @100%+</div>
     </div>
 
@@ -1063,7 +1112,10 @@ body.dfl-readonly .readonly-note{display:block}
         <div class="stat-box"><div class="stat-lbl">Commission earned</div><div class="stat-val c-amber" id="tl-own-comm">–</div></div>
       </div>
       <div style="text-align:right;margin-top:6px;font-size:12px;color:var(--muted)">Achievement: <span id="tl-own-pct" style="font-weight:800">–</span></div>
+      <button type="button" class="comm-bd-link" data-target="tl-own-breakdown" onclick="toggleStoreBreakdown(this)" aria-expanded="false" aria-controls="tl-own-breakdown">See commission by store ▾</button>
+      <div id="tl-own-breakdown" class="comm-bd" style="display:none"></div>
     </div>
+    </div><!-- /tl-earn-swipe -->
 
     <div class="merch-card" id="tl-att-card" style="margin-bottom:14px">
       <div class="sec-hdr" style="margin-bottom:8px">Attendance today</div>
@@ -1632,27 +1684,171 @@ function revealReliefRouteUI(){
   if(grid) grid.style.gridTemplateColumns='1fr 1fr';
 }
 
-// A merchandiser's own commission this period, from merchandiser_summary —
-// same row the admin overview and TL team cards already read. Also fills in
-// the "Stores achieving"/"Period achievement" stat boxes, which had no
-// setter anywhere in the file before this. Self-hides (rather than being
-// tied to isRelief()) when there's no real row — a relief login with a
-// genuine route (e.g. Qewon Campbell, Marsha Stewart) still gets a row here.
+// ── EARNINGS: this month / last month ──
+// BA and TL earnings cards can flip between the current month (so far) and
+// last month (final). Last month's merchandiser_summary is recomputed by the
+// payroll email on the 1st, so it holds what was actually paid.
+const _prevPeriod=(function(){ const d=new Date(_curYear,_curMonthNum-2,1); return String(d.getFullYear())+String(d.getMonth()+1).padStart(2,'0'); })();
+function periodName(p){ return new Date(+p.slice(0,4),+p.slice(4)-1,1).toLocaleDateString('en-JM',{month:'long',year:'numeric'}); }
+function periodMonth(p){ return new Date(+p.slice(0,4),+p.slice(4)-1,1).toLocaleDateString('en-JM',{month:'long'}); }
+const fmtJ=n=>'$'+Math.round(parseFloat(n||0)).toLocaleString();
+function renderMonthToggle(el, sel, onPick){
+  if(!el) return;
+  el.innerHTML=[_curPeriod,_prevPeriod].map(p=>
+    `<button type="button" data-p="${p}" class="${p===sel?'on':''}" aria-pressed="${p===sel}">${p===_curPeriod?'This month':periodMonth(p)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.p!==sel) onPick(b.dataset.p); }));
+  const hint=el.dataset.hint&&document.getElementById(el.dataset.hint);
+  if(hint) hint.textContent=sel===_curPeriod?`‹ Swipe right for ${periodMonth(_prevPeriod)}`:'Swipe left for this month ›';
+}
+// Swipe between months: right (finger moves →) = back to last month,
+// left = forward to this month. Horizontal only — a mostly-vertical drag is
+// left to scroll the page. Ignores drags starting at the screen's left edge
+// (the phone's own back gesture) and inside form fields.
+function attachMonthSwipe(el, getPeriod, setPeriod){
+  if(!el || el.dataset.swipe) return;
+  el.dataset.swipe='1';
+  el.classList.add('mo-swipe');
+  let x0=null, y0=0;
+  el.addEventListener('touchstart',e=>{
+    const t=e.touches[0];
+    x0=(e.touches.length===1 && t.clientX>24 && !e.target.closest('input,textarea,select'))?t.clientX:null;
+    y0=t.clientY;
+  },{passive:true});
+  el.addEventListener('touchend',e=>{
+    if(x0==null) return;
+    const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0;
+    x0=null;
+    if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.8) return;
+    const cur=getPeriod();
+    const next= dx>0 ? _prevPeriod : _curPeriod;
+    if(next===cur) return;
+    setPeriod(next);
+    el.classList.remove('mo-in-l','mo-in-r'); void el.offsetWidth;
+    el.classList.add(dx>0?'mo-in-r':'mo-in-l');
+  },{passive:true});
+}
+// "Sales $X of $Y target · Z% achieved" from a merchandiser_summary row.
+function perfLine(m){
+  if(!m) return 'No sales record for this month.';
+  const pct=parseFloat(m.achievement_pct||0);
+  const col=pct>=100?'var(--green)':pct>=80?'var(--amber)':'var(--red)';
+  return `Sales <strong>${fmtJ(m.total_actual)}</strong> of ${fmtJ(m.total_target)} target · <strong style="color:${col}">${pct.toFixed(1)}%</strong> achieved`;
+}
+
+// A merchandiser's own commission, from merchandiser_summary — same row the
+// admin overview and TL team cards read. Also fills in the "Stores
+// achieving"/"Period achievement" stat boxes (always this month). Self-hides
+// (rather than being tied to isRelief()) when there's no row for either
+// month — a relief login with a genuine route (e.g. Qewon Campbell, Marsha
+// Stewart) still gets a row here.
+let _mCommPeriod=_curPeriod, _mCommRows={}, _mCommUser=null;
 async function loadMyCommission(u){
   const box=document.getElementById('m-comm-card');
   const squalEl=document.getElementById('m-squal'), pctEl=document.getElementById('m-pct');
   try{
-    const rows=await rest(`merchandiser_summary?period=eq.${_curPeriod}&merchandiser_name=eq.${encodeURIComponent(u.full_name)}&select=*`);
-    const m=(rows||[])[0];
+    const rows=await rest(`merchandiser_summary?period=${pgIn([_curPeriod,_prevPeriod])}&merchandiser_name=eq.${encodeURIComponent(u.full_name)}&select=*`);
+    _mCommRows={}; (rows||[]).forEach(r=>{ _mCommRows[r.period]=r; });
+    _mCommUser=u;
+    const m=_mCommRows[_curPeriod];
     if(squalEl) squalEl.textContent = m ? (m.stores_qualified||0) : '0';
     if(pctEl) pctEl.textContent = m ? parseFloat(m.achievement_pct||0).toFixed(1)+'%' : '–';
     if(!box) return;
-    if(!m || !m.store_count){ box.style.display='none'; return; }
+    const has=p=>_mCommRows[p]&&_mCommRows[p].store_count;
+    if(!has(_curPeriod)&&!has(_prevPeriod)){ box.style.display='none'; return; }
     box.style.display='block';
-    document.getElementById('m-comm-80').textContent=m.stores_qualified||0;
-    document.getElementById('m-comm-100').textContent=m.stores_100||0;
-    document.getElementById('m-comm-earned').textContent='$'+Math.round(parseFloat(m.commission||0)).toLocaleString();
+    renderMyCommission();
+    attachMonthSwipe(box, ()=>_mCommPeriod, p=>{ _mCommPeriod=p; renderMyCommission(); });
   }catch(e){ console.warn('my commission load failed:',e); if(box) box.style.display='none'; }
+}
+function renderMyCommission(){
+  const p=_mCommPeriod, m=_mCommRows[p], cur=p===_curPeriod;
+  renderMonthToggle(document.getElementById('m-comm-tog'), p, np=>{ _mCommPeriod=np; renderMyCommission(); });
+  document.getElementById('m-comm-perf').innerHTML=perfLine(m);
+  document.getElementById('m-comm-80').textContent=m?(m.stores_qualified||0):'0';
+  document.getElementById('m-comm-100').textContent=m?(m.stores_100||0):'0';
+  document.getElementById('m-comm-earned').textContent=fmtJ(m&&m.commission);
+  document.getElementById('m-comm-earned-lbl').textContent=cur?'Commission earned so far':'Commission earned in '+periodMonth(p);
+  setupStoreBreakdown('m-comm-breakdown',{period:p,name:_mCommUser&&_mCommUser.full_name,paid:m&&m.commission,calc:m&&m.last_calculated});
+}
+
+// ── Per-store commission breakdown (BA card, TL own card, TL team cards) ──
+// Rows come from get_my_store_commission() -> calc_merch_store_commission(),
+// the same lines calculate_merchandiser_summary() adds up. No commission math
+// lives in JS; this only labels the tier:
+//   100%+ of target : 0.5% of target + 0.75% of sales above target
+//   80–99%          : 0.25% of sales
+//   below 80%       : nothing
+// A shared store pays the merchandiser's share of that. The lines are live,
+// so for a closed month they can drift from what was paid if credits post
+// late — the note under the total says so when that happens.
+//
+// The panel carries its config in data-* (period, name, paid, calc); the
+// toggle button names the panel in data-target. A TL may ask for a BA on a
+// team they lead; the server refuses anyone else.
+function setupStoreBreakdown(panelId, cfg){
+  const bd=document.getElementById(panelId); if(!bd) return;
+  bd.dataset.period=cfg.period||''; bd.dataset.name=cfg.name||'';
+  bd.dataset.paid=cfg.paid==null?'':cfg.paid; bd.dataset.calc=cfg.calc||'';
+  bd.dataset.loaded='';
+  if(bd.style.display!=='none') loadStoreBreakdown(bd);
+}
+function toggleStoreBreakdown(btn){
+  const bd=document.getElementById(btn.dataset.target); if(!bd) return;
+  const open=bd.style.display==='none';
+  bd.style.display=open?'block':'none';
+  btn.setAttribute('aria-expanded',String(open));
+  const hint=btn.querySelector('.comm-tap-hint')||btn;
+  if(hint.dataset.closed==null) hint.dataset.closed=hint.textContent;
+  hint.textContent=open?'Hide stores ▴':hint.dataset.closed;
+  if(open && !bd.dataset.loaded) loadStoreBreakdown(bd);
+}
+async function loadStoreBreakdown(bd){
+  const d=bd.dataset;
+  bd.innerHTML='<div class="comm-bd-note">Loading…</div>';
+  try{
+    const params={p_period:d.period};
+    if(d.name) params.p_name=d.name;
+    const rows=(await restRpc('get_my_store_commission',params))||[];
+    d.loaded='1';
+    if(!rows.length){ bd.innerHTML='<div class="comm-bd-note">No stores on the route for this month.</div>'; return; }
+    let total=0;
+    const html=rows.map(r=>{
+      const tgt=parseFloat(r.target_amount||0), act=parseFloat(r.actual_amount||0);
+      const comm=parseFloat(r.commission||0), share=parseFloat(r.share||0);
+      const pct=r.achievement_pct==null?null:parseFloat(r.achievement_pct);
+      total+=comm;
+      let cls='p0', rate='Below 80% — no commission';
+      if(!(tgt>0)){ rate='No target set'; }
+      else if(pct>=100){ cls='p100'; rate='0.5% of target + 0.75% above target'; }
+      else if(pct>=80){ cls='p80'; rate='0.25% of sales'; }
+      if(!(share>0)) rate='Route only — earns once sales pass J$250k';
+      const shareTxt=(share>0&&share<1)?` · share ${Math.round(share*100)}%`:'';
+      return `<div class="comm-bd-row">
+        <div style="min-width:0">
+          <div class="comm-bd-name">${escapeHtmlM(r.customer_name)}</div>
+          <div class="comm-bd-sub">Sales ${fmtJ(act)} of ${tgt>0?fmtJ(tgt):'–'} target</div>
+          <div class="comm-bd-sub">${rate}${shareTxt}</div>
+        </div>
+        <div style="flex-shrink:0;text-align:right">
+          <div class="comm-bd-amt" style="color:${comm>0?'var(--green)':'var(--muted)'}">${fmtJ(comm)}</div>
+          <span class="comm-bd-pct ${cls}">${pct==null?'–':pct.toFixed(1)+'%'}</span>
+        </div>
+      </div>`;
+    }).join('');
+    let note='';
+    const paid=d.paid===''?null:parseFloat(d.paid);
+    if(paid!=null && Math.abs(Math.round(total)-Math.round(paid))>=1){
+      const when=d.calc?new Date(d.calc).toLocaleString('en-JM',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+      note= d.period===_curPeriod
+        ? `<div class="comm-bd-note">Store figures are live; the amount above was worked out ${escapeHtmlM(when)} and catches up within 30 minutes.</div>`
+        : `<div class="comm-bd-note">Some store sales changed after commission was worked out (${escapeHtmlM(when)}). The amount paid is <b>${fmtJ(paid)}</b>; the store lines above use today's figures.</div>`;
+    }
+    bd.innerHTML=html+`<div class="comm-bd-total"><span>Total</span><span style="color:var(--green)">${fmtJ(total)}</span></div>`+note;
+  }catch(e){
+    console.warn('commission breakdown failed:',e);
+    d.loaded='';
+    bd.innerHTML='<div class="comm-bd-note">Couldn&#39;t load the breakdown. Close and tap again to retry.</div>';
+  }
 }
 
 // Flat per-visit relief incentive — separate from target-based commission
@@ -2694,7 +2890,44 @@ async function loadTLIncentive(u, period){
     document.getElementById('tl-inc-80').textContent=row.stores_80;
     document.getElementById('tl-inc-100').textContent=row.stores_100;
     document.getElementById('tl-inc-earn').textContent='$'+Math.round(parseFloat(row.incentive||0)).toLocaleString();
+    document.getElementById('tl-inc-lbl').textContent=period===_curPeriod?'Total incentive earned':'Incentive earned in '+periodMonth(period);
+    _tlIncStores=Array.isArray(row.stores)?row.stores:[];
+    const bd=document.getElementById('tl-inc-breakdown');
+    if(bd) bd.innerHTML=renderTLIncStores(_tlIncStores);
   }catch(e){ console.warn('TL incentive load failed:',e); card.style.display='none'; }
+}
+// Per-store lines straight from get_tl_incentive().stores — the payout and
+// tier are calc_tl_incentive()'s, nothing is recomputed here.
+let _tlIncStores=[];
+function renderTLIncStores(stores){
+  if(!stores.length) return '<div class="comm-bd-note">No stores counted for this month.</div>';
+  const rows=stores.slice().sort((a,b)=>(parseFloat(b.payout)||0)-(parseFloat(a.payout)||0)||String(a.customer_name).localeCompare(String(b.customer_name)));
+  let total=0;
+  return rows.map(s=>{
+    const tgt=parseFloat(s.target||0), act=parseFloat(s.actual||0), pay=parseFloat(s.payout||0);
+    total+=pay;
+    const pct=tgt>0?act/tgt*100:null;
+    const cls=s.tier==='100'?'p100':s.tier==='80'?'p80':'p0';
+    const held=Array.isArray(s.held_by)&&s.held_by.length?' · '+s.held_by.map(escapeHtmlM).join(', '):'';
+    return `<div class="comm-bd-row">
+      <div style="min-width:0">
+        <div class="comm-bd-name">${escapeHtmlM(s.customer_name||s.customer_id)}</div>
+        <div class="comm-bd-sub">Sales ${fmtJ(act)} of ${tgt>0?fmtJ(tgt):'–'} target${held}</div>
+      </div>
+      <div style="flex-shrink:0;text-align:right">
+        <div class="comm-bd-amt" style="color:${pay>0?'var(--green)':'var(--muted)'}">${fmtJ(pay)}</div>
+        <span class="comm-bd-pct ${cls}">${pct==null?'–':pct.toFixed(1)+'%'}</span>
+      </div>
+    </div>`;
+  }).join('')+`<div class="comm-bd-total"><span>Total</span><span style="color:var(--green)">${fmtJ(total)}</span></div>`;
+}
+function toggleTLIncBreakdown(btn){
+  const bd=document.getElementById('tl-inc-breakdown'); if(!bd) return;
+  const open=bd.style.display==='none';
+  bd.style.display=open?'block':'none';
+  btn.setAttribute('aria-expanded',String(open));
+  const hint=btn.querySelector('.comm-tap-hint');
+  if(hint) hint.textContent=open?'Hide stores ▴':'Tap to see by store ▾';
 }
 
 // A tl_merch's own performance as a merchandiser — separate from the team
@@ -2717,6 +2950,7 @@ async function loadTLOwnCommission(u, period){
     const pctEl=document.getElementById('tl-own-pct');
     pctEl.textContent=pct.toFixed(1)+'%';
     pctEl.style.color=pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+    setupStoreBreakdown('tl-own-breakdown',{period,name:u.full_name,paid:m.commission,calc:m.last_calculated});
   }catch(e){ console.warn('own commission load failed:',e); card.style.display='none'; }
 }
 
@@ -2851,8 +3085,13 @@ async function loadTLWeekAudits(from, to){
 
 async function loadTLData(u){
   try{
-    const now=new Date(); const period=String(now.getFullYear())+String(now.getMonth()+1).padStart(2,'0');
-    document.getElementById('tl-period-hdr').textContent=`${u.territory} — ${_curLabel}`;
+    const now=new Date(); const period=_tlPeriod;   // month switch, see loadTLPeriod()
+    document.getElementById('tl-period-hdr').textContent=`${u.territory} — ${periodName(period)}`;
+    _tlCtx={u,myNames:[],todayOwnByName:{},reliefNames:new Set()};
+    renderMonthToggle(document.getElementById('tl-mo-tog'), period, loadTLPeriod);
+    // Swipe on the earnings cards or the team list flips the month.
+    attachMonthSwipe(document.getElementById('tl-earn-swipe'), ()=>_tlPeriod, loadTLPeriod);
+    attachMonthSwipe(document.getElementById('tl-list'), ()=>_tlPeriod, loadTLPeriod);
 
     // Both the TL incentive and a tl_merch's own personal commission are
     // independent of the team-roster fetch below (the incentive computes its
@@ -2930,6 +3169,44 @@ async function loadTLData(u){
       ? 'Not yet logged in: '+missingNames.join(', ')
       : 'Everyone on the team has logged in today.';
 
+    _tlCtx={u,myNames,todayOwnByName,reliefNames};
+    if(period===_tlPeriod) renderTLTeamPerf(team, period);
+    else loadTLPeriod(_tlPeriod);   // month switched while this was loading
+
+  }catch(e){
+    console.error(e);
+    document.getElementById('tl-list').innerHTML='<div class="empty-feed">Failed to load team data.</div>';
+  }
+}
+
+// ── TL: this month / last month ──
+// The month switch above the TL stats redraws everything earnings-related:
+// team stats + BA cards (from merchandiser_summary for that month), the TL
+// incentive and the TL's own commission. Attendance and today's activity are
+// always today. _tlCtx is what loadTLData() last resolved for the team.
+let _tlPeriod=_curPeriod, _tlCtx=null;
+async function loadTLPeriod(period){
+  _tlPeriod=period;
+  const c=_tlCtx; if(!c) return;
+  renderMonthToggle(document.getElementById('tl-mo-tog'), period, loadTLPeriod);
+  document.getElementById('tl-period-hdr').textContent=`${c.u.territory} — ${periodName(period)}`;
+  loadTLIncentive(c.u, period);
+  loadTLOwnCommission(c.u, period);
+  if(!c.myNames.length) return;
+  document.getElementById('tl-list').innerHTML='<div class="spinner"></div>';
+  try{
+    const team=await rest(`merchandiser_summary?period=eq.${period}&merchandiser_name=${pgIn(c.myNames)}&select=*&order=achievement_pct.desc`);
+    if(period!==_tlPeriod) return;   // switched again while loading
+    renderTLTeamPerf(team||[], period);
+  }catch(e){
+    console.error(e);
+    document.getElementById('tl-list').innerHTML='<div class="empty-feed">Failed to load team data.</div>';
+  }
+}
+function renderTLTeamPerf(team, period){
+  const {myNames,todayOwnByName,reliefNames}=_tlCtx;
+  const isCur=period===_curPeriod;
+  {
     // 3. Stats
     const totComm=team.reduce((s,m)=>s+parseFloat(m.commission||0),0);
     const qual=team.filter(m=>m.stores_qualified>0).length;
@@ -2943,8 +3220,14 @@ async function loadTLData(u){
 
     // 4. Render cards — include any merch with no summary row too (new/untracked)
     const summaryMap={};team.forEach(m=>{summaryMap[m.merchandiser_name]=m;});
-    document.getElementById('tl-list').innerHTML=myNames.map(name=>{
+    const cfgs=[];
+    document.getElementById('tl-list').innerHTML=myNames.map((name,i)=>{
       const m=summaryMap[name];
+      // Store breakdown for this BA (server allows a TL their own team).
+      const bdId='tl-ba-bd-'+i;
+      if(m) cfgs.push([bdId,{period,name,paid:m.commission,calc:m.last_calculated}]);
+      const bdHtml=m&&m.store_count?`<button type="button" class="comm-bd-link" data-target="${bdId}" onclick="toggleStoreBreakdown(this)" aria-expanded="false" aria-controls="${bdId}">See stores &amp; commission ▾</button>
+        <div id="${bdId}" class="comm-bd" style="display:none"></div>`:'';
       const pct=m?parseFloat(m.achievement_pct||0):0;
       const fc=pct>=80?'pf-green':pct>=50?'pf-amber':'pf-red';
       const comm=m?parseFloat(m.commission||0):0;
@@ -2954,7 +3237,9 @@ async function loadTLData(u){
       const qb=qual?`<div class="badge b-ok">${m.stores_qualified} qualifying</div>`:`<div class="badge b-issue">None qualifying</div>`;
       const actual=m?parseFloat(m.total_actual||0):0;
       const todayVisit=todayOwnByName[name];
-      const attRow=todayVisit
+      // Today's attendance only makes sense next to this month's numbers.
+      const attRow=!isCur?''
+        :todayVisit
         ?`<div style="font-size:10px;margin-top:6px">${visitStageChip(todayVisit)}</div>`
         :reliefNames.has(name)
         ?`<div style="font-size:11px;color:var(--muted);margin-top:6px">Relief — no visit today</div>`
@@ -2974,13 +3259,11 @@ async function loadTLData(u){
           <span><strong>$${Math.round(actual).toLocaleString()}</strong> actual</span>
           ${comm>0?`<span style="color:var(--green)"><strong>$${Math.round(comm).toLocaleString()}</strong> comm</span>`:''}
         </div>`:'<div style="font-size:12px;color:var(--muted);padding-top:4px">No performance data for this period</div>'}
+        ${bdHtml}
         ${attRow}
       </div>`;
     }).join('')||'<div class="empty-feed">No team data found.</div>';
-
-  }catch(e){
-    console.error(e);
-    document.getElementById('tl-list').innerHTML='<div class="empty-feed">Failed to load team data.</div>';
+    cfgs.forEach(([id,cfg])=>setupStoreBreakdown(id,cfg));
   }
 }
 
