@@ -53,6 +53,30 @@
 // ============================================================
 
 window.DFL_UPDATES = [
+  // ── Commission by store + last month, 1 Dec 2026 ──
+  {
+    id: '2026-12-01-commission-breakdown-ba',
+    date: '2026-12-01',
+    apps: ['merch'],
+    roles: ['ba'],
+    title: 'See your commission store by store',
+    items: [
+      'Tap your commission amount on the home screen to see each store: sales, % of target, and what it earned you.',
+      'Swipe right on your commission card (or tap the month) to see last month’s earnings and performance. Swipe left to come back.',
+    ],
+  },
+  {
+    id: '2026-12-01-commission-breakdown-tl',
+    date: '2026-12-01',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Last month & store breakdowns on your TL screen',
+    items: [
+      'Swipe right on Earnings & performance (or tap the month) to see last month for your team, your incentive and your own commission. Swipe left to come back.',
+      'Tap your incentive or commission amount to see it store by store.',
+      'Each Brand Ambassador’s card now has See stores & commission.',
+    ],
+  },
   // ── Westmoreland handover, 1 Dec 2026 (shown after the 8:20am switch) ──
   {
     id: '2026-12-01-westmoreland-jomo-tl',
