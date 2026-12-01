@@ -474,7 +474,54 @@ function vPulse() {
 }
 
 /* ---------- Reps ---------- */
+/* month picker: this month comes from the live figures, earlier months from get_historical_month (the Manager Dashboard's own function) */
+S.repMonth = 'cur'; S.repHist = {}; S.repRetry = '';
+function repMonths() {
+  const a = new Date(String(D.pulse.as_at).slice(0, 10) + 'T12:00:00'), out = [];
+  for (let i = 0; i < 12; i++) { const d = new Date(a.getFullYear(), a.getMonth() - i, 1), p = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0');
+    out.push([i === 0 ? 'cur' : p, MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear() + (i === 0 ? ' (this month)' : ''), MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear()]); }
+  return out;
+}
+async function histRows(p) {
+  const r = await sb.rpc('get_historical_month', { p_period: p }); if (r.error) throw r.error;
+  return (r.data || []).filter((x) => VISIBLE_REPS.has(x.salesperson)).map((x) => ({ name: x.salesperson, target: num(x.monthly_target), actual: num(x.monthly_actual), ach: num(x.pct_to_target) }));
+}
+function fetchRepMonth(p) {
+  S.repHist[p] = { loading: true };
+  histRows(p).then((rows) => { S.repHist[p] = { rows }; }, () => { S.repHist[p] = { error: true }; })
+    .then(() => { if (S.tab === 'reps' && S.repMonth === p) render(); });
+}
+function vRepsPast(mo, picker) {
+  const label = (repMonths().find((m) => m[0] === mo) || [0, mo, mo])[2];
+  if (S.repRetry) { delete S.repHist[mo]; S.repRetry = ''; }
+  if (!S.repHist[mo]) fetchRepMonth(mo);
+  const h = S.repHist[mo], head = (sub, extra) => `<header><div><h2>Reps &middot; ${esc(label)}</h2><p>${sub}</p></div><div class="hact">${picker}${extra || ''}</div></header>`;
+  if (h.loading) return `<section class="card">${head('Working out ' + esc(label) + '. A past month can take a few seconds…')}<div class="empty">Loading ${esc(label)}…</div></section>`;
+  if (h.error) return `<section class="card">${head('Could not work out this month.')}<div class="err" style="margin:0 16px 16px">Could not load ${esc(label)}. <button class="btn ghost sm" data-set="repRetry:1" type="button">Try again</button></div></section>`;
+  const rows = h.rows.map((r) => ({ name: r.name, short: first(r.name), target: r.target, sales: r.actual, ach: Math.round(r.ach), under: r.actual - r.target }));
+  if (!rows.length) return `<section class="card">${head('No figures found for this month.')}<div class="empty">Nothing recorded for ${esc(label)}.</div></section>`;
+  const ts = rows.reduce((s, r) => s + r.sales, 0), tt = rows.reduce((s, r) => s + r.target, 0), tp = tt ? Math.round(ts / tt * 100) : 0;
+  const keep = SHOULD; SHOULD = 100;
+  try {
+    let list = rows;
+    if (S.repF === 'behind') list = rows.filter((r) => r.ach < 100);
+    if (S.repF === 'track') list = rows.filter((r) => r.ach >= 100);
+    const fl = [['all', 'All ' + rows.length], ['behind', 'Under target'], ['track', 'Hit target']].map((f) => `<button class="f" data-repf="${f[0]}" aria-pressed="${S.repF === f[0]}">${f[1]}</button>`).join('');
+    const cols = [
+      { id: 'name', label: 'Rep', w: 22, val: (r) => r.short, html: (r) => `<span class="who2">${av(r.name)}<b>${esc(r.short)}</b></span>` },
+      { id: 'ach', label: 'Achieved', w: 28, num: 1, val: (r) => r.ach, html: (r) => barc(r.ach) },
+      { id: 'mtd', label: 'Sales', w: 16, al: 'r', num: 1, val: (r) => r.sales, html: (r) => `<span class="num">${M(r.sales)}</span>` },
+      { id: 'tgt', label: 'Target', w: 16, al: 'r', num: 1, val: (r) => r.target, html: (r) => `<span class="num">${M(r.target)}</span>` },
+      { id: 'under', label: 'Over / under', w: 18, al: 'r', num: 1, val: (r) => r.under, html: (r) => `<span class="num pct ${r.under >= 0 ? 'g' : 'r'}">${r.under >= 0 ? '+' : '-'}${M(Math.abs(r.under))}</span>` }];
+    const dl = `<button class="btn sm" data-dlrep="${esc(mo)}" type="button">Download ${esc(label)}</button>`;
+    return `<section class="card">${head(`Final figures for ${esc(label)}: <b>${M(ts)}</b> of <b>${M(tt)}</b> target (${tp}%). The same ${rows.length} reps and figures as the Manager Dashboard, so commission numbers match. Click a column heading to sort.`, dl)}<div class="filters">${fl}</div>` +
+      dt('repsPast', cols, list, { def: { id: 'name', dir: 1 }, minw: 640 }) + '</section>';
+  } finally { SHOULD = keep; }
+}
 function vReps() {
+  const mopts = repMonths(), picker = selBox('repMonth', mopts.map((m) => [m[0], m[1]]), 'Month');
+  if (S.repMonth !== 'cur' && !mopts.some((m) => m[0] === S.repMonth)) S.repMonth = 'cur';
+  if (S.repMonth !== 'cur') return vRepsPast(S.repMonth, picker);
   let list = D.reps.filter((r) => r.target > 0);
   if (S.repF === 'behind') list = list.filter((r) => r.ach < SHOULD);
   if (S.repF === 'track') list = list.filter((r) => r.ach >= SHOULD);
@@ -488,7 +535,7 @@ function vReps() {
     { id: 'oo', label: 'Open orders', w: 11, al: 'c', num: 1, val: (r) => r.open_v, html: (r) => `<span class="num">${M(r.open_v)}</span>` },
     { id: 'bo', label: 'Back orders', w: 11, al: 'c', num: 1, val: (r) => r.bo_v, html: (r) => `<span class="num">${M(r.bo_v)}</span>` },
     { id: 'last', label: 'Last order', w: 12, al: 'c', num: 1, val: (r) => daysAgo(r.last) == null ? 999 : daysAgo(r.last), html: (r) => { const d = daysAgo(r.last); return d == null ? '<span class="mut">none</span>' : (d === 0 ? 'today' : d + 'd ago'); } }];
-  return `<section class="card"><header><div><h2>Reps</h2><p>Click a column heading to sort. Click a rep for their numbers, what needs you and a card to send.</p></div><div class="hact"><button class="btn ghost sm" data-export type="button">Month-end export</button></div></header><div class="filters">${fl}</div>` +
+  return `<section class="card"><header><div><h2>Reps</h2><p>Click a column heading to sort. Click a rep for their numbers, what needs you and a card to send.</p></div><div class="hact">${picker}<button class="btn ghost sm" data-export type="button">Month-end export</button></div></header><div class="filters">${fl}</div>` +
     dt('reps', cols, list, { def: { id: 'ach', dir: 1 }, open: (r) => 'rep:' + r.name, minw: 860 }) + '</section>';
 }
 
@@ -899,8 +946,7 @@ async function openExport() {
   let rows = [], period = curP;
   async function rowsFor(p) {
     if (p === curP) return D.reps.filter((r) => VISIBLE_REPS.has(r.name)).map((r) => ({ name: r.name, target: r.target, actual: r.sales, ach: r.achx }));
-    const r = await sb.rpc('get_historical_month', { p_period: p }); if (r.error) throw r.error;
-    return (r.data || []).filter((x) => VISIBLE_REPS.has(x.salesperson)).map((x) => ({ name: x.salesperson, target: num(x.monthly_target), actual: num(x.monthly_actual), ach: num(x.pct_to_target) }));
+    return histRows(p);
   }
   async function load() {
     period = sel.value; go.disabled = true; body.innerHTML = 'Working out ' + MONTH_NAMES[Number(period.slice(4)) - 1] + '. A past month can take a few seconds…';
@@ -913,13 +959,14 @@ async function openExport() {
     go.textContent = 'Download DFL-RepPerformance-' + mn + '.csv'; go.disabled = false;
   }
   sel.onchange = load;
-  go.onclick = () => {
-    const q = (v) => '"' + String(v).replace(/"/g, '""') + '"', mn = MONTH_NAMES[Number(period.slice(4)) - 1] + '-' + period.slice(0, 4);
-    const csv = [['Rep', 'Target (J$)', 'Actual MTD (J$)', 'Ach %']].concat(rows.map((r) => [r.name, Math.round(r.target), Math.round(r.actual), num(r.ach).toFixed(1) + '%'])).map((row) => row.map(q).join(',')).join('\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = 'DFL-RepPerformance-' + mn + '.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 5000);
-  };
+  go.onclick = () => downloadRepCsv(rows, period);
   load();
+}
+function downloadRepCsv(rows, period) {
+  const q = (v) => '"' + String(v).replace(/"/g, '""') + '"', mn = MONTH_NAMES[Number(period.slice(4)) - 1] + '-' + period.slice(0, 4);
+  const csv = [['Rep', 'Target (J$)', 'Actual MTD (J$)', 'Ach %']].concat(rows.slice().sort((a, b) => a.name.localeCompare(b.name)).map((r) => [r.name, Math.round(r.target), Math.round(r.actual), num(r.ach).toFixed(1) + '%'])).map((row) => row.map(q).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'DFL-RepPerformance-' + mn + '.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 const REPLINK = 'https://dflhq.com/my-backorders.html';
 const shareMsg = (rep) => { const n = boOrders(closeOut(rep)); return n ? `Hi ${first(rep)}, you have ${n} back order${n === 1 ? '' : 's'} ready to close out. Ask each customer, then tap Close it if they no longer want it, or Reopen it if it still needs to go ahead: ${REPLINK}` : `Hi ${first(rep)}, you have no back orders to close out right now. Thank you.`; };
@@ -976,7 +1023,7 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- clicks ---------- */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-open],[data-tab],[data-snap],[data-copy],[data-close],[data-spec],[data-repf],[data-go],[data-set],[data-export],[data-share],[data-sort],[data-exp],[data-area],[data-ov],[data-rrep]');
+  const t = e.target.closest('[data-open],[data-tab],[data-snap],[data-copy],[data-close],[data-spec],[data-repf],[data-go],[data-set],[data-export],[data-dlrep],[data-share],[data-sort],[data-exp],[data-area],[data-ov],[data-rrep]');
   if (!e.target.closest('.search')) $('qres').hidden = true;
   if (e.target === $('scrim')) { closeAll(); return; }
   if (!t) return;
@@ -989,6 +1036,7 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-rrep')) { S.ordRep = t.getAttribute('data-rrep'); S.ordView = 'list'; S.ordChan = 'all'; S.ordF = 'all'; S.ordArea = 'all'; render(); return; }
   if (t.hasAttribute('data-area')) { S.ordArea = t.getAttribute('data-area'); S.ordView = 'list'; S.ordF = 'all'; render(); return; }
   if (t.hasAttribute('data-go')) { const g = t.getAttribute('data-go').split(':');
+    if (g[0] === 'reps') S.repMonth = 'cur';
     if (g[0] === 'reps' && g[1]) S.repF = g[1];
     if (g[0] === 'orders') { if (g[1] === 'area') S.ordView = 'area'; else { S.ordView = 'list'; S.ordF = g[1]; S.ordArea = 'all'; S.ordQ = ''; S.ordChan = 'all'; S.ordRep = 'all'; } }
     if (g[0] === 'bo') { S.boSup = 'all'; S.boRep = 'all'; S.boAge = 'all'; S.boChan = 'all'; S.boQ = ''; }
@@ -996,6 +1044,7 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-snap')) { openSnapModal(t.getAttribute('data-snap') || undefined, t.getAttribute('data-pack') || undefined); return; }
   if (t.hasAttribute('data-copy')) { copyText(t.getAttribute('data-copy')); return; }
   if (t.hasAttribute('data-export')) { openExport(); return; }
+  if (t.hasAttribute('data-dlrep')) { const p = t.getAttribute('data-dlrep'), h = S.repHist[p]; if (h && h.rows) downloadRepCsv(h.rows, p); return; }
   if (t.hasAttribute('data-share')) { openShare(); return; }
   if (t.hasAttribute('data-repf')) { S.repF = t.getAttribute('data-repf'); render(); return; }
   if (t.hasAttribute('data-set')) { const s = t.getAttribute('data-set').split(':'); S[s[0]] = s.slice(1).join(':'); if (t.hasAttribute('data-tab')) { closeAll(); setTab(t.getAttribute('data-tab')); } else render(); return; }
