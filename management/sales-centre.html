@@ -484,7 +484,9 @@ function repMonths() {
 }
 async function histRows(p) {
   const r = await sb.rpc('get_historical_month', { p_period: p }); if (r.error) throw r.error;
-  return (r.data || []).filter((x) => VISIBLE_REPS.has(x.salesperson)).map((x) => ({ name: x.salesperson, target: num(x.monthly_target), actual: num(x.monthly_actual), ach: num(x.pct_to_target) }));
+  /* the same reps as the live Reps tab: the dashboard's 17 plus anyone else who has a target this month (Phobea Whorms, Richard Gordon) */
+  const keep = new Set(D.reps.filter((x) => x.target > 0).map((x) => x.name)); VISIBLE_REPS.forEach((n) => keep.add(n));
+  return (r.data || []).filter((x) => keep.has(String(x.salesperson).replace(/\.$/, ''))).map((x) => ({ name: x.salesperson, target: num(x.monthly_target), actual: num(x.monthly_actual), ach: num(x.pct_to_target) }));
 }
 function fetchRepMonth(p) {
   S.repHist[p] = { loading: true };
@@ -514,7 +516,7 @@ function vRepsPast(mo, picker) {
       { id: 'tgt', label: 'Target', w: 16, al: 'r', num: 1, val: (r) => r.target, html: (r) => `<span class="num">${M(r.target)}</span>` },
       { id: 'under', label: 'Over / under', w: 18, al: 'r', num: 1, val: (r) => r.under, html: (r) => `<span class="num pct ${r.under >= 0 ? 'g' : 'r'}">${r.under >= 0 ? '+' : '-'}${M(Math.abs(r.under))}</span>` }];
     const dl = `<button class="btn sm" data-dlrep="${esc(mo)}" type="button">Download ${esc(label)}</button>`;
-    return `<section class="card">${head(`Final figures for ${esc(label)}: <b>${M(ts)}</b> of <b>${M(tt)}</b> target (${tp}%). The same ${rows.length} reps and figures as the Manager Dashboard, so commission numbers match. Click a column heading to sort.`, dl)}<div class="filters">${fl}</div>` +
+    return `<section class="card">${head(`Final figures for ${esc(label)}: <b>${M(ts)}</b> of <b>${M(tt)}</b> target (${tp}%). All ${rows.length} reps, with the Manager Dashboard's own figures. Click a column heading to sort.`, dl)}<div class="filters">${fl}</div>` +
       dt('repsPast', cols, list, { def: { id: 'name', dir: 1 }, minw: 640 }) + '</section>';
   } finally { SHOULD = keep; }
 }
@@ -939,13 +941,13 @@ async function openExport() {
   const opts = Array.from({ length: cm }, (_, i) => cm - i).map((m) => `<option value="${yr}${String(m).padStart(2, '0')}">${MONTH_NAMES[m - 1]} ${yr}${m === cm ? ' (open)' : ''}</option>`).join('');
   const left = num(D.pulse.wd_total) - num(D.pulse.wd_done);
   const h = openModal('Month-end export', `<div class="pad"><label class="l" for="expP">Period</label><select id="expP" class="full" style="max-width:260px">${opts}</select>` +
-    '<div id="expNote" style="margin-top:12px"></div><p style="font-size:13px;color:var(--ink2);margin:12px 0 8px">One row per rep with target, sales and achievement. Same 17 reps and same figures as the Manager Dashboard, so commission numbers match. It opens in Excel.</p>' +
+    '<div id="expNote" style="margin-top:12px"></div><p style="font-size:13px;color:var(--ink2);margin:12px 0 8px">One row per rep with target, sales and achievement. Same reps as the Reps tab, with the Manager Dashboard&rsquo;s own figures. It opens in Excel.</p>' +
     '<div class="cardwrap" style="background:#fff;border:1px solid var(--line);padding:0;margin-top:0"><div id="expBody" style="padding:14px;color:var(--ink3);font-size:13px">Loading…</div></div>' +
     '<div class="acts"><button class="btn" type="button" id="expGo" disabled>Download</button></div></div>');
   const sel = h.querySelector('#expP'), body = h.querySelector('#expBody'), go = h.querySelector('#expGo'), note = h.querySelector('#expNote');
   let rows = [], period = curP;
   async function rowsFor(p) {
-    if (p === curP) return D.reps.filter((r) => VISIBLE_REPS.has(r.name)).map((r) => ({ name: r.name, target: r.target, actual: r.sales, ach: r.achx }));
+    if (p === curP) return D.reps.filter((r) => r.target > 0).map((r) => ({ name: r.name, target: r.target, actual: r.sales, ach: r.achx }));
     return histRows(p);
   }
   async function load() {
