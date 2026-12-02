@@ -3244,21 +3244,34 @@ function vTell() {
   ${dbMsg()}
   ${tellSections(shown, RN)}
   ${TELLF === 'open' ? odBoard() : ''}
-  ${lowBoard(O.lowmine, true, jaNow().date)}`;
+  ${lowBoard(O.lowmine, O.lowopenmine, true, jaNow().date)}`;
 }
 
 
-function lowBoard(src, mine, ds) {
-// Sold below 15% margin (Scott, 2 Dec): invoiced lines under 15% margin. Lead view: all customers incl. those on nobody's list; Tell the reps: this support person's customers only. Cost is Acumatica's at invoice time.
-  const lowAll = (src || []).map(r => ({d:r[0], inv:r[1], c:r[2], cn:r[3], rep:r[4] || '', sku:r[5], desc:r[6], q:+r[7] || 0, p:+r[8] || 0, cost:+r[9] || 0, rev:+r[10] || 0, gp:+r[11] || 0, sup:r[12] || ''}));
-  const low2 = lowAll.filter(x => x.d >= addDays(ds, -1)), lowShown = LOWR === '7' ? lowAll : low2;
-  const lowRows = lowShown.map(x => { const m = x.rev ? Math.round(x.gp / x.rev * 100) : 0, neg = x.gp < 0;
-    return `<div class="brow"><div class="c-store one">${esc(x.cn)}${x.sup ? '' : ' <span class="pill red" title="Not on any support person’s list">No support list</span>'}</div><div class="c-age" style="text-align:center">${esc(fds(x.d))}</div><div class="one hm">${esc(x.rep)}</div><div class="c-issue">${esc(x.desc)}<div class="note" style="margin:2px 0 0">Invoice ${esc(x.inv)} · ${x.q} sold</div></div><div class="c-age" style="text-align:center">${J(x.p)} vs ${J(x.cost)}</div><div class="c-age" style="text-align:center"><b style="color:${neg ? 'var(--red)' : 'var(--amber)'}">${m}%</b></div><div class="c-age" style="text-align:center"><b>${J(x.gp)}</b></div></div>`; });
-  const lowBelow = lowShown.filter(x => x.gp < 0), lowNone = lowShown.filter(x => !x.sup).length;
-  const lowSeg = `<div class="seg" role="tablist" style="margin:0 0 10px">${[['2', 'Last 2 days', low2.length], ['7', 'Last 7 days', lowAll.length]].map(([k, t, n]) => `<button type="button" role="tab" data-lowr="${k}" aria-selected="${LOWR === k}">${t}<span>${n}</span></button>`).join('')}</div>`;
-  const intro = mine ? lead1('tell-low', 'Sold below 15% margin on your customers: check these were meant, and tell the rep if not.', 'Invoiced lines (not credits, free goods or MOQ items) for your customers whose profit was under 15% of the sale. ' + 'The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.') : lead1('lead-low', 'Sold below 15% margin: every invoiced line, whoever sold it and whether or not it was flagged.', 'Invoiced lines (not credits, free goods or MOQ items) whose profit was under 15% of the sale, for every customer, including customers on nobody’s support list (marked No support list). The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.');
-  return src === undefined ? '' : intro + lowSeg +
-    gboard('#E2445C', 'Sold below 15% margin', `${lowShown.length} lines · ${lowBelow.length} below cost (${J(lowBelow.reduce((a, x) => a + x.gp, 0))})${mine ? '' : ` · ${lowNone} on nobody’s list`}`, 'minmax(0,1.5fr) 64px minmax(0,.9fr) minmax(0,1.7fr) 130px 70px 100px', [['Customer'], ['Day', 'center'], ['Rep', '', 'hm'], ['Item'], ['Price vs cost', 'center'], ['Margin', 'center'], ['Profit', 'center']], lowRows, mine ? 'tell-lowb' : 'lead-low', 15);
+// Low margin (Scott, 2 Dec): (1) lines on orders just keyed and not yet invoiced or shipped, (2) invoiced lines. Lead view: all customers incl. those on nobody's list; Tell the reps: this support person's customers only. No cut-off number is shown on screen.
+function lowBoard(src, srcOpen, mine, ds) {
+  if (src === undefined && srcOpen === undefined) return '';
+  const ROW = 'minmax(0,1.5fr) 64px minmax(0,.9fr) minmax(0,1.7fr) 130px 70px 100px', HEADS = [['Customer'], ['Day', 'center'], ['Rep', '', 'hm'], ['Item'], ['Price vs cost', 'center'], ['Margin', 'center'], ['Profit', 'center']];
+  const map = a => (a || []).map(r => ({d:r[0], ref:r[1], c:r[2], cn:r[3], rep:r[4] || '', sku:r[5], desc:r[6], q:+r[7] || 0, p:+r[8] || 0, cost:+r[9] || 0, rev:+r[10] || 0, gp:+r[11] || 0, sup:r[12] || '', st:r[13] || '', at:r[14] || ''}));
+  const row = (x, open) => { const m = x.rev ? Math.round(x.gp / x.rev * 100) : 0, neg = x.gp < 0;
+    return `<div class="brow"><div class="c-store one">${esc(x.cn)}${x.sup ? '' : ' <span class="pill red" title="Not on any support person’s list">No support list</span>'}</div><div class="c-age" style="text-align:center">${esc(fds(x.d))}</div><div class="one hm">${esc(x.rep)}</div><div class="c-issue">${esc(x.desc)}<div class="note" style="margin:2px 0 0">${open ? `Order ${esc(x.ref)} · ${esc(x.st)}${x.at ? ` · keyed ${esc(jaHm(x.at))}` : ''} · ${x.q} to ship` : `Invoice ${esc(x.ref)} · ${x.q} sold`}</div></div><div class="c-age" style="text-align:center">${J(x.p)} vs ${J(x.cost)}</div><div class="c-age" style="text-align:center"><b style="color:${neg ? 'var(--red)' : 'var(--amber)'}">${m}%</b></div><div class="c-age" style="text-align:center"><b>${J(x.gp)}</b></div></div>`; };
+  const sub = (rows, extra) => `${rows.length} lines · ${rows.filter(x => x.gp < 0).length} below cost (${J(rows.filter(x => x.gp < 0).reduce((a, x) => a + x.gp, 0))})${extra}`;
+  const none = rows => mine ? '' : ` · ${rows.filter(x => !x.sup).length} on nobody’s list`;
+  let out = '';
+  if (srcOpen !== undefined) {
+    const op = map(srcOpen);
+    out += lead1(mine ? 'tell-lowo' : 'lead-lowo', mine ? 'Low margin on orders just keyed, for your customers: catch it before it ships.' : 'Low margin on orders just keyed: every order not yet invoiced, so it can be fixed before it ships.',
+      'Lines on orders that are Open, On Hold, Credit Hold, Back Order or Shipping and not yet invoiced, with a very low margin at today’s Acumatica cost. Internal promotion orders are left out. Below cost is shown in red. Worst first within each day. Last 14 days, refreshed every few minutes.') +
+      gboard('#E2445C', 'Low margin on open orders', op.length ? sub(op, none(op)) : 'Nothing low right now', ROW, HEADS, op.map(x => row(x, true)), mine ? 'tell-lowob' : 'lead-lowo', 15);
+  }
+  if (src !== undefined) {
+    const all = map(src), l2 = all.filter(x => x.d >= addDays(ds, -1)), shown = LOWR === '7' ? all : l2;
+    const seg = `<div class="seg" role="tablist" style="margin:14px 0 10px">${[['2', 'Last 2 days', l2.length], ['7', 'Last 7 days', all.length]].map(([k, t, n]) => `<button type="button" role="tab" data-lowr="${k}" aria-selected="${LOWR === k}">${t}<span>${n}</span></button>`).join('')}</div>`;
+    out += lead1(mine ? 'tell-low' : 'lead-low', mine ? 'Sold at low margin, for your customers: check these were meant, and tell the rep if not.' : 'Sold at low margin: every invoiced line, whoever sold it and whether or not it was flagged.',
+      'Invoiced lines (not credits, free goods or MOQ items) with a very low margin' + (mine ? ' for your customers' : ', for every customer, including customers on nobody’s support list (marked No support list)') + '. The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.') + seg +
+      gboard('#E2445C', 'Sold at low margin', shown.length ? sub(shown, none(shown)) : 'Nothing low in this period', ROW, HEADS, shown.map(x => row(x, false)), mine ? 'tell-lowb' : 'lead-low', 15);
+  }
+  return out;
 }
 
 // ----- Lead view: the team at a glance, escalations, reports and every hold -----
@@ -3276,7 +3289,7 @@ function vLead() {
     return `<div class="brow"><div class="c-store one">${esc(s)}</div><div class="c-age" style="text-align:center"><b>${mine.length}</b> · ${J(mine.reduce((a, x) => a + x.val, 0))}</div><div class="c-age" style="text-align:center">${mine.filter(x => stOf('hold:' + x.nbr) !== 'todo').length} of ${mine.length}</div><div class="c-age hm" style="text-align:center">${told} of ${mine.length}</div><div class="c-age" style="text-align:center">${f ? '✓ ' + jaHm(f.at) : '–'}</div><div class="c-age" style="text-align:center">${e ? '✓ ' + jaHm(e.at) : '–'}</div></div>`; });
   const escRows = es.map(t => { const key = escId(t).slice(4), nt = notesFor(n => n.kind === 'note' && keyOk(n.ref || '') === key)[0];
     return `<div class="brow"><div class="c-store one">${esc(who(t.by) === 'Someone' ? (HUBD.names && HUBD.names[t.by]) || 'Someone' : who(t.by))}</div><div class="c-issue">${esc(String(t.v))}${nt ? `<div class="note" style="margin:2px 0 0">“${esc(String(nt.text || '').slice(0, 160))}”</div>` : ''}</div><div class="c-age" style="text-align:center">${esc(fds(jaDay(t.at)))} ${jaHm(t.at)}</div><div style="text-align:center"><button type="button" class="btn sm" data-escdone="${esc(key)}">✓ Handled</button></div></div>`; });
-  const lowHtml = lowBoard(O.lowgp, false, ds);
+  const lowHtml = lowBoard(O.lowgp, O.lowopen, false, ds);
   const sel = k => `<button type="button" role="tab" data-leadf="${esc(k)}" aria-selected="${LEADF === k}">${esc(k)}<span>${k === 'All' ? all.length : all.filter(x => x.sup === k).length}</span></button>`;
   return `${lead1('lead-top', dayMsg(cl, false), LEADINFO())}
   <div style="margin:2px 0 22px">${tiles}</div>
