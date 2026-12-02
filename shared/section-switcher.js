@@ -2,9 +2,10 @@
 // DFL Staff Portal — Section Switcher
 // ============================================================
 // A small segmented control that flips between the Sales app (/index.html)
-// and the Merchandising app (/merch.html). It renders ONLY for `admin` and
-// `manager`. Reps, merchandisers and team leaders never see it — they get one
-// app and stay in it.
+// and the Merchandising app (/merch.html). It renders for `admin` and
+// `manager`, and for anyone who can open both apps and is currently covering a
+// rep's territory (rep_cover) — in practice a team leader filling in for a rep.
+// Everyone else gets one app and stays in it.
 //
 // ------------------------------------------------------------
 // WHY THIS IS A SHARED FILE AND NOT COPY-PASTED CSS
@@ -145,9 +146,29 @@
     return nav;
   }
 
-  function render(profile) {
-    if (!profile || ALLOWED_ROLES.indexOf(profile.role) === -1) return;
+  // Someone filling in for a rep (rep_cover) — e.g. a team leader covering a rep who has left — needs both apps too:
+  // the merch app for their own job and the sales app for the territory they cover. They are not admin/manager, so
+  // the role list above doesn't include them; an active cover row is what earns the control. Only roles that can open
+  // BOTH apps qualify (the toggle would otherwise point at a page that bounces them), and the check is the same RPC
+  // the sales app uses to decide what to load, so the two can't disagree.
+  function coversSomeone(profile) {
+    if (typeof dflCanAccess !== 'function' || typeof sb === 'undefined') return Promise.resolve(false);
+    if (!dflCanAccess(profile.role, '/index.html') || !dflCanAccess(profile.role, '/merch.html')) return Promise.resolve(false);
+    return sb.rpc('get_my_rep_cover').then(function (res) {
+      return !res.error && Array.isArray(res.data) && res.data.length > 0;
+    }).catch(function () { return false; });
+  }
 
+  function render(profile) {
+    if (!profile) return;
+    if (ALLOWED_ROLES.indexOf(profile.role) === -1) {
+      coversSomeone(profile).then(function (yes) { if (yes) draw(); });
+      return;
+    }
+    draw();
+  }
+
+  function draw() {
     const mounts = document.querySelectorAll(MOUNT_SELECTOR);
     if (!mounts.length) return;
 
