@@ -120,7 +120,10 @@ const DFL_PAGE_ROLES = {
   '/hot-list.html':         ['admin', 'manager', 'rep', 'rep_management'],
   // A rep's own AR. Rows are filtered in Postgres by ar_my_rep_code(); this list
   // only decides who can open the page. Keep roles that can carry a salesperson code.
-  '/my-ar.html':            ['admin', 'manager', 'rep', 'rep_management'],
+  // team_leader / tl_merch have no code of their own: they get AR only while covering a rep (rep_cover),
+  // when ar_my_rep_code() returns the covered rep's code. Without a cover they see "no AR on your account".
+  // They must be listed here or the guard bounces them to /merch.html when they tap My AR in the cover view.
+  '/my-ar.html':            ['admin', 'manager', 'rep', 'rep_management', 'team_leader', 'tl_merch'],
   // A rep's own back orders (Close it / Re-enter it). Data is limited in Postgres by rep_my_backorders(); support and managers can open one rep's list with ?rep=Name.
   '/my-backorders.html':    ['admin', 'manager', 'rep', 'rep_management', 'sales_support'],
   '/calendar.html':         ['admin', 'manager', 'rep', 'rep_management'],
