@@ -65,6 +65,18 @@ window.DFL_UPDATES = [
       'Tap the Invoices bar to open the list of unpaid invoices, most overdue first.',
     ],
   },
+  // ── Team leaders covering a rep, 5 Dec 2026 ──
+  {
+    id: '2026-12-05-tl-cover-sales-view',
+    date: '2026-12-05',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Covering a rep? Switch to their sales screen',
+    items: [
+      'If you are covering a rep’s territory, you now get a Sales / Merch switch at the top of the screen.',
+      'Tap Sales to see that rep’s customers and what they owe (My AR). Tap Merch to come back to your own screens.',
+    ],
+  },
   // ── Commission by store + last month, 1 Dec 2026 ──
   {
     id: '2026-12-01-commission-breakdown-ba',

@@ -3069,7 +3069,7 @@ const jaDay = at => new Date(at).toLocaleDateString('en-CA', {timeZone:'America/
 const leadClock = () => { const n = jaNow().min, a = hmin(LEADT.start), f = hmin(LEADT.fin), c = hmin(LEADT.cut), e = hmin(LEADT.end);
   const left = m => { const x = Math.max(0, m - n); return x >= 60 ? Math.floor(x / 60) + 'h' + (x % 60 ? ' ' + (x % 60) + 'm' : '') : x + ' min'; };
   return {n, a, f, c, e, left, phase:n < a ? 0 : n < f ? 1 : n < c ? 2 : n < e ? 3 : 4}; };
-let LEADF = 'All', TELLF = 'open';
+let LEADF = 'All', TELLF = 'open', LOWR = '2';
 let HOLDF = 'all';
 // simple view (Scott, 20 Nov): everyone (leads included) starts on Today, Tell the reps and a short Look up; "More tabs" brings back everything.
 let DAYSTEP = -1, SIMPLE_OVR = null; const SIMPLE_TABS = ['today', 'tell', 'bowk'], SIMPLE_LOOK = ['orders', 'stores'];
@@ -3243,9 +3243,23 @@ function vTell() {
   <div class="legend" style="margin-top:18px"><span>Tap a status to move it on:</span><span><i style="background:#E2445C"></i>To do</span><span><i style="background:#FDAB3D"></i>Pending</span><span><i style="background:#00C875"></i>Done</span>${TELLF === 'open' ? `<button class="btn sm" type="button" data-tellf="done">Show done (${all.length - open.length})</button>` : `<button class="btn sm" type="button" data-tellf="open">Show what is still open</button>`}</div>
   ${dbMsg()}
   ${tellSections(shown, RN)}
-  ${TELLF === 'open' ? odBoard() : ''}`;
+  ${TELLF === 'open' ? odBoard() : ''}
+  ${lowBoard(O.lowmine, true, jaNow().date)}`;
 }
 
+
+function lowBoard(src, mine, ds) {
+// Sold below 15% margin (Scott, 2 Dec): invoiced lines under 15% margin. Lead view: all customers incl. those on nobody's list; Tell the reps: this support person's customers only. Cost is Acumatica's at invoice time.
+  const lowAll = (src || []).map(r => ({d:r[0], inv:r[1], c:r[2], cn:r[3], rep:r[4] || '', sku:r[5], desc:r[6], q:+r[7] || 0, p:+r[8] || 0, cost:+r[9] || 0, rev:+r[10] || 0, gp:+r[11] || 0, sup:r[12] || ''}));
+  const low2 = lowAll.filter(x => x.d >= addDays(ds, -1)), lowShown = LOWR === '7' ? lowAll : low2;
+  const lowRows = lowShown.map(x => { const m = x.rev ? Math.round(x.gp / x.rev * 100) : 0, neg = x.gp < 0;
+    return `<div class="brow"><div class="c-store one">${esc(x.cn)}${x.sup ? '' : ' <span class="pill red" title="Not on any support person’s list">No support list</span>'}</div><div class="c-age" style="text-align:center">${esc(fds(x.d))}</div><div class="one hm">${esc(x.rep)}</div><div class="c-issue">${esc(x.desc)}<div class="note" style="margin:2px 0 0">Invoice ${esc(x.inv)} · ${x.q} sold</div></div><div class="c-age" style="text-align:center">${J(x.p)} vs ${J(x.cost)}</div><div class="c-age" style="text-align:center"><b style="color:${neg ? 'var(--red)' : 'var(--amber)'}">${m}%</b></div><div class="c-age" style="text-align:center"><b>${J(x.gp)}</b></div></div>`; });
+  const lowBelow = lowShown.filter(x => x.gp < 0), lowNone = lowShown.filter(x => !x.sup).length;
+  const lowSeg = `<div class="seg" role="tablist" style="margin:0 0 10px">${[['2', 'Last 2 days', low2.length], ['7', 'Last 7 days', lowAll.length]].map(([k, t, n]) => `<button type="button" role="tab" data-lowr="${k}" aria-selected="${LOWR === k}">${t}<span>${n}</span></button>`).join('')}</div>`;
+  const intro = mine ? lead1('tell-low', 'Sold below 15% margin on your customers: check these were meant, and tell the rep if not.', 'Invoiced lines (not credits, free goods or MOQ items) for your customers whose profit was under 15% of the sale. ' + 'The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.') : lead1('lead-low', 'Sold below 15% margin: every invoiced line, whoever sold it and whether or not it was flagged.', 'Invoiced lines (not credits, free goods or MOQ items) whose profit was under 15% of the sale, for every customer, including customers on nobody’s support list (marked No support list). The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.');
+  return src === undefined ? '' : intro + lowSeg +
+    gboard('#E2445C', 'Sold below 15% margin', `${lowShown.length} lines · ${lowBelow.length} below cost (${J(lowBelow.reduce((a, x) => a + x.gp, 0))})${mine ? '' : ` · ${lowNone} on nobody’s list`}`, 'minmax(0,1.5fr) 64px minmax(0,.9fr) minmax(0,1.7fr) 130px 70px 100px', [['Customer'], ['Day', 'center'], ['Rep', '', 'hm'], ['Item'], ['Price vs cost', 'center'], ['Margin', 'center'], ['Profit', 'center']], lowRows, mine ? 'tell-lowb' : 'lead-low', 15);
+}
 
 // ----- Lead view: the team at a glance, escalations, reports and every hold -----
 function vLead() {
@@ -3262,11 +3276,13 @@ function vLead() {
     return `<div class="brow"><div class="c-store one">${esc(s)}</div><div class="c-age" style="text-align:center"><b>${mine.length}</b> · ${J(mine.reduce((a, x) => a + x.val, 0))}</div><div class="c-age" style="text-align:center">${mine.filter(x => stOf('hold:' + x.nbr) !== 'todo').length} of ${mine.length}</div><div class="c-age hm" style="text-align:center">${told} of ${mine.length}</div><div class="c-age" style="text-align:center">${f ? '✓ ' + jaHm(f.at) : '–'}</div><div class="c-age" style="text-align:center">${e ? '✓ ' + jaHm(e.at) : '–'}</div></div>`; });
   const escRows = es.map(t => { const key = escId(t).slice(4), nt = notesFor(n => n.kind === 'note' && keyOk(n.ref || '') === key)[0];
     return `<div class="brow"><div class="c-store one">${esc(who(t.by) === 'Someone' ? (HUBD.names && HUBD.names[t.by]) || 'Someone' : who(t.by))}</div><div class="c-issue">${esc(String(t.v))}${nt ? `<div class="note" style="margin:2px 0 0">“${esc(String(nt.text || '').slice(0, 160))}”</div>` : ''}</div><div class="c-age" style="text-align:center">${esc(fds(jaDay(t.at)))} ${jaHm(t.at)}</div><div style="text-align:center"><button type="button" class="btn sm" data-escdone="${esc(key)}">✓ Handled</button></div></div>`; });
+  const lowHtml = lowBoard(O.lowgp, false, ds);
   const sel = k => `<button type="button" role="tab" data-leadf="${esc(k)}" aria-selected="${LEADF === k}">${esc(k)}<span>${k === 'All' ? all.length : all.filter(x => x.sup === k).length}</span></button>`;
   return `${lead1('lead-top', dayMsg(cl, false), LEADINFO())}
   <div style="margin:2px 0 22px">${tiles}</div>
   ${gboard('#326BD3', 'Support team today', `${sups.length} people · held orders, follow-up, finance list and report`, 'minmax(0,1.2fr) 130px 90px 90px 100px 100px', [['Support'], ['Held', 'center'], ['Followed up', 'center'], ['Reps told', 'center', 'hm'], ['Finance list', 'center'], ['Report', 'center']], teamRows, 'lead-team')}
   ${gboard('#D63B3B', 'Escalated to you', es.length ? `${es.length} waiting` : 'Nothing escalated', 'minmax(0,.7fr) minmax(0,2.6fr) 110px 100px', [['From'], ['What'], ['When', 'center'], ['']], escRows, 'lead-esc')}
+  ${lowHtml}
   <section class="grp" style="--gc:#326BD3"><div class="gh"><h3>End of day reports</h3><span class="gn">${eods.filter(x => x.n).length} of ${sups.length} in today</span></div><div class="sec">${eods.map(({s, n}) => n ? `<details class="fold"><summary>${esc(s)}: sent ${jaHm(n.at)}</summary><pre style="white-space:pre-wrap;font-size:12.5px;line-height:1.5;font-family:inherit;margin:0 0 6px">${esc(n.text || '')}</pre></details>` : `<p class="note" style="margin:6px 0">${esc(s)}: not sent yet</p>`).join('')}</div></section>
   <div class="seg" role="tablist" style="margin-top:14px">${['All', ...sups].map(sel).join('')}</div>
   ${dbMsg()}
@@ -3372,6 +3388,7 @@ __on(document, 'click', e => {
   if (d.status) { setTick('st:' + d.status, NEXTST[stOf(d.status)]); return; }
   if (d.paytoggle) { const k = 'pay:' + d.paytoggle, was = tick(k) && tick(k).v; setTick(k, was ? null : 1); return; }
   if (d.leadf) { LEADF = d.leadf; EXP = null; render(); return; }
+  if (d.lowr) { LOWR = d.lowr; EXP = null; render(); return; }
   if (d.fincard) { const l = financeList(); if (l.length) shareCard(finSpec(l), 'orders-for-finance-' + jaNow().date); return; }
   if (d.fincopy) { const l = financeList(); if (l.length) copyText(financeText(l), 'List for finance copied. Paste it into WhatsApp or an email.'); return; }
   if (d.finsent) { const k = 'fin:' + jaNow().date + ':' + SUPPORT, was = tick(k) && tick(k).v; setTick(k, was ? null : 1); return; }
@@ -3521,7 +3538,7 @@ function boot() {
   const keep = window.__hubSnap ? window.__hubSnap() : null, y = window.scrollY, dr = document.querySelector('.drawer'), dy = dr ? dr.scrollTop : 0;
   for (const v of __L.values()) v.length = 0;
   window.__hubKeep = keep;
-  window.__hubBoot(Object.assign({support: SUP}, DATA.sales, DATA.skus), Object.assign({}, DATA.ops, DATA.inv || {}, DATA.ar || {}, DATA.transfers || {}, DATA.lead || {}),Object.assign({}, DATA.period, DATA.pskus || {}), HUBD); BOOTED = true;
+  window.__hubBoot(Object.assign({support: SUP}, DATA.sales, DATA.skus), Object.assign({}, DATA.ops, DATA.inv || {}, DATA.ar || {}, DATA.transfers || {}, DATA.lead || {}, DATA.low || {}, DATA.lowmine || {}),Object.assign({}, DATA.period, DATA.pskus || {}), HUBD); BOOTED = true;
   window.scrollTo(0, y); const d2 = document.querySelector('.drawer'); if (d2) d2.scrollTop = dy;
 }
 const busy = () => { const a = document.activeElement; return (window.__hubBusy && window.__hubBusy()) || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'chainsel'); };
@@ -3565,13 +3582,27 @@ async function loadLead() {
   try { const r = await hubRpc('ss_hub_lead_data'); if (r.error) throw r.error; DATA.lead = r.data; LOADED_AT.lead = Date.now(); LEAD_TRY = 0; if (BOOTED && !busy()) boot(); }
   catch (e) { console.warn('lead data failed', e); if (++LEAD_TRY <= 3) setTimeout(loadLead, 20000 * LEAD_TRY); }
 }
-const afterMain = () => { loadInv(); loadPskus(); loadAr(); loadTransfers(); loadLead(); };
+// Sold below 15% margin (Scott, 2 Dec): every invoiced line in the last 7 days under 15% margin, all customers. Lead view only.
+let LOW_TRY = 0;
+async function loadLow() {
+  if (!HUBD.lead) return;
+  try { const r = await hubRpc('ss_hub_lowgp', { p_days: 7 }); if (r.error) throw r.error; DATA.low = r.data; LOADED_AT.low = Date.now(); LOW_TRY = 0; if (BOOTED && !busy()) boot(); }
+  catch (e) { console.warn('low margin list failed', e); if (++LOW_TRY <= 3) setTimeout(loadLow, 20000 * LOW_TRY); }
+}
+// the same list for the support person on screen: only their own customers (Scott, 2 Dec). Shown at the bottom of Tell the reps.
+let LOWM_TRY = 0;
+async function loadLowMine() {
+  const who = SUP; if (!who) return;
+  try { const r = await hubRpc('ss_hub_lowgp', { p_days: 7, p_support: who }); if (r.error) throw r.error; if (who !== SUP) return; DATA.lowmine = r.data; LOADED_AT.lowmine = Date.now(); LOWM_TRY = 0; if (BOOTED && !busy()) boot(); }
+  catch (e) { console.warn('my low margin list failed', e); if (++LOWM_TRY <= 3) setTimeout(loadLowMine, 20000 * LOWM_TRY); }
+}
+const afterMain = () => { loadInv(); loadPskus(); loadAr(); loadTransfers(); loadLead(); loadLow(); loadLowMine(); };
 let STARTED = false;
 // whose book: a support person sees their own; Scott picks one (remembered on this device)
 let SUP = null, SUPS = [];
 window.__ssSupports = () => SUPS.slice();
 window.__ssSwitch = v => { if (!SUPS.includes(v) || v === SUP) return; SUP = v; try { localStorage.setItem('ss-support', v); } catch (e) {}
-  ['ops', 'sales', 'skus', 'period', 'pskus', 'inv', 'ar', 'transfers'].forEach(k => { delete DATA[k]; LOADED_AT[k] = 0; });
+  ['ops', 'sales', 'skus', 'period', 'pskus', 'inv', 'ar', 'transfers', 'lowmine'].forEach(k => { delete DATA[k]; LOADED_AT[k] = 0; });
   window.__hubKeep = null; window.__hubSnap = null; BOOTED = false;
   const m = document.getElementById('main'); if (m) m.innerHTML = `<div class="empty">Loading ${v}’s reps…</div>`;
   refresh(['ops', 'sales', 'skus', 'period'], true).then(afterMain); };
@@ -3579,7 +3610,7 @@ async function start() {
   if (STARTED) return; STARTED = true;
   document.body.style.visibility = 'visible';
   sb.rpc('is_price_approver').then(r => { HUBD.approver = !!(r && r.data === true); }, () => {});
-  sb.rpc('ss_hub_is_lead').then(r => { HUBD.lead = !!(r && r.data === true); if (HUBD.lead) { loadLead(); if (BOOTED && !busy()) boot(); } }, () => {});
+  sb.rpc('ss_hub_is_lead').then(r => { HUBD.lead = !!(r && r.data === true); if (HUBD.lead) { loadLead(); loadLow(); if (BOOTED && !busy()) boot(); } }, () => {});
   try { const r = await sb.rpc('ss_hub_supports'); if (r.error) throw r.error; SUPS = (r.data || []).map(x => x.support || x); } catch (e) { SUPS = []; }
   if (!SUPS.length) { const m = document.getElementById('main'); if (m) m.innerHTML = '<div class="empty">This hub is for sales support. Ask Scott to add you.</div>'; return; }
   let saved = null; try { saved = localStorage.getItem('ss-support'); } catch (e) {}
@@ -3587,9 +3618,9 @@ async function start() {
   refresh(['ops', 'sales', 'skus', 'period'], true).then(afterMain);
   document.getElementById('hubRefresh').addEventListener('click', () => refresh(['ops', 'sales', 'skus', 'period'], true).then(afterMain));
   // orders (and invoiced lines) every 10 minutes while open; sales and targets hourly (they only change at 7am and 1pm)
-  setInterval(() => { if (document.hidden) return; const parts = ['ops'], full = Date.now() - LOADED_AT.sales > 55 * 60000; if (full) parts.push('sales', 'skus', 'period'); refresh(parts, false).then(() => { loadInv(); loadTransfers(); if (full) { loadPskus(); loadAr(); } }); }, 10 * 60000);
+  setInterval(() => { if (document.hidden) return; const parts = ['ops'], full = Date.now() - LOADED_AT.sales > 55 * 60000; if (full) parts.push('sales', 'skus', 'period'); refresh(parts, false).then(() => { loadInv(); loadTransfers(); loadLowMine(); if (full) { loadPskus(); loadAr(); } }); }, 10 * 60000);
   // held orders every 5 minutes for the lead (they change all morning as finance releases them)
-  setInterval(() => { if (!document.hidden && HUBD.lead && !BOOTING) loadLead(); }, 5 * 60000);
+  setInterval(() => { if (!document.hidden && HUBD.lead && !BOOTING) { loadLead(); loadLow(); } }, 5 * 60000);
   // notes and ticks from others every 2 minutes
   setInterval(async () => { if (document.hidden || busy() || BOOTING) return; try { await loadNotes(); boot(); } catch (e) {} }, 2 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - LOADED_AT.ops > 10 * 60000) refresh(['ops'], false); });
