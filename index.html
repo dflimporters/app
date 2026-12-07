@@ -190,6 +190,7 @@ header{background:linear-gradient(160deg,#1b356e,var(--navy));color:#fff;
 .arwhen{font-size:11px;font-weight:600;color:var(--mut);margin-top:1px}
 .arwhen.arpd{font-weight:700}
 .listrow.arodrow{background:linear-gradient(90deg,#fdecec,transparent 60%);border-radius:8px;padding-left:12px;margin-left:-12px;box-shadow:inset 3px 0 0 var(--bad)}
+.arhd{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .arclear{font-weight:800;color:var(--good);background:#e8f7ef;border-radius:10px;padding:10px 12px}
 .timing>div.arpd{background:#fdecec;border-radius:10px;padding-top:8px;padding-bottom:8px;margin:-4px 0}
 .timing>div.arpd::before{display:none}
@@ -1659,8 +1660,6 @@ function renderCustDetail(cid, cache, budget, mbudget, merch, hot){
 
     <div class="dcard" id="custContact">${custContactHtml()}</div>
 
-    <div class="dcard" id="custAr">${custArHtml()}</div>
-
     <div class="dcard">
       <div class="dlbl" style="display:flex;justify-content:space-between;align-items:center">
         <span>2026 Budget vs Actual</span>
@@ -1682,6 +1681,8 @@ function renderCustDetail(cid, cache, budget, mbudget, merch, hot){
       </div>
       <div class="bar"><span class="${pcls}" style="width:${Math.max(0,Math.min(pct,100))}%"></span><i class="barmark" style="left:${Math.min(expPace,100)}%"></i></div>
     </div>
+
+    <div class="dcard" id="custAr">${custArHtml()}</div>
 
     <div class="dcard">
       <div class="dlbl">Purchase timing</div>
@@ -1791,7 +1792,6 @@ function custContactHtml(){
    Row-level security decides what comes back — a rep gets only the AR recorded against their own salesperson code,
    a manager gets everything, and someone covering a territory (rep_cover) gets the covered rep's. "Past due" counts
    from the DUE date; age buckets count from the invoice date. Overdue is red. */
-const AR_PREVIEW=6;
 const AR_DOC={ "Invoice":"Invoice", "Debit Memo":"Debit memo", "Credit Memo":"Credit memo", "Payment":"Unapplied payment" };
 const arMoney=n=>n<0?"-"+J(-n):J(n);   // credits read "-$35,000", not "$-35,000"
 function arDayNum(iso){ const p=String(iso).slice(0,10).split("-"); return Date.UTC(+p[0],+p[1]-1,+p[2])/86400000; }
@@ -1824,7 +1824,7 @@ async function loadCustAr(cid){
         inv.push(r);
       });
       inv.sort((a,b)=>(a.due_date||"9999")<(b.due_date||"9999")?-1:1);   // oldest due first = most overdue first
-      ar={asOf:snap.snapshot_date, asOfN:asOf, net, gross, credits, pastDue, maxPast, inv, crs, all:!!(CURCUST&&CURCUST.ar&&CURCUST.ar.all)};
+      ar={asOf:snap.snapshot_date, asOfN:asOf, net, gross, credits, pastDue, maxPast, inv, crs, open:!!(CURCUST&&CURCUST.ar&&CURCUST.ar.open)};
     }
   }catch(e){ ar={error:true}; }
   if(!CURCUST||CURCUST.cid!==cid) return;      // rep already moved to another account
@@ -1835,7 +1835,8 @@ function drawCustAr(){
   const el=document.getElementById("custAr"); if(el) el.innerHTML=custArHtml();
   const t=document.getElementById("custArTag"); if(t) t.innerHTML=custArTag();
 }
-function toggleArAll(){ const a=CURCUST&&CURCUST.ar; if(!a) return; a.all=!a.all; drawCustAr(); }
+// The invoice list is collapsed when the account opens, so the summary boxes are what a rep sees first.
+function toggleArOpen(){ const a=CURCUST&&CURCUST.ar; if(!a) return; a.open=!a.open; drawCustAr(); }
 // Header chip next to the segment/area tags: red when something is past due, green when clear.
 function custArTag(){
   const a=CURCUST&&CURCUST.ar; if(!a||a.error||a.none) return "";
@@ -1856,7 +1857,6 @@ function custArHtml(){
       <div class="${pd?'arpd':''}"><div class="tk">Past due</div><div class="tv">${pd?J(a.pastDue):'$0'}</div><div class="ts">${pd?'overdue':'none overdue'}</div></div>
       <div class="${pd?'arpd':''}"><div class="tk">Oldest</div><div class="tv">${pd?a.maxPast+'d':'—'}</div><div class="ts">${pd?'past due':'all current'}</div></div>
     </div>`;
-  const shown=a.all?a.inv:a.inv.slice(0,AR_PREVIEW);
   const invRow=r=>{
     const usd=r.currency&&r.currency!=="JMD";
     let when="";
@@ -1870,10 +1870,13 @@ function custArHtml(){
       <div style="text-align:right;flex-shrink:0"><div class="lr1 ${r._pastDue?'arpd':''}">${J(+r.balance_jmd)}</div>${when}</div>
     </div>`;
   };
-  const more=a.inv.length>AR_PREVIEW?`<button class="pbtn" style="display:block;width:100%;margin-top:8px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;cursor:pointer" onclick="toggleArAll()">${a.all?"Show fewer ▴":`Show all ${a.inv.length} invoices ▾`}</button>`:"";
+  const od=a.inv.filter(r=>r._pastDue).length;
+  const label=`Invoices · ${a.inv.length}`+(od?` · <span class="arpd">${od} overdue</span>`:"")+(a.crs.length?` · ${a.crs.length} credit${a.crs.length===1?"":"s"}`:"");
+  const hdr=`<div class="arhd" onclick="toggleArOpen()"><span>${label}</span><span style="white-space:nowrap;margin-left:10px">${a.open?"Hide ▴":"Show ▾"}</span></div>`;
   const crs=a.crs.length?`<div class="lr2" style="margin-top:10px;font-weight:700;color:var(--good)">Credits &amp; unapplied payments · ${arMoney(a.credits)}</div>`
       +a.crs.map(r=>`<div class="listrow"><div style="flex:1"><div class="lr1">${esc(AR_DOC[r.doc_type]||r.doc_type)} ${esc(r.ref_nbr)}</div><div class="lr2">${esc(fmtDate(r.doc_date))}</div></div><div class="lr1" style="color:var(--good)">${arMoney(+r.balance_jmd)}</div></div>`).join(""):"";
-  return head+sum+(a.inv.length?`<div class="lr2" style="margin:10px 0 2px;font-weight:700">Open invoices · most overdue first</div>${shown.map(invRow).join("")}${more}`:"")+crs
+  const body=a.open?(a.inv.length?`<div class="lr2" style="margin:10px 0 2px;font-weight:700">Most overdue first</div>${a.inv.map(invRow).join("")}`:"")+crs:"";
+  return head+sum+hdr+body
     +`<div class="lr2" style="margin-top:8px">From the aging report as of ${asOfTxt}. Past due counts from the due date.</div>`;
 }
 
