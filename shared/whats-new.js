@@ -53,6 +53,18 @@
 // ============================================================
 
 window.DFL_UPDATES = [
+  // ── Customer AR, 7 Dec 2026 ──
+  {
+    id: '2026-12-07-customer-ar',
+    date: '2026-12-07',
+    apps: ['sales'],
+    title: 'See what each customer owes',
+    items: [
+      'Open any customer and scroll to Accounts receivable, just under Budget vs Actual. It shows their balance, what is past due and how old the oldest invoice is.',
+      'Anything overdue shows in red.',
+      'Tap the Invoices bar to open the list of unpaid invoices, most overdue first.',
+    ],
+  },
   // ── Team leaders covering a rep, 5 Dec 2026 ──
   {
     id: '2026-12-05-tl-cover-sales-view',
