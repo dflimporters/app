@@ -433,6 +433,16 @@ button.prow:hover{background:var(--blue-t)}
 @media (max-width:1000px){.crow .tg small.mo{display:block;margin-top:2px}.crow .tg{display:flex;flex-direction:column}}
 @media (max-width:760px){.trow .amt{justify-self:start}}
 
+/* scope banner, category chips, toggle label */
+.scopebar{--cc:var(--blue);display:flex;align-items:center;gap:12px;margin:6px 0 4px;padding:10px 14px;border-radius:var(--r);background:color-mix(in srgb,var(--cc) 10%,#fff);border:1px solid color-mix(in srgb,var(--cc) 30%,#fff);color:var(--ink);font-size:13px;flex-wrap:wrap}
+.scopebar .av2{width:28px;height:28px;font-size:10px;background:var(--cc);box-shadow:0 0 0 3px color-mix(in srgb,var(--cc) 18%,#fff)}
+.scopebar>span:nth-child(2){flex:1 1 280px;min-width:0}
+.scopebar b{font-family:var(--head)}
+.scopebar+.ktiles{margin-top:10px}
+.scp{display:inline-block;vertical-align:middle;margin-left:8px;font-family:var(--head);font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;border-radius:999px;padding:3px 11px;background:var(--cc);color:#fff}
+.trow .tw .cc{display:inline-block;font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-radius:999px;padding:2px 9px;margin-right:8px;border:1px solid color-mix(in srgb,var(--cc) 45%,#fff);color:var(--cc);background:#fff}
+.plab{font-size:12px;color:var(--ink3);font-weight:600}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -989,39 +999,39 @@ function fixOrders(cs){
 function todayItems(X){
   const cs=new Set(scopeCats()),it=[],we=N(D.meta.wd_elapsed);
   /* 1. open orders that would lose money or sit under the floor: always first, because they can still be fixed */
-  fixOrders(cs).slice(0,4).forEach(x=>{const w=x.worst,need=w.uc/(1-S.t.gp);it.push({type:'fix',color:x.below.length?COL.red:COL.amber,score:1e12+x.loss*3+x.short,
+  fixOrders(cs).slice(0,4).forEach(x=>{const w=x.worst,need=w.uc/(1-S.t.gp);it.push({type:'fix',cat:w.c,color:x.below.length?COL.red:COL.amber,score:1e12+x.loss*3+x.short,
     t:`${x.o} · ${tc(x.h.cn)} ${x.below.length?'is priced below cost':'is under '+P(S.t.gp,0)+' GP'}`,
     w:`${esc(x.h.rep)} · ${esc(x.h.st)} · ${esc(w.d)}: price ${Jf(w.p)}, cost ${Jf(w.uc)}, GP ${P(w.gpp)} · needs ${Jf(need)} for ${P(S.t.gp,0)}`,
     amt:x.below.length?'−'+J(x.loss).replace(MIN,''):J(x.short)+' short',btn:'Review order',att:goA('orders','fix','ui.ord.q',x.o)});});
   /* 2. slipped through in the last 7 days */
   const byR=new Map();D.slip.filter(r=>cs.has(r.c)&&days0(r.dt)<7&&N(r.gp)<0).forEach(r=>(byR.get(r.ref)||byR.set(r.ref,[]).get(r.ref)).push(r));
-  [...byR.entries()].map(([ref,a])=>({ref,a,loss:-a.reduce((x,r)=>x+N(r.gp),0)})).sort((x,y)=>y.loss-x.loss).slice(0,2).forEach(x=>it.push({type:'slip',color:COL.amber,score:x.loss*2,
+  [...byR.entries()].map(([ref,a])=>({ref,a,loss:-a.reduce((x,r)=>x+N(r.gp),0)})).sort((x,y)=>y.loss-x.loss).slice(0,2).forEach(x=>it.push({type:'slip',cat:x.a[0].c,color:COL.amber,score:x.loss*2,
     t:`Invoice ${x.ref} went out below cost`,w:`${esc(tc(x.a[0].cn))} · ${esc(x.a[0].rep)} · ${fmtD(String(x.a[0].dt).slice(0,10))} · ${x.a.length} line${x.a.length===1?'':'s'} below cost`,
     amt:'−'+J(x.loss).replace(MIN,''),btn:'Look back',att:goA('orders','slip','ui.slip.q',x.ref)}));
   /* 3. products out of stock that normally sell */
-  X.out.map(o=>({o,wkRev:o.i.wk*(o.i.price||0)})).sort((a,b)=>b.wkRev-a.wkRev).slice(0,3).forEach(({o,wkRev})=>it.push({type:'out',color:COL.purple,score:wkRev*4,
-    t:`${o.s.d} is out of stock`,w:`${esc(o.s.c)} · sells about ${q1(o.i.wk)} a week (${J(wkRev)})${N(o.s.bo_qty)>0?` · ${q1(o.s.bo_qty)} on back order`:''}`,
+  X.out.map(o=>({o,wkRev:o.i.wk*(o.i.price||0)})).sort((a,b)=>b.wkRev-a.wkRev).slice(0,3).forEach(({o,wkRev})=>it.push({type:'out',cat:o.s.c,color:COL.purple,score:wkRev*4,
+    t:`${o.s.d} is out of stock`,w:`Sells about ${q1(o.i.wk)} a week (${J(wkRev)})${N(o.s.bo_qty)>0?` · ${q1(o.s.bo_qty)} on back order`:''}`,
     amt:J(wkRev*4)+' a month',btn:'See stock',att:goA('stock','low','ui.stock.q',o.s.sku)}));
   /* 4. Key and Chain stores going backwards */
-  keyDown(cs).slice(0,3).forEach(({r,drop})=>it.push({type:'down',color:COL.blue,score:drop,
+  keyDown(cs).slice(0,3).forEach(({r,drop})=>it.push({type:'down',cat:r.c,color:COL.blue,score:drop,
     t:`${tc(r.cn)} (${r.seg}) is down in ${r.c}`,w:`${J(N(r.ytd))} this year against ${J(N(r.lytd))} last year (${SP(N(r.ytd)/N(r.lytd)-1)}) · ${esc(r.rep||'')}${r.area?' · '+esc(r.area):''}${r.last_sale?` · last bought ${fmtD(String(r.last_sale).slice(0,10))}`:''}`,
     amt:'−'+J(drop).replace(MIN,''),btn:'See the store',att:goA('sales','stores','ui.decl.q',tc(r.cn))}));
   /* 5. products in major decline */
-  X.decl.map(x=>({x,drop:N(x.s.ly_rev)-N(x.s.ytd_rev)})).sort((a,b)=>b.drop-a.drop).slice(0,2).forEach(({x,drop})=>it.push({type:'decl',color:COL.blue,score:drop*.8,
-    t:`${x.s.d} is down ${P(drop/N(x.s.ly_rev),0)} on last year`,w:[`${esc(x.s.c)} · ${J(N(x.s.ytd_rev))} against ${J(N(x.s.ly_rev))}`].concat(whyChips(x.s,x.i).slice(0,2).map(([c,m])=>esc(m))).join(' · '),
+  X.decl.map(x=>({x,drop:N(x.s.ly_rev)-N(x.s.ytd_rev)})).sort((a,b)=>b.drop-a.drop).slice(0,2).forEach(({x,drop})=>it.push({type:'decl',cat:x.s.c,color:COL.blue,score:drop*.8,
+    t:`${x.s.d} is down ${P(drop/N(x.s.ly_rev),0)} on last year`,w:[`${J(N(x.s.ytd_rev))} against ${J(N(x.s.ly_rev))}`].concat(whyChips(x.s,x.i).slice(0,2).map(([c,m])=>esc(m))).join(' · '),
     amt:'−'+J(drop).replace(MIN,''),btn:'See why',att:goA('sales','prod','ui.prod.q',x.s.sku)}));
   /* 6. back orders that can ship now */
   const ship=X.bo.filter(l=>l.oh>=l.q&&l.q>0);
   if(ship.length){const v=ship.reduce((a,l)=>a+l.val,0);it.push({type:'bo',color:COL.teal,score:v*.1,t:`${ship.length} back-order line${ship.length===1?'':'s'} can ship now`,
     w:`Stock is on hand for ${J(v)} of waiting orders`,amt:J(v),btn:'Open back orders',att:goA('orders','bo')});}
   /* 7. slow movers */
-  X.slow.slice().sort((a,b)=>b.i.val-a.i.val).slice(0,2).forEach(x=>it.push({type:'slow',color:COL.grey,score:x.i.val*.15,
-    t:`${x.s.d}: ${x.i.days==null?'never sold':'no sale for '+x.i.days+' days'}`,w:`${esc(x.s.c)} · ${J(x.i.val)} of stock sitting on the shelf`,amt:J(x.i.val),btn:'See stock',att:goA('stock','slow','ui.slow.q',x.s.sku)}));
+  X.slow.slice().sort((a,b)=>b.i.val-a.i.val).slice(0,2).forEach(x=>it.push({type:'slow',cat:x.s.c,color:COL.grey,score:x.i.val*.15,
+    t:`${x.s.d}: ${x.i.days==null?'never sold':'no sale for '+x.i.days+' days'}`,w:`${J(x.i.val)} of stock sitting on the shelf`,amt:J(x.i.val),btn:'See stock',att:goA('stock','slow','ui.slow.q',x.s.sku)}));
   /* 8. big returns */
-  X.retBig.slice().sort((a,b)=>N(a.amt)-N(b.amt)).slice(0,2).forEach(r=>it.push({type:'ret',color:COL.purple,score:Math.abs(N(r.amt))*.5,
-    t:`${J(-N(r.amt))} credit to ${tc(r.cn)}`,w:`${esc(r.d||r.sku)} · ${esc(r.c)} · ${esc(r.rep||'')} · ${fmtD(String(r.dt).slice(0,10))}`,amt:J(-N(r.amt)),btn:'See returns',att:goA('margin','ret','ui.ret.q',r.ref)}));
+  X.retBig.slice().sort((a,b)=>N(a.amt)-N(b.amt)).slice(0,2).forEach(r=>it.push({type:'ret',cat:r.c,color:COL.purple,score:Math.abs(N(r.amt))*.5,
+    t:`${J(-N(r.amt))} credit to ${tc(r.cn)}`,w:`${esc(r.d||r.sku)} · ${esc(r.rep||'')} · ${fmtD(String(r.dt).slice(0,10))}`,amt:J(-N(r.amt)),btn:'See returns',att:goA('margin','ret','ui.ret.q',r.ref)}));
   /* 9. categories heading under budget */
-  if(we>=3)scopeCats().forEach(c=>{const p=projFor([c]),pv=projVal(p,UI.proj.method);if(p.bud&&pv!=null&&pv/p.bud<.85)it.push({type:'pace',color:COL.amber,score:(p.bud-pv)*.3,
+  if(we>=3)scopeCats().forEach(c=>{const p=projFor([c]),pv=projVal(p,UI.proj.method);if(p.bud&&pv!=null&&pv/p.bud<.85)it.push({type:'pace',cat:c,color:COL.amber,score:(p.bud-pv)*.3,
     t:`${c} is heading for ${P(pv/p.bud,0)} of its ${MONTHS[D.curM-1]} target`,w:`${J(p.mtd)} so far · on pace for ${J(pv)} against a target of ${J(p.bud)}`,amt:'−'+J(p.bud-pv).replace(MIN,''),btn:'Rep briefs',att:goA('sales','reps',null,null,c)});});
   const per={},out=[];it.sort((a,b)=>b.score-a.score).forEach(x=>{per[x.type]=(per[x.type]||0)+1;if(per[x.type]<=(x.type==='fix'?4:3))out.push(x);});
   return out.slice(0,14);
@@ -1032,6 +1042,7 @@ const paceCls=r=>r==null?'':r>=.97?'ok':r>=.85?'mid':'low';
 const CATPAL=[COL.blue,COL.purple,COL.teal,COL.amber,COL.green,COL.navy,COL.red];
 const TYPE_ICO={fix:'orders',slip:'undo',out:'stock',down:'users',decl:'sales',bo:'orders',slow:'stock',ret:'undo',pace:'margin'};
 const TYPE_COL={fix:COL.red,slip:COL.amber,out:COL.purple,down:COL.blue,decl:COL.blue,bo:COL.teal,slow:COL.grey,ret:COL.purple,pace:COL.amber};
+const catCol=c=>CATPAL[Math.max(0,D.cats.indexOf(c))%CATPAL.length];
 const hic=(c,k)=>`<span class="hic" style="--ftc:${c}">${ico(k)}</span>`;
 function catGlance(){
   const mn=MONTHS[D.curM-1];
@@ -1040,29 +1051,31 @@ function catGlance(){
     const lines=D.lines.filter(l=>l.c===c),below=lines.filter(l=>!l.nocost&&!l.zero&&l.p<l.uc).length,low=lines.filter(l=>openFlag(l)&&l.p>=l.uc).length;
     const out=D.sku.filter(s=>s.c===c&&stockInfo(s).out).length,flags=below+low+out;
     return`<button type="button" class="crow" data-cat="${esc(c)}">
-     <div class="cn"><span class="av2" style="--cc:${CATPAL[Math.max(0,D.cats.indexOf(c))%CATPAL.length]}">${esc(c.slice(0,2))}</span><span class="nm"><b>${esc(c)}${flags?`<em title="Orders, prices or stock to check">${flags} to check</em>`:''}</b><small>${esc(cmOf(c))}<span class="mo"> · ${J(y.rev)} YTD · GP ${P(y.gpp)}</span></small></span></div>
+     <div class="cn"><span class="av2" style="--cc:${catCol(c)}">${esc(c.slice(0,2))}</span><span class="nm"><b>${esc(c)}${flags?`<em title="Orders, prices or stock to check">${flags} to check</em>`:''}</b><small>${esc(cmOf(c))}<span class="mo"> · ${J(y.rev)} YTD · GP ${P(y.gpp)}</span></small></span></div>
      <div class="cm dk"><span>${J(y.rev)}</span><small class="${cl(y.yoy)}">${y.yoy==null?'New':SP(y.yoy)} vs LY</small></div>
      <div class="cm dk"><span>${P(y.gpp)}</span><small class="${cl(dgp)}">${dgp==null?'':PTS(dgp)}</small></div>
      <div class="cm tg"><span>${p.bud?J(p.bud):'–'}</span><small class="mo">${mn} target</small></div>
      <div class="cb"><span>${J(p.mtd)}</span><div class="bt"><i class="${pc}" style="width:${Math.min(100,(done||0)*100).toFixed(1)}%"></i><u style="left:${Math.min(100,el*100).toFixed(1)}%"></u></div><small>${done==null?'':P(done,0)+' of target'}</small></div>
      <div class="cm pcell"><span class="pp ${pc}">${r2==null?'–':P(r2,0)}</span><small>${pv==null?'':'on pace for '+J(pv)}</small></div></button>`;}).join('');
   return`<div class="hcard cats"><header><div class="ht">${hic(COL.blue,'stock')}<div><h2>Categories</h2><p>${mn} target and progress, with the year so far. Tap one to focus on it.</p></div></div>
-   <div class="hact">${segi('ui.proj.method',[['pace','Pace'],['seas','Last year']],UI.proj.method)}</div></header>
+   <div class="hact"><span class="plab">Pace based on</span>${segi('ui.proj.method',[['pace','Month to date'],['seas','Last year']],UI.proj.method)}</div></header>
    <div class="chead"><span>Category</span><span class="dk">Sales YTD</span><span class="dk">GP %</span><span>${mn} target</span><span>${mn} so far</span><span>Pace</span></div>${rows}</div>`;
 }
 function vToday(){
   const X=computeExc(),cats=scopeCats(),pr=projFor(cats),pj=projVal(pr,UI.proj.method),mn=MONTHS[D.curM-1],y=X.y,tk=TICKS();
   const items=todayItems(X),pc=pr.bud&&pj!=null?pj/pr.bud:null,pcl=paceCls(pc),el=pr.wt?pr.we/pr.wt:0;
   const types=Object.keys(TYPE_LAB).filter(k=>items.some(x=>x.type===k)),f=UI.todoF&&types.includes(UI.todoF)?UI.todoF:'all';
+  const scoped=S.cat!=='All'||S.mgr!=='All';
   const list=items.filter(x=>f==='all'||x.type===f),LIM=5,show=UI.all.todo||f!=='all'?list:list.slice(0,LIM);
   const tabT=(k,l,n)=>`<button type="button" data-set="ui.todoF" data-val="${k}" aria-pressed="${f===k}">${l}<b>${n}</b></button>`;
-  const left=`<div class="hcard todo"><header><div class="ht">${hic(COL.red,'orders')}<div><h2>Needs reviewing</h2><p>Biggest money at stake first. Orders that can still be repriced come before anything else.</p></div></div></header>
+  const left=`<div class="hcard todo"><header><div class="ht">${hic(COL.red,'orders')}<div><h2>Needs reviewing${scoped?` <span class="scp" style="--cc:${S.cat!=='All'?catCol(S.cat):COL.blue}">${esc(scopeName())}</span>`:''}</h2><p>${scoped?`Only ${esc(scopeName())}. `:''}Biggest money at stake first. Orders that can still be repriced come before anything else.</p></div></div></header>
    <div class="ttabs">${tabT('all','All',items.length)}${types.map(k=>tabT(k,TYPE_LAB[k],items.filter(x=>x.type===k).length)).join('')}</div>
-   ${list.length?show.map(a=>{a.id=a.type+'|'+a.t;const dn=!!tk[a.id],hot=(a.type==='fix'||a.type==='slip')&&a.amt.startsWith('−');return`<div class="trow ${dn?'done':''}" style="--ftc:${TYPE_COL[a.type]}"><span class="ti">${ico(TYPE_ICO[a.type])}</span><div class="tb"><div class="tt">${a.t}</div><div class="tw"><span class="ty">${TYPE_ONE[a.type]}</span>${a.w}</div></div>
+   ${list.length?show.map(a=>{a.id=a.type+'|'+a.t;const dn=!!tk[a.id],hot=(a.type==='fix'||a.type==='slip')&&a.amt.startsWith('−');return`<div class="trow ${dn?'done':''}" style="--ftc:${TYPE_COL[a.type]}"><span class="ti">${ico(TYPE_ICO[a.type])}</span><div class="tb"><div class="tt">${a.t}</div><div class="tw"><span class="ty">${TYPE_ONE[a.type]}</span>${a.cat?`<span class="cc" style="--cc:${catCol(a.cat)}">${esc(a.cat)}</span>`:''}${a.w}</div></div>
     <span class="amt ${hot?'dn':''}">${a.amt}</span><button type="button" class="lnk" ${a.att}>${a.btn} <span aria-hidden="true">→</span></button><button type="button" class="tick" data-tick="${esc(a.id)}" aria-pressed="${dn}" title="${dn?'Put back on the list':'Mark as done'}" aria-label="${dn?'Put back on the list':'Mark as done'}">${dn?'↺':'✓'}</button></div>`;}).join('')
     :`<div class="empty" style="margin:0 20px 16px">Nothing urgent for ${esc(scopeName())} today. Orders are priced above the floor, nothing important is out of stock and no Key or Chain store has dropped.</div>`}
    ${f==='all'&&list.length>LIM?`<div class="more"><button type="button" class="btn ghost sm" data-all="todo">${UI.all.todo?'Show fewer':`Show ${list.length-LIM} more`}</button></div>`:''}</div>`;
-  return`<div class="ktiles">
+  const banner=scoped?`<div class="scopebar" style="--cc:${S.cat!=='All'?catCol(S.cat):COL.blue}"><span class="av2">${S.cat!=='All'?esc(S.cat.slice(0,2)):'●'}</span><span>Showing <b>${esc(scopeName())}</b> only${S.cat!=='All'&&cmOf(S.cat)?' · '+esc(cmOf(S.cat)):''}. The figures and everything below are for this selection.</span><button type="button" class="btn ghost sm" data-allcats="1">Show all categories</button></div>`:'';
+  return`${banner}<div class="ktiles">
    <div class="kt" style="--ftc:${COL.purple}"><span class="ic">${ico('margin')}</span><span class="l">${mn} target</span><b>${pr.bud?J(pr.bud):'–'}</b><small>Day ${pr.we} of ${pr.wt} working days</small></div>
    <div class="kt" style="--ftc:${COL.blue}"><span class="ic">${ico('sales')}</span><span class="l">Sales so far</span><b>${J(pr.mtd)}</b><div class="bt"><i style="width:${Math.min(100,(pr.bud?pr.mtd/pr.bud:0)*100).toFixed(1)}%"></i><u style="left:${Math.min(100,el*100).toFixed(1)}%"></u></div><small>${pr.bud?P(pr.mtd/pr.bud,0)+' of target':'no target set'}${pr.ly?' · last year '+J(pr.ly):''}</small></div>
    <div class="kt" style="--ftc:${pc==null?COL.grey:pc>=.97?COL.green:pc>=.85?COL.amber:COL.red}"><span class="ic">${ico('today')}</span><span class="l">On pace for</span><b>${pj==null?'–':J(pj)}</b><small>${pc==null?'no target set':P(pc,0)+' of target'}${pr.bud&&pj!=null&&pj<pr.bud?' · '+J(pr.bud-pj)+' short':''}</small></div>
@@ -1201,6 +1214,7 @@ document.addEventListener('click',e=>{
   if(d.pexp){UI.pen.exp[d.pexp]=!UI.pen.exp[d.pexp];render();return;}
   if(d.rexp){UI.reps.exp[d.rexp]=!UI.reps.exp[d.rexp];render();return;}
   if(d.copyrep){const o=repAgg().find(x=>x.rep===d.copyrep);if(o)copyText(repText(o),'Copied. Paste it into WhatsApp.');return;}
+  if(d.allcats){S.cat='All';S.mgr='All';saveS();render();window.scrollTo(0,0);return;}
   if(d.cat){S.cat=d.cat;S.mgr=cmOf(d.cat)==='No manager'?'All':S.mgr;saveS();render();window.scrollTo(0,0);return;}
   if(d.reload){loadAll();return;}
   if(d.sort){const[id,i]=d.sort.split('|'),s=UI.sort[id];UI.sort[id]={i:+i,d:s&&s.i===+i?-s.d:(b.closest('th').classList.contains('n')?-1:1)};render();return;}
