@@ -609,6 +609,24 @@ th.ctr,td.ctr{text-align:center;font-variant-numeric:tabular-nums;white-space:no
 .otbl .tbl th:first-child,.otbl .tbl td:first-child{padding-left:24px}.otbl .tbl th:last-child,.otbl .tbl td:last-child{padding-right:24px}
 .otbl td{vertical-align:middle}.otbl th:nth-child(2),.otbl td:nth-child(2){padding-left:14px}
 
+/* ===== Sales pages ===== */
+.sum{margin:10px 0 12px;font-size:13.5px;color:var(--ink);line-height:1.5}
+.catx{font-family:var(--head);font-size:11px;font-weight:700;color:#51648C;background:#EEF3FB;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.rx{display:inline-flex;align-items:center;gap:8px;text-align:left}.rx b{font-size:13.5px}
+.car{font-style:normal;font-size:10px;color:var(--ink3);display:inline-block;transition:transform .15s}.rx[aria-expanded="true"] .car{transform:rotate(90deg)}
+small.ind{padding-left:20px}
+table.calm td{vertical-align:middle;padding-top:10px;padding-bottom:10px}
+table.calm tr:not(.subr):hover td{background:#F7FAFE}
+.otbl .tbl .subr td{background:#F6F9FE;padding:10px 24px 16px 44px}
+.mini2{font-size:12.5px;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.otbl .tbl .mini2 th,.otbl .tbl .mini2 td{padding:7px 12px;background:#fff}.otbl .tbl .mini2 th{background:#FAFBFD}
+.otbl .tbl .mini2 td:first-child,.otbl .tbl .mini2 th:first-child{padding-left:12px}.otbl .tbl .mini2 td:last-child,.otbl .tbl .mini2 th:last-child{padding-right:12px}
+.rlist .rrow{border-bottom:1px solid var(--line2);padding:12px 24px}.rlist .rrow:last-child{border:0}
+.rr1{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.rr1 .rar{font-size:12px;flex:1;min-width:120px}.rgap{margin-left:auto;font-family:var(--head)}
+.rcard{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;margin:14px 0 6px 22px}
+.rsvg{flex:0 1 560px;min-width:280px}.rsvg svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px rgba(13,27,62,.1);overflow:hidden}
+.ract{display:flex;flex-direction:column;gap:10px;align-items:flex-start;max-width:230px}.ract small{line-height:1.4}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -669,7 +687,7 @@ const S=Object.assign(JSON.parse(JSON.stringify(DEF)),(()=>{try{return JSON.pars
 S.t=Object.assign({},DEF.t,S.t||{});S.seg=S.seg||{};
 const saveS=()=>{try{localStorage.setItem('cmd.v2',JSON.stringify({t:S.t,mgr:S.mgr,cat:S.cat,tab:S.tab,seg:S.seg}));}catch(e){}};
 const UI={todoF:'all',info:{},sort:{},all:{},ord:{q:'',st:'all',view:'ord'},slip:{q:'',days:30,below:false,view:'lines'},
-  decl:{sub:'map',dim:'area',per:'ytd',show:'down',seg:'kc',area:'All',rep:'All',bucket:'ytd',q:'',group:'cc',status:'all'},
+  decl:{open:{},sub:'map',dim:'area',per:'ytd',show:'down',seg:'kc',area:'All',rep:'All',bucket:'ytd',q:'',group:'cc',status:'all'},
   stock:{q:'',view:'out'},slow:{q:'',view:'stock'},prod:{q:'',show:'down',mode:'ytd'},
   bo:{q:'',view:'sku',st:'Back Order'},ret:{q:'',days:120,view:'lines'},proj:{method:'pace'},reps:{exp:{},q:'',show:'behind'},pen:{q:'',area:'All',exp:{},under:false},gp:{view:'month',a:null,b:null,preset:'prior'}};
 let D=null, LOADING=true, ERR=null;
@@ -917,12 +935,11 @@ function vOrders(){
     {h:'Waiting',c:1,v:o=>o.age??-1,f:o=>o.age==null?'–':`<span class="${o.age>=14&&o.st!=='Shipping'?'dn':''}">${o.age}d</span>`},
     {h:'Heads-up',v:o=>(o.below?3:o.low?2:o.ready&&o.st==='Back Order'?1:0),f:o=>o.below?'<span class="pill red">Below cost</span>':o.low?`<span class="pill amber">Under ${P(S.t.gp,0)} GP</span>`:o.ready&&o.st==='Back Order'?'<span class="pill green">Can ship now</span>':''}],
     sel,{si:4,max:25,row:o=>`class="clk" data-open="ord|${esc(o.o)}" tabindex="0"`,empty:'No orders match. Try another status, or clear the search.'});
-  const m=UI.modal&&String(UI.modal).startsWith('ord|')?ordItem(UI.modal.slice(4)):null;
   return`<h2>Open orders</h2><p class="lead">Every order still to ship for ${esc(scopeName())}. Values count only the order lines in your categories. Pick a status, or search for a customer or a product. Tap an order to see what is on it.</p>
   <div class="ftiles ostat">${tiles}</div>
   <div class="ctl">${search('ord_q',u.q,'Search customer, product, order number or rep')}${segi('ui.ord.view',[['ord','By order'],['sku','By product']],u.view)}<span class="fcount">${u.view==='sku'?'':`<b>${sel.length}</b> order${sel.length===1?'':'s'} · ${J(sum(sel))}`}</span></div>
   <div class="otbl">${body}</div>
-  <p class="note">Heads-up: <b>Below cost</b> or <b>under ${P(S.t.gp,0)} GP</b> means a price needs a look before it ships. <b>Can ship now</b> means stock covers every line on a back order. <button type="button" class="btn sm" data-csv="ord">Download CSV</button></p>${m?modalHtml(m,TICKS(),BSTAT()):''}`;
+  <p class="note">Heads-up: <b>Below cost</b> or <b>under ${P(S.t.gp,0)} GP</b> means a price needs a look before it ships. <b>Can ship now</b> means stock covers every line on a back order. <button type="button" class="btn sm" data-csv="ord">Download CSV</button></p>${extraModal()}`;
 }
 
 /* ===== SLIPPED THROUGH ===== */
@@ -950,41 +967,6 @@ function vSlip(){
   <p class="note"><button type="button" class="btn sm" data-csv="slip">Download CSV</button></p>`;
 }
 
-/* ===== DECLINES (customers, areas, reps) ===== */
-function vMap(){UI.decl.sub='map';return vDecl();}
-function vStores(){UI.decl.sub='stores';return vDecl();}
-function vDecl(){
-  const u=UI.decl,per=periodYms(u.per),cats=scopeCats();
-  const cell=(dim,c,k)=>{const a=dimSum(dim,c,k,per.cur),b=dimSum(dim,c,k,per.prev);return{a:a.rev,b:b.rev,d:a.rev-b.rev,pc:b.rev>=50000?a.rev/b.rev-1:null,gpa:a.gp,gpb:b.gp};};
-  const keysOf=(dim)=>{const m=new Map();D.dim.filter(r=>r.dim===dim&&D.catSet.has(r.c)).forEach(r=>m.set(r.k,(m.get(r.k)||0)+(per.cur.includes(r.ym)?N(r.rev):0)));return[...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);};
-  const grid=(dim,label,maxCols)=>{const ks=keysOf(dim).slice(0,maxCols);if(!ks.length||!cats.length)return'<div class="empty">No data.</div>';
-    return`<div class="tbl" style="padding:8px"><table class="heat"><thead><tr><th class="rl">${label}</th>${ks.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${cats.map(c=>`<tr><td class="rl">${esc(c)}</td>${ks.map(k=>{const x=cell(dim,c,k);return`<td style="${heatColor(x.pc)}" title="${esc(`${c} · ${k}: ${J(x.b)} → ${J(x.a)} (${SJ(x.d)})`)}"><b>${x.pc==null?(x.a>0?'new':'–'):SP(x.pc)}</b><br><small>${x.a||x.b?SJ(x.d):''}</small></td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;};
-  const spots=[];for(const dim of['area','rep'])for(const c of cats)for(const k of keysOf(dim)){const x=cell(dim,c,k);if(x.b>=200000)spots.push({dim,c,k,...x});}
-  const hot=spots.filter(s=>u.show==='up'?s.d>0:s.d<0).sort((a,b)=>u.show==='up'?b.d-a.d:a.d-b.d).slice(0,10);
-  // customers
-  const bk=u.bucket,fields={ytd:['ytd','lytd'],d90:['d90','ly90'],d30:['d30','ly30']}[bk];
-  let rows=D.cust.filter(r=>cats.includes(r.c)).map(r=>({...r,a:N(r[fields[0]]),b:N(r[fields[1]])}));
-  if(u.seg==='kc')rows=rows.filter(r=>r.seg==='Key'||r.seg==='Chain');else if(u.seg!=='all')rows=rows.filter(r=>r.seg===u.seg);
-  if(u.area!=='All')rows=rows.filter(r=>r.area===u.area);if(u.rep!=='All')rows=rows.filter(r=>r.rep===u.rep);
-  rows=rows.filter(r=>qmatch(u.q,r.cn,r.cid,r.c,r.rep,r.area));
-  if(u.group==='c'){const m=new Map();rows.forEach(r=>{const o=m.get(r.cid)||m.set(r.cid,{...r,c:'All in scope',a:0,b:0,gp_ytd:0,gp_lytd:0,ytd:0,lytd:0,last:null}).get(r.cid);o.a+=r.a;o.b+=r.b;o.ytd+=N(r.ytd);o.lytd+=N(r.lytd);o.gp_ytd+=N(r.gp_ytd);o.gp_lytd+=N(r.gp_lytd);if(!o.last||String(r.last_sale)>o.last)o.last=String(r.last_sale);});rows=[...m.values()].map(o=>({...o,last_sale:o.last}));}
-  rows=rows.map(r=>({...r,d:r.a-r.b,pc:r.b>0?r.a/r.b-1:null,gpa:div(N(r.gp_ytd),N(r.ytd)),gpb:div(N(r.gp_lytd),N(r.lytd)),stopped:r.a<=0&&r.b>0,days:r.last_sale?daysBetween(String(r.last_sale).slice(0,10),D.max):null}));
-  const list=rows.filter(r=>u.status==='stopped'?r.stopped:u.show==='up'?r.d>0:u.show==='both'?r.d!==0:r.d<0);
-  const areas=['All',...new Set(D.cust.map(r=>r.area).filter(Boolean))].sort(),reps=['All',...new Set(D.cust.map(r=>r.rep).filter(Boolean))].sort();
-  const dsum=list.reduce((a,r)=>a+r.d,0);
-  return`${info('decl',`Who is down and who is growing: areas, reps, segments and Key and Chain stores. ${esc(scopeName())}.`,`Areas and reps use finished months so every comparison is like for like: <b>${esc(per.label)}</b>. The store list is day-aligned to today. Each heat-map cell is the change in sales against the same months last year, with the J$ change underneath. Red is down, green is up.`)}
-  <div class="ctl">${u.sub==='map'?segi('ui.decl.dim',[['area','By area'],['rep','By rep'],['seg','By segment']],u.dim)+sel('ui.decl.per',Object.entries(PERS),u.per,'Compare'):''}${sel('ui.decl.show',[['down','Declines'],['up','Growth'],['both','Both']],u.show,'Show')}</div>
-  ${u.sub==='map'?`${hot.length?`<div class="pills" style="margin-bottom:12px"><span class="note" style="margin:0 4px 0 0;align-self:center">Biggest ${u.show==='up'?'gains':'drops'}:</span>${hot.slice(0,4).map(s=>`<span class="pill2" style="--c:${s.d<0?COL.red:COL.green};cursor:default"><span>${esc(s.c)} · ${esc(s.k)}</span><b>${SJ(s.d)}</b><small>${s.pc==null?'new':SP(s.pc)}</small></span>`).join('')}</div>`:''}
-  <div>${grid(u.dim,'Category',u.dim==='area'?10:u.dim==='rep'?14:6)}</div>`:''}
-  ${u.sub==='stores'?`<div class="ftiles">${ftf(COL.red,'sales','Stores shown',list.length,`${rows.length} in this filter`)}
-   ${ftf(dsum<0?COL.amber:COL.green,'undo','Net change',SJ(dsum),`${esc({ytd:'year to date',d90:'last 90 days',d30:'last 30 days'}[bk])} vs last year`)}
-   ${ftf(COL.red,'users','Stopped buying',rows.filter(r=>r.stopped).length,'bought last year, nothing this period','ui.decl.status',u.status==='stopped'?'all':'stopped',u.status==='stopped'?'x':'y')}</div>
-  <div class="ctl">${search('decl_q',u.q,'Search customer')}${sel('ui.decl.seg',[['kc','Key + Chain'],['Key','Key only'],['Chain','Chain only'],['all','All customers (J$100K+)']],u.seg,'Who')}${sel('ui.decl.bucket',[['ytd','Year to date'],['d90','Last 90 days'],['d30','Last 30 days']],u.bucket,'Window')}${sel('ui.decl.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area,'Area')}${sel('ui.decl.rep',reps.map(a=>[a,a==='All'?'All reps':a]),u.rep,'Rep')}${sel('ui.decl.group',[['cc','Customer × category'],['c','Customer (all in scope)']],u.group,'Rows')}</div>
-  `:''}
-  ${u.sub==='stores'?tbl('decC',[{h:'Customer',v:r=>r.cn,f:r=>`${esc(tc(r.cn))} ${segPill(r.seg)}<small>${esc(r.cid)} · ${esc(r.area)}</small>`},{h:'Category',v:r=>r.c,f:r=>esc(r.c)},{h:'Rep',v:r=>r.rep,f:r=>esc(r.rep)},
-   {h:'This year',n:1,v:r=>r.a,f:r=>J(r.a)},{h:'Last year',n:1,v:r=>r.b,f:r=>J(r.b)},{h:'Change',n:1,v:r=>r.d,f:r=>`<b class="${cl(r.d)}">${SJ(r.d)}</b>`},{h:'%',n:1,v:r=>r.pc,f:r=>r.stopped?'<span class="pill red">Stopped</span>':r.pc==null?'<span class="pill green">New</span>':`<span class="${cl(r.pc)}">${SP(r.pc)}</span>`},
-   {h:'GP %',n:1,t:'Year to date, against last year',v:r=>r.gpa,f:r=>`${gppHtml(r.gpa,S.t.gpFloor)}<small>${r.gpb==null?'':'LY '+P(r.gpb)}</small>`},{h:'Last bought',n:1,v:r=>r.days,f:r=>r.days==null?'–':`${fmtD(String(r.last_sale).slice(0,10))}<small>${r.days}d ago</small>`}],list,{si:5,sd:u.show==='up'?-1:1,max:25}):''}`;
-}
 
 /* ===== STOCK ===== */
 function vStock(){
@@ -1035,25 +1017,6 @@ function whyChips(s,i){
   if(!w.length)w.push(['grey','Broad-based: no single cause in the data']);
   return w;
 }
-function vProd(){
-  const u=UI.prod,cs=new Set(scopeCats()),lm=D.lastYm;
-  let rows=D.sku.filter(s=>cs.has(s.c)).map(s=>{const i=stockInfo(s),ly=N(s.ly_rev),ytd=N(s.ytd_rev),m1=skuMon(s,lm),m0=[1,2,3].map(k=>skuMon(s,ymAdd(lm,-k))),mLy=skuMon(s,ymAdd(lm,-12));
-    const prior=m0.reduce((a,r)=>a+N(r&&r.rev),0)/3,last=N(m1&&m1.rev),lyM=N(mLy&&mLy.rev);
-    return{s,i,ly,ytd,d:ytd-ly,pc:ly>0?ytd/ly-1:null,last,prior,lyM,mom:prior>0?last/prior-1:null,moy:lyM>0?last/lyM-1:null,dm:last-prior,gpa:div(N(s.ytd_gp),ytd),gpb:div(N(s.ly_gp),ly)};});
-  rows=rows.filter(r=>qmatch(u.q,r.s.sku,r.s.d,r.s.c));
-  const list=u.mode==='ytd'?rows.filter(r=>u.show==='up'?r.d>0&&r.ly>=S.t.declMin*.4:r.ly>=S.t.declMin&&r.d<0&&-r.d/r.ly>=S.t.decl):rows.filter(r=>r.prior>=S.t.declMin/12&&(u.show==='up'?r.dm>0:r.dm<0&&r.mom<=-S.t.decl));
-  const tot=list.reduce((a,r)=>a+(u.mode==='ytd'?r.d:r.dm),0);
-  return`${info('prd',`Products selling much less than before, and the likeliest reasons. ${esc(scopeName())}.`,`Compares each product's sales with last year (to today) or the last finished month with the 3 months before it. The reason chips read the data for the likeliest causes: stock-outs, fewer buyers, lower volume, price and returns.`)}
-  <div class="ftiles">${ftf(u.show==='up'?COL.green:COL.red,'sales',u.show==='up'?'Products growing':'Products declining',list.length,u.mode==='ytd'?`of ${rows.filter(r=>r.ly>0).length} that sold last year`:'finished month vs prior 3-month average')}
-   ${ftf(tot<0?COL.amber:COL.green,'undo','Total change',SJ(tot),u.mode==='ytd'?'year to date vs last year':ymLabL(lm)+' vs prior 3 months')}</div>
-  <div class="ctl">${search('prod_q',u.q,'Search product or code')}${sel('ui.prod.mode',[['ytd','Year to date vs last year'],['mom','Last month vs prior 3 months']],u.mode,'Compare')}${segi('ui.prod.show',[['down','Declines'],['up','Growth']],u.show)}
-   <details class="fold inl"><summary>Thresholds</summary><div class="ctl" style="margin:6px 0 0">${sel('s.t.decl',[[.05,'5%'],[.10,'10%'],[.20,'20%'],[.30,'30%']],S.t.decl,'Down at least',true)}${sel('s.t.declMin',[[250000,'J$250K'],[500000,'J$500K'],[1000000,'J$1M'],[2500000,'J$2.5M']],S.t.declMin,'On products selling',true)}</div></details></div>
-  ${tbl('prd',[{h:'Product',v:r=>r.s.d,f:r=>`${esc(r.s.d)}<small>${esc(r.s.sku)} · ${esc(r.s.c)}</small>`},
-   ...(u.mode==='ytd'?[{h:'Last year',n:1,v:r=>r.ly,f:r=>J(r.ly)},{h:'This year',n:1,v:r=>r.ytd,f:r=>J(r.ytd)},{h:'Change',n:1,v:r=>r.d,f:r=>`<b class="${cl(r.d)}">${SJ(r.d)}</b>`},{h:'%',n:1,v:r=>r.pc,f:r=>r.pc==null?'New':`<span class="${cl(r.pc)}">${SP(r.pc)}</span>`}]
-    :[{h:'Prior 3-mo avg',n:1,v:r=>r.prior,f:r=>J(r.prior)},{h:ymLab(lm),n:1,v:r=>r.last,f:r=>J(r.last)},{h:'Change',n:1,v:r=>r.dm,f:r=>`<b class="${cl(r.dm)}">${SJ(r.dm)}</b>`},{h:'%',n:1,v:r=>r.mom,f:r=>`<span class="${cl(r.mom)}">${SP(r.mom)}</span>`},{h:'vs '+ymLab(ymAdd(lm,-12)),n:1,v:r=>r.moy,f:r=>r.moy==null?'–':`<span class="${cl(r.moy)}">${SP(r.moy)}</span>`}]),
-   {h:'GP %',n:1,v:r=>r.gpa,f:r=>`${gppHtml(r.gpa,S.t.gpFloor)}<small>${r.gpb==null?'':'LY '+P(r.gpb)}</small>`},{h:'Why',v:r=>0,f:r=>`<div class="why">${whyChips(r.s,r.i).slice(0,4).map(([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`).join('')}</div>`}],list,{si:u.mode==='ytd'?3:3,sd:u.show==='up'?-1:1,max:20,empty:'No products meet the decline test for this scope. Lower the thresholds above to see more.'})}`;
-}
-
 /* ===== RETURNS ===== */
 function vRet(){
   const u=UI.ret,cs=scopeCats(),csS=new Set(cs),ytd=ytdYms(D.curY,D.curM),lytd=ytdYms(D.curY-1,D.curM-1);
@@ -1186,6 +1149,12 @@ function paceWhy(c,p,pv){
   const outN=D.sku.filter(s=>s.c===c&&stockInfo(s).out).length;if(outN)rows.push({l:'Out of stock',v:`${outN} product${outN===1?'':'s'} that normally sell`,p:['red',outN+' out']});
   return{h:'What is behind',rows};
 }
+function storeBody(r,drop){return{
+    t:`${tc(r.cn)} (${r.seg}) is down in ${r.c}`,w:`${J(N(r.ytd))} this year against ${J(N(r.lytd))} last year (${SP(N(r.ytd)/N(r.lytd)-1)}) · ${esc(r.rep||'')}${r.area?' · '+esc(r.area):''}${r.last_sale?` · last bought ${fmtD(String(r.last_sale).slice(0,10))}`:''}`,
+  amt:'−'+J(drop).replace(MIN,''),facts:[['Customer',tc(r.cn)],['Salesperson',r.rep||'–'],['Type',r.seg],['Area',r.area||'–'],['This year',J(N(r.ytd))],['Last year',J(N(r.lytd))],['Down by',J(drop)],['Last bought',r.last_sale?fmtD(String(r.last_sale).slice(0,10)):'–']],why:storeWhy(r),todo:'Ask the rep what changed. Is the store buying from a competitor, or has an order been lost? Plan a visit or a special.',btn:'See the store',att:goA('sales','stores','ui.decl.q',tc(r.cn))};}
+function prodBody(s,i,drop){return{
+    t:`${shortName(s.d)} is down ${P(drop/N(s.ly_rev),0)} on last year`,w:[`${J(N(s.ytd_rev))} against ${J(N(s.ly_rev))}`].concat(whyChips(s,i).slice(0,2).map(([c,m])=>esc(m))).join(' · '),
+    amt:'−'+J(drop).replace(MIN,''),facts:[['Product',shortName(s.d)],['Product ID',s.sku],['Category',s.c],['This year',J(N(s.ytd_rev))],['Last year',J(N(s.ly_rev))],['Drop',J(drop)],['Buyers (last year to now)',N(s.buyers_ly)+' to '+N(s.buyers_ytd)]],why:{h:'Why it is down',pills:whyChips(s,i).filter(w=>!/^Biggest drop/.test(w[1]))},tab:{h:'Biggest customer drops',rows:(s.losers||[]).slice(0,3).map(l=>[tc(l[0]),SJ(N(l[1]))])},todo:'Work out which cause matters most, then decide whether to push it, reprice or let it go.',btn:'See why',att:goA('sales','prod','ui.prod.q',s.sku)};}
 /* Only items that matter commercially reach Today. Starting values (J$), easy to change: */
 const IMPACT={fixLoss:10000,fixShort:25000,slipLoss:5000};
 function todayItems(X){
@@ -1206,12 +1175,10 @@ function todayItems(X){
     amt:J(wkRev*4)+' a month',facts:[['Product',shortName(o.s.d)],['Product ID',o.s.sku],['Category',o.s.c],['In stock now',q1(N(o.s.oh))],['Sells about',q1(o.i.wk)+' a week'],['Worth',J(wkRev)+' a week'],['On back order',q1(o.s.bo_qty||0)]],todo:'Check when more is due and warn the reps so they stop promising it. Look for a substitute.',btn:'See stock',att:goA('stock','low','ui.stock.q',o.s.sku)}));
   /* 4. Key and Chain stores going backwards */
   keyDown(cs).slice(0,3).forEach(({r,drop})=>it.push({type:'down',cat:r.c,color:COL.blue,score:drop,
-    t:`${tc(r.cn)} (${r.seg}) is down in ${r.c}`,w:`${J(N(r.ytd))} this year against ${J(N(r.lytd))} last year (${SP(N(r.ytd)/N(r.lytd)-1)}) · ${esc(r.rep||'')}${r.area?' · '+esc(r.area):''}${r.last_sale?` · last bought ${fmtD(String(r.last_sale).slice(0,10))}`:''}`,
-    amt:'−'+J(drop).replace(MIN,''),facts:[['Customer',tc(r.cn)],['Salesperson',r.rep||'–'],['Type',r.seg],['Area',r.area||'–'],['This year',J(N(r.ytd))],['Last year',J(N(r.lytd))],['Down by',J(drop)],['Last bought',r.last_sale?fmtD(String(r.last_sale).slice(0,10)):'–']],why:storeWhy(r),todo:'Ask the rep what changed. Is the store buying from a competitor, or has an order been lost? Plan a visit or a special.',btn:'See the store',att:goA('sales','stores','ui.decl.q',tc(r.cn))}));
+    ...storeBody(r,drop)}));
   /* 5. products in major decline */
   X.decl.map(x=>({x,drop:N(x.s.ly_rev)-N(x.s.ytd_rev)})).sort((a,b)=>b.drop-a.drop).slice(0,2).forEach(({x,drop})=>it.push({type:'decl',cat:x.s.c,color:COL.blue,score:drop*.8,
-    t:`${shortName(x.s.d)} is down ${P(drop/N(x.s.ly_rev),0)} on last year`,w:[`${J(N(x.s.ytd_rev))} against ${J(N(x.s.ly_rev))}`].concat(whyChips(x.s,x.i).slice(0,2).map(([c,m])=>esc(m))).join(' · '),
-    amt:'−'+J(drop).replace(MIN,''),facts:[['Product',shortName(x.s.d)],['Product ID',x.s.sku],['Category',x.s.c],['This year',J(N(x.s.ytd_rev))],['Last year',J(N(x.s.ly_rev))],['Drop',J(drop)],['Buyers (last year to now)',N(x.s.buyers_ly)+' to '+N(x.s.buyers_ytd)]],why:{h:'Why it is down',pills:whyChips(x.s,x.i).filter(w=>!/^Biggest drop/.test(w[1]))},tab:{h:'Biggest customer drops',rows:(x.s.losers||[]).slice(0,3).map(l=>[tc(l[0]),SJ(N(l[1]))])},todo:'Work out which cause matters most, then decide whether to push it, reprice or let it go.',btn:'See why',att:goA('sales','prod','ui.prod.q',x.s.sku)}));
+    ...prodBody(x.s,x.i,drop)}));
   /* 6. back orders that can ship now */
   const ship=X.bo.filter(l=>l.oh>=l.q&&l.q>0);
   if(ship.length){const v=ship.reduce((a,l)=>a+l.val,0);it.push({type:'bo',color:COL.teal,score:v*.1,t:`${ship.length} back-order line${ship.length===1?'':'s'} can ship now`,
@@ -1269,13 +1236,20 @@ function modalHtml(a,tk,bs){
   const lines=a.lines?`<h5>${a.lines.title||(a.type==='fix'?'Flagged lines on this order':'Lines sold below cost')}</h5><table class="ltab"><thead><tr>${a.lines.head.map((h,i)=>`<th class="${i?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>${a.lines.rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'r':''}${i===r.length-1&&a.lines.head[i]==='Lost'?' dn':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
   const w=a.why,pill=([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`;
   const why=!w?'':w.pills&&w.pills.length?`<h5>${esc(w.h)}</h5><div class="wpills">${w.pills.map(pill).join('')}</div>`:w.rows&&w.rows.length?`<h5>${esc(w.h)}</h5>${w.summary?`<p class="wsum">${esc(w.summary)}</p>`:''}<div class="irows">${w.rows.map(r=>`<div><span class="il">${esc(r.l)}</span><span class="iv">${esc(r.v)}</span>${r.p?`<span class="pill ${r.p[0]}">${esc(r.p[1])}</span>`:'<span></span>'}</div>`).join('')}</div>`:'';
-  const act=a.ext?`<a class="lnk big" href="${a.ext.href}" target="_blank" rel="noopener">${esc(a.ext.label)} ↗</a><small class="mhint">Opens in Acumatica in a new tab.</small>`:`<button type="button" class="lnk big ghostl" ${a.att}>${({'See why':'Open the full product page','Rep briefs':'Open rep briefs','See the store':'Open the store page','See stock':'Open in Stock','See returns':'Open returns','Look back':'Open in Slipped through'})[a.btn]||a.btn} <span aria-hidden="true">→</span></button><small class="mhint">Opens the full page. This window closes.</small>`;
+  const act=a.noAct?'':a.ext?`<a class="lnk big" href="${a.ext.href}" target="_blank" rel="noopener">${esc(a.ext.label)} ↗</a><small class="mhint">Opens in Acumatica in a new tab.</small>`:`<button type="button" class="lnk big ghostl" ${a.att}>${({'See why':'Open the full product page','Rep briefs':'Open rep briefs','See the store':'Open the store page','See stock':'Open in Stock','See returns':'Open returns','Look back':'Open in Slipped through'})[a.btn]||a.btn} <span aria-hidden="true">→</span></button><small class="mhint">Opens the full page. This window closes.</small>`;
   return`<div class="mback"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(strip(a.t))}" style="--ftc:${a.mcol||TYPE_COL[a.type]}">
    <div class="mhd"><span class="ti">${ico(TYPE_ICO[a.type])}</span><div class="mht"><div class="mtags"><span class="ty">${TYPE_ONE[a.type]}</span>${a.cat?`<span class="cc" style="--cc:${catCol(a.cat)}">${esc(a.cat)}</span>`:''}</div><h3>${a.t}</h3></div><div class="mam"><small>${a.type==='fix'||a.type==='slip'?'At stake':a.type==='ord'?'Order value':'Value'}</small><b class="${hot?'dn':''}">${a.amt}</b></div><button type="button" class="mx" data-mclose="1" aria-label="Close">✕</button></div>
    <div class="mbd"><div class="mcol"><h5>The details</h5>${facts}${lines}${why}${pair}${a.facts?'':`<p class="mtxt">${a.w}</p>`}</div>
     <div class="mcol side"><h5>What to do</h5><p class="mtxt todo">${a.todo||'Have a look and decide the next step.'}</p>
      <h5>Your notes</h5><textarea class="mnote" data-note="${esc(a.id)}" placeholder="Add a note, for example who you spoke to and what was agreed">${esc(note)}</textarea>${act}</div></div>
    ${a.noStat?'':`<div class="mft"><span class="mf">Status</span><div class="mseg">${COLS.map(([k,l,c])=>`<button type="button" data-mstat="${k}" aria-pressed="${st===k}" style="--sc:${c}"><i></i>${l}</button>`).join('')}</div></div>`}</div></div>`;}
+function storeItem(cid,cat){const r=D.cust.find(x=>x.cid===cid&&x.c===cat);if(!r)return null;const drop=Math.max(0,N(r.lytd)-N(r.ytd));return{type:'down',cat:r.c,id:'st|'+cid+'|'+cat,noStat:1,noAct:1,...storeBody(r,drop)};}
+function prodItem(sku){const s=D.skuBy.get(sku);if(!s)return null;const i=stockInfo(s),ly=N(s.ly_rev),drop=ly-N(s.ytd_rev),b=prodBody(s,i,drop);
+  if(drop<0){b.t=`${esc(shortName(s.d))} is up ${P(-drop/(ly||1),0)} on last year`;b.amt='+'+J(-drop);b.why=null;b.todo='Find out what is working and whether stock and pricing can keep it going.';}
+  return{type:'decl',cat:s.c,id:'pd|'+sku,noStat:1,noAct:1,...b};}
+function extraModal(){const k=String(UI.modal||'').split('|');let a=null;
+  if(k[0]==='ord')a=ordItem(k[1]);else if(k[0]==='st')a=storeItem(k[1],k.slice(2).join('|'));else if(k[0]==='pd')a=prodItem(k[1]);
+  return a?modalHtml(a,TICKS(),BSTAT()):'';}
 function catGlance(items,tk){
   const mn=MONTHS[D.curM-1],cs=D.cats.filter(inScope),bs=BSTAT();
   if(UI.bcat===undefined||(UI.bcat!=='All'&&!cs.includes(UI.bcat)))UI.bcat='All';if(UI.btype===undefined)UI.btype='all';
@@ -1330,60 +1304,162 @@ function repFacts(o){
   f.pen=D.cr.filter(r=>r.rep===rep&&cs.has(r.c)&&N(r.budgeted_custs)>0&&N(r.penetration_pct)<50);
   return f;
 }
-function briefLines(o,f){
-  const L=[];
-  L.push(`Month to date <b>${J(o.act)}</b> against <b>${J(o.bm)}</b> budget so far (${P(o.pct,0)}). GP ${P(o.gpp)}. ${o.bc?`Buying ${o.ac} of ${o.bc} budgeted customers (${P(o.pen,0)}).`:''}`);
-  if(f.behindCats.length)L.push(`Behind in: ${f.behindCats.map(c=>`<b>${esc(c.c)}</b> ${J(c.act-c.bm)}`).join(', ')}.`);
-  if(f.calls.length)L.push(`Customers to call: ${f.calls.map(r=>`<b>${esc(tc(r.customer_name))}</b> (${esc(r.c)}, ${J(N(r.gap_mtd))})`).join('; ')}.`);
-  if(f.down.length)L.push(`Key and Chain stores down on last year: ${f.down.map(r=>`<b>${esc(tc(r.cn))}</b> (${esc(r.c)}, ${J(N(r.ytd)-N(r.lytd))})`).join('; ')}.`);
-  if(f.ordN)L.push(`<b>${f.ordN}</b> open order${f.ordN===1?'':'s'} to fix before shipping${f.below?`, ${f.below} line${f.below===1?'':'s'} below cost (${J(f.loss)} at stake)`:''}.`);
-  if(f.slipN)L.push(`${f.slipN} line${f.slipN===1?'':'s'} invoiced below cost in the last 30 days (${J(f.slipLoss)} lost).`);
-  if(f.pen.length)L.push(`Thin reach: ${f.pen.slice(0,3).map(r=>`${esc(r.c)} ${P(N(r.penetration_pct)/100,0)} of budgeted customers`).join('; ')}.`);
-  return L;
+
+/* ===== SALES: areas & reps, stores, products, not yet bought, rep briefs ===== */
+const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+const chg=v=>`<b class="${cl(v)}">${SJ(v)}</b>`;
+const pcTxt=(pc,stopped)=>stopped?'<span class="pill red">Stopped</span>':pc==null?'<span class="mut">–</span>':`<span class="${cl(pc)}">${SP(pc)}</span>`;
+const sHead=(h,lead)=>`<h2>${h}</h2><p class="lead">${lead}</p>`;
+const dexpBtn=(k,label,open)=>`<button type="button" class="linkish rx" data-dexp="${esc(k)}" aria-expanded="${!!open}"><i class="car">▸</i><b>${esc(label)}</b></button>`;
+
+/* ---------- AREAS & REPS ---------- */
+function dimRows(dim,per,cats){
+  const keys=new Set();D.dim.forEach(r=>{if(r.dim===dim&&cats.includes(r.c))keys.add(r.k);});
+  const reach=new Map();
+  if(D.hasCat)D.cr.filter(r=>cats.includes(r.c)).forEach(r=>{const k=String(dim==='rep'?r.rep:r.area||'').toLowerCase();if(!k)return;const x=reach.get(k)||reach.set(k,{a:0,b:0}).get(k);x.b+=N(r.budgeted_custs);x.a+=N(r.active_custs);});
+  return[...keys].map(k=>{const cs=cats.map(c=>{const a=dimSum(dim,c,k,per.cur),b=dimSum(dim,c,k,per.prev);return{c,a:a.rev,b:b.rev,d:a.rev-b.rev};}),a=cs.reduce((x,y)=>x+y.a,0),b=cs.reduce((x,y)=>x+y.b,0);
+    const rk=String(k).toLowerCase(),rc=reach.get(rk)||reach.get(String(normRep(k)).toLowerCase())||null;
+    return{k,cs,a,b,d:a-b,pc:b>=50000?a/b-1:null,reach:rc&&rc.b>0?rc:null};}).filter(r=>r.a||r.b);
 }
-const strip=h=>h.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-function repText(o){const f=repFacts(o);return`${o.rep}: ${scopeName()} brief, ${fmtD(D.max)}\n`+briefLines(o,f).map(l=>'- '+strip(l)).join('\n');}
-function vReps(){
-  if(!D.hasCat)return`<h2>Rep briefs</h2><div class="empty">The budget-pace caches (cat_rep_cache and cat_cust_cache) could not be read, so rep briefs are not available right now. Try Refresh.</div>`;
-  const u=UI.reps,all=repAgg().filter(o=>qmatch(u.q,o.rep,o.areaT)).sort((a,b)=>a.gap-b.gap),behind=all.filter(o=>o.pct!=null&&o.pct<MTDBEHIND),list=u.show==='behind'?behind:all;
-  const early=N(D.meta.wd_elapsed)/N(D.meta.wd_total)<.3;
-  return`<h2>Rep briefs</h2><p class="lead">One short brief per rep for ${esc(scopeName())}: where they are behind, which customers to call, what to fix, in the order that matters. Open a rep to read it, or copy it to send on WhatsApp.</p>
-  ${early?`<div class="call warn"><b>Early in the month.</b> Month-to-date budget is a small number so far, so one order moves a rep a long way either way.</div>`:''}
-  <div class="ctl"><div class="chips">${chip('ui.reps.show','behind','Behind pace',behind.length,u.show)}${chip('ui.reps.show','all','All reps',all.length,u.show)}</div>${search('reps_q',u.q,'Search rep or area')}</div>
-  ${list.length?`<div class="grp">${list.map(o=>{const open=u.exp[o.rep],col=o.pct==null?'grey':o.pct>=.97?'green':o.pct>=MTDBEHIND?'amber':'red',f=open?repFacts(o):null;
-    return`<div class="brief"><div class="rh"><button type="button" class="linkish" data-rexp="${esc(o.rep)}" aria-expanded="${!!open}"><b>${esc(o.rep)}</b></button><span class="pill ${col}">${o.pct==null?'No budget':P(o.pct,0)+' of month-to-date budget'}</span><span class="mut" style="font-size:12px">${esc(o.areaT)} · ${[...o.cats.keys()].map(esc).join(', ')}</span>
-     <span style="margin-left:auto;font-family:var(--head);font-weight:700" class="${o.gap<0?'dn':'up'}">${SJ(o.gap)}</span></div>
-     ${open?`<ul>${briefLines(o,f).map(l=>`<li>${l}</li>`).join('')}</ul><p style="margin:8px 0 0"><button type="button" class="btn sm" data-copyrep="${esc(o.rep)}">Copy brief for WhatsApp</button></p>`:''}</div>`;}).join('')}</div>`:`<div class="empty">${u.show==='behind'?'No rep is behind pace right now.':'No reps match.'}</div>`}`;
+function vMap(){
+  const u=UI.decl,per=periodYms(u.per),cats=scopeCats(),dim=u.dim==='rep'?'rep':'area',noun=dim==='rep'?'rep':'area',up=u.show==='up';
+  const rows=dimRows(dim,per,cats),list=rows.filter(r=>u.show==='both'?r.d!==0:up?r.d>0:r.d<0).sort((a,b)=>up?b.d-a.d:a.d-b.d);
+  const tot=list.reduce((a,r)=>a+r.d,0);let worst=null;
+  list.forEach(r=>r.cs.forEach(c=>{if(!worst||(up?c.d>worst.c.d:c.d<worst.c.d))worst={k:r.k,c};}));
+  const max=UI.all.areas?9999:12,open=u.open||(u.open={});
+  const head=`<tr><th>${dim==='rep'?'Rep':'Area'}</th><th class="n">This year</th><th class="n">Last year</th><th class="n">Change</th><th class="n">%</th><th>${up?'Growing most in':'Down most in'}</th>${D.hasCat?'<th class="ctr" title="Budgeted customers who have bought this month">Customers bought</th>':''}</tr>`;
+  const body=list.slice(0,max).map(r=>{const o=!!open[r.k],bc=r.cs.filter(c=>up?c.d>0:c.d<0).sort((a,b)=>up?b.d-a.d:a.d-b.d)[0],rc=r.reach,rp=rc?rc.a/rc.b:null;
+    const main=`<tr><td>${dexpBtn(r.k,tc(r.k),o)}</td><td class="n">${J(r.a)}</td><td class="n">${J(r.b)}</td><td class="n">${chg(r.d)}</td><td class="n">${pcTxt(r.pc)}</td><td>${bc?`<span class="catx">${esc(bc.c)}</span> <span class="${cl(bc.d)}">${SJ(bc.d)}</span>`:'<span class="mut">–</span>'}</td>${D.hasCat?`<td class="ctr">${rc?`${rc.a} of ${rc.b} <span class="pill ${rp>=.7?'green':rp>=.5?'amber':'red'}">${P(rp,0)}</span>`:'<span class="mut">–</span>'}</td>`:''}</tr>`;
+    const sub=o?`<tr class="subr"><td colspan="${D.hasCat?7:6}"><table class="mini2"><thead><tr><th>Category</th><th class="n">This year</th><th class="n">Last year</th><th class="n">Change</th><th class="n">%</th></tr></thead><tbody>${r.cs.filter(c=>c.a||c.b).sort((a,b)=>a.d-b.d).map(c=>`<tr><td>${esc(c.c)}</td><td class="n">${J(c.a)}</td><td class="n">${J(c.b)}</td><td class="n">${chg(c.d)}</td><td class="n">${pcTxt(c.b>=50000?c.a/c.b-1:null)}</td></tr>`).join('')}</tbody></table></td></tr>`:'';
+    return main+sub;}).join('');
+  return`${info('decl',`Which ${noun}s are selling less than the same time last year. ${esc(scopeName())}.`,`Compared with the same finished months last year: <b>${esc(per.label)}</b>. Customers bought is the number of budgeted customers who have ordered this month.`)}
+  ${sHead('Areas & reps',`Where sales are up or down on last year. Tap a ${noun} to see which categories are behind it.`)}
+  <div class="ctl">${segi('ui.decl.dim',[['area','By area'],['rep','By rep']],dim)}${segi('ui.decl.show',[['down','Down'],['up','Up'],['both','Both']],u.show)}${sel('ui.decl.per',Object.entries(PERS),u.per,'Compare')}</div>
+  ${list.length?`<p class="sum"><b>${list.length}</b> of ${rows.length} ${noun}s are ${up?'up':'down'} on last year, <b class="${cl(tot)}">${SJ(tot)}</b> in total.${worst?` Biggest: <b>${esc(tc(worst.k))}</b> in <b>${esc(worst.c.c)}</b> <span class="${cl(worst.c.d)}">${SJ(worst.c.d)}</span>.`:''}</p>
+  <div class="otbl"><div class="tbl"><table class="calm"><thead>${head}</thead><tbody>${body}</tbody></table>${list.length>12?`<div class="tfoot"><button type="button" class="btn sm" data-all="areas">${UI.all.areas?'Show fewer':`Show all ${list.length}`}</button></div>`:''}</div></div>`:`<div class="empty">Nothing to show for this view.</div>`}`;
 }
 
-/* ===== PENETRATION ===== */
+/* ---------- KEY & CHAIN STORES ---------- */
+function vStores(){
+  const u=UI.decl,cats=scopeCats(),fields={ytd:['ytd','lytd'],d90:['d90','ly90'],d30:['d30','ly30']}[u.bucket]||['ytd','lytd'],up=u.show==='up';
+  let rows=D.cust.filter(r=>cats.includes(r.c)).map(r=>({...r,a:N(r[fields[0]]),b:N(r[fields[1]])}));
+  if(u.seg==='kc')rows=rows.filter(r=>r.seg==='Key'||r.seg==='Chain');else if(u.seg!=='all')rows=rows.filter(r=>r.seg===u.seg);
+  if(u.area!=='All')rows=rows.filter(r=>r.area===u.area);if(u.rep!=='All')rows=rows.filter(r=>r.rep===u.rep);
+  rows=rows.filter(r=>qmatch(u.q,r.cn,r.cid,r.c,r.rep,r.area)).map(r=>({...r,d:r.a-r.b,pc:r.b>0?r.a/r.b-1:null,stopped:r.a<=0&&r.b>0,days:r.last_sale?daysBetween(String(r.last_sale).slice(0,10),D.max):null}));
+  const stoppedN=rows.filter(r=>r.stopped).length,list=rows.filter(r=>u.status==='stopped'?r.stopped:up?r.d>0:r.d<0),dsum=list.reduce((a,r)=>a+r.d,0);
+  const areas=['All',...new Set(D.cust.map(r=>r.area).filter(Boolean))].sort(),reps=['All',...new Set(D.cust.map(r=>r.rep).filter(Boolean))].sort();
+  const win={ytd:'this year to date',d90:'the last 90 days',d30:'the last 30 days'}[u.bucket]||'this year to date';
+  const more=u.area!=='All'||u.rep!=='All';
+  return`${info('stores',`Key and Chain stores buying less than last year. ${esc(scopeName())}.`,`Each row is one store in one category, compared with the same period last year. Tap a row for possible reasons.`)}
+  ${sHead('Key & Chain stores',`Stores buying ${up?'more':'less'} than last year, biggest first. Tap a store to see possible reasons.`)}
+  <div class="ctl">${search('decl_q',u.q,'Search customer')}${sel('ui.decl.seg',[['kc','Key + Chain'],['Key','Key only'],['Chain','Chain only'],['all','All customers']],u.seg,'Who')}${sel('ui.decl.bucket',[['ytd','Year to date'],['d90','Last 90 days'],['d30','Last 30 days']],u.bucket,'Period')}${segi('ui.decl.show',[['down','Down'],['up','Up']],u.show)}</div>
+  <details class="fold" ${more?'open':''}><summary>More filters</summary><div class="ctl" style="margin:6px 0 0">${sel('ui.decl.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area,'Area')}${sel('ui.decl.rep',reps.map(a=>[a,a==='All'?'All reps':a]),u.rep,'Rep')}</div></details>
+  <p class="sum"><b>${list.length}</b> store lines ${up?'up':'down'} in ${win}, <b class="${cl(dsum)}">${SJ(dsum)}</b> in total. ${stoppedN?`<button type="button" class="chip" data-set="ui.decl.status" data-val="${u.status==='stopped'?'all':'stopped'}" aria-pressed="${u.status==='stopped'}">${stoppedN} stopped buying</button>`:''}</p>
+  <div class="otbl">${tbl('decC',[{h:'Customer',v:r=>r.cn,f:r=>`<b>${esc(tc(r.cn))}</b> ${segPill(r.seg)}<small>${esc(r.rep||'')}${r.area?' · '+esc(r.area):''}</small>`},{h:'Category',v:r=>r.c,f:r=>`<span class="catx">${esc(r.c)}</span>`},
+   {h:'This year',n:1,v:r=>r.a,f:r=>J(r.a)},{h:'Last year',n:1,v:r=>r.b,f:r=>J(r.b)},{h:'Change',n:1,v:r=>r.d,f:r=>chg(r.d)},{h:'%',n:1,v:r=>r.pc,f:r=>pcTxt(r.pc,r.stopped)},
+   {h:'Last bought',c:1,v:r=>r.days,f:r=>r.days==null?'–':`${fmtD(String(r.last_sale).slice(0,10))}<small>${r.days}d ago</small>`}],list,{si:4,sd:up?-1:1,max:25,row:r=>`class="clk" data-open="st|${esc(r.cid)}|${esc(r.c)}" tabindex="0"`,empty:'No stores match.'})}</div>${extraModal()}`;
+}
+
+/* ---------- PRODUCTS ---------- */
+function vProd(){
+  const u=UI.prod,cs=new Set(scopeCats()),lm=D.lastYm,up=u.show==='up';
+  let rows=D.sku.filter(s=>cs.has(s.c)).map(s=>{const i=stockInfo(s),ly=N(s.ly_rev),ytd=N(s.ytd_rev),m1=skuMon(s,lm),m0=[1,2,3].map(k=>skuMon(s,ymAdd(lm,-k)));
+    const prior=m0.reduce((a,r)=>a+N(r&&r.rev),0)/3,last=N(m1&&m1.rev);
+    return{s,i,ly,ytd,d:ytd-ly,pc:ly>0?ytd/ly-1:null,last,prior,mom:prior>0?last/prior-1:null,dm:last-prior};});
+  rows=rows.filter(r=>qmatch(u.q,r.s.sku,r.s.d,r.s.c));
+  const list=u.mode==='ytd'?rows.filter(r=>up?r.d>0&&r.ly>=S.t.declMin*.4:r.ly>=S.t.declMin&&r.d<0&&-r.d/r.ly>=S.t.decl):rows.filter(r=>r.prior>=S.t.declMin/12&&(up?r.dm>0:r.dm<0&&r.mom<=-S.t.decl));
+  const tot=list.reduce((a,r)=>a+(u.mode==='ytd'?r.d:r.dm),0),ytdM=u.mode==='ytd';
+  return`${info('prd',`Products selling much less than before, and the likeliest reasons. ${esc(scopeName())}.`,`Compares each product's sales with last year (to today) or the last finished month with the 3 months before it. The reasons read the data for the likeliest causes: stock-outs, fewer buyers, lower volume, price and returns.`)}
+  ${sHead('Products',`Products ${up?'selling more':'selling less'} than before. Tap a product for the full picture.`)}
+  <div class="ctl">${search('prod_q',u.q,'Search product or code')}${sel('ui.prod.mode',[['ytd','This year vs last year'],['mom','Last month vs prior 3 months']],u.mode,'Compare')}${segi('ui.prod.show',[['down','Down'],['up','Up']],u.show)}</div>
+  <details class="fold"><summary>Thresholds</summary><div class="ctl" style="margin:6px 0 0">${sel('s.t.decl',[[.05,'5%'],[.10,'10%'],[.20,'20%'],[.30,'30%']],S.t.decl,'Down at least',true)}${sel('s.t.declMin',[[250000,'J$250K'],[500000,'J$500K'],[1000000,'J$1M'],[2500000,'J$2.5M']],S.t.declMin,'On products selling',true)}</div></details>
+  <p class="sum"><b>${list.length}</b> product${list.length===1?'':'s'} ${up?'up':'down'}, <b class="${cl(tot)}">${SJ(tot)}</b> in total ${ytdM?'on last year to date':'against the prior 3 months'}.</p>
+  <div class="otbl">${tbl('prd',[{h:'Product',v:r=>r.s.d,f:r=>`<b>${esc(shortName(r.s.d))}</b><small>${esc(r.s.sku)} · ${esc(r.s.c)}</small>`},
+   ...(ytdM?[{h:'This year',n:1,v:r=>r.ytd,f:r=>J(r.ytd)},{h:'Last year',n:1,v:r=>r.ly,f:r=>J(r.ly)},{h:'Change',n:1,v:r=>r.d,f:r=>chg(r.d)},{h:'%',n:1,v:r=>r.pc,f:r=>r.pc==null?'New':pcTxt(r.pc)}]
+    :[{h:ymLab(lm),n:1,v:r=>r.last,f:r=>J(r.last)},{h:'Prior 3-mo avg',n:1,v:r=>r.prior,f:r=>J(r.prior)},{h:'Change',n:1,v:r=>r.dm,f:r=>chg(r.dm)},{h:'%',n:1,v:r=>r.mom,f:r=>pcTxt(r.mom)}]),
+   {h:up?'':'Main reasons',v:r=>0,f:r=>up?'':`<div class="why">${whyChips(r.s,r.i).filter(w=>!/^Biggest drop/.test(w[1])).slice(0,2).map(([c,t])=>`<span class="pill ${c}">${esc(t)}</span>`).join('')}</div>`}],list,
+   {si:ytdM?3:2,sd:up?-1:1,max:20,row:r=>`class="clk" data-open="pd|${esc(r.s.sku)}" tabindex="0"`,empty:'No products meet the test for this scope. Lower the thresholds above to see more.'})}</div>${extraModal()}`;
+}
+
+/* ---------- NOT YET BOUGHT (was Penetration) ---------- */
 function vPen(){
-  if(!D.hasCat)return`<h2>Penetration</h2><div class="empty">The penetration caches could not be read right now. Try Refresh.</div>`;
-  const u=UI.pen,cs=new Set(scopeCats());
-  const rr=D.cr.filter(r=>cs.has(r.c)&&N(r.budgeted_custs)>0);const rm=new Map();
-  rr.forEach(r=>{const k=r.rep+'|'+r.c,o=rm.get(k)||rm.set(k,{rep:r.rep,c:r.c,area:new Set(),bc:0,ac:0,act:0,bm:0}).get(k);if(r.area)o.area.add(r.area);o.bc+=N(r.budgeted_custs);o.ac+=N(r.active_custs);o.act+=N(r.actual_mtd);o.bm+=N(r.budget_mtd);});
-  let reach=[...rm.values()].map(o=>({...o,pen:div(o.ac,o.bc),miss:o.bc-o.ac,areaT:[...o.area].join(', ')}));if(u.under)reach=reach.filter(o=>o.pen!=null&&o.pen<.5);
-  const areas=['All',...[...new Set(D.ny.filter(r=>cs.has(r.c)).map(r=>r.area).filter(Boolean))].sort()];
+  if(!D.hasCat)return`${sHead('Not yet bought','')}<div class="empty">The customer caches could not be read right now. Try Refresh.</div>`;
+  const u=UI.pen,cs=new Set(scopeCats()),areas=['All',...[...new Set(D.ny.filter(r=>cs.has(r.c)).map(r=>r.area).filter(Boolean))].sort()];
   const m=new Map();D.ny.filter(r=>cs.has(r.c)&&(u.area==='All'||r.area===u.area)).forEach(r=>{const s=D.skuBy.get(r.inventory_id),d=s?s.d:r.inventory_id;if(!qmatch(u.q,r.inventory_id,d,r.customer_name))return;
     const o=m.get(r.inventory_id)||m.set(r.inventory_id,{sku:r.inventory_id,d,c:r.c,n:0,pot:0,custs:[]}).get(r.inventory_id);o.n++;o.pot+=N(r.ytd_avg_rev);o.custs.push(r);});
   const prods=[...m.values()].sort((a,b)=>b.pot-a.pot),shown=UI.all.pen?prods:prods.slice(0,12);
-  return`<h2>Penetration</h2><p class="lead">Two questions: are reps reaching the customers they should, and which usual buyers have not bought a product this month. Both are quick calls to make.</p>
-  <div class="sec" style="margin-top:8px"><h3>Customer reach by rep and category</h3><p class="note" style="margin:0 0 6px">Budgeted customers who have bought this month, against those who should have. Low reach means customers not yet ordered.</p>
-  <div class="ctl"><label><input type="checkbox" data-chk="ui.pen.under" ${u.under?'checked':''}> Under 50% reach only</label></div>
-  ${tbl('penR',[{h:'Rep',v:r=>r.rep,f:r=>esc(r.rep)+`<small>${esc(r.areaT)}</small>`},{h:'Category',v:r=>r.c,f:r=>esc(r.c)},{h:'Budgeted',n:1,v:r=>r.bc,f:r=>r.bc},{h:'Bought',n:1,v:r=>r.ac,f:r=>r.ac},
-   {h:'Not yet',n:1,v:r=>r.miss,f:r=>r.miss>0?`<b>${r.miss}</b>`:'–'},{h:'Reach',n:1,v:r=>r.pen,f:r=>r.pen==null?'–':`<span class="pill ${r.pen>=.7?'green':r.pen>=.5?'amber':'red'}">${P(r.pen,0)}</span>`},
-   {h:'MTD vs budget',n:1,v:r=>div(r.act,r.bm),f:r=>r.bm?`<span class="${r.act<r.bm*MTDBEHIND?'dn':''}">${P(r.act/r.bm,0)}</span>`:'–'}],reach,{si:4,max:12,empty:'No rep and category matches.'})}</div>
-  <div class="sec"><h3>Usual buyers who have not bought it this month</h3><p class="note" style="margin:0 0 6px">Customers who bought the product earlier this year but not yet this month. The J$ is what they normally spend on it in a month.</p>
-  <div class="ctl">${sel('ui.pen.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area,'Area')}${search('pen_q',u.q,'Search product or customer')}</div>
-  ${prods.length?`${shown.map(p=>{const open=u.exp[p.sku];return`<div class="ord"><button type="button" class="oh" data-pexp="${esc(p.sku)}" aria-expanded="${!!open}"><div><span class="t">${esc(p.d)}</span><small>${esc(p.sku)} · ${esc(p.c)}</small></div>
-    <div class="mut" style="font-size:12.5px">${p.n} customer${p.n===1?'':'s'} to ask</div><div style="text-align:right"><b>${J(p.pot)}</b><small>a month if they order</small></div><div></div></button>
-    ${open?`<div class="ob">${tbl('pen_'+p.sku,[{h:'Customer',v:r=>r.customer_name,f:r=>esc(tc(r.customer_name))+`<small>${esc(r.area||'')}</small>`},{h:'Tier',v:r=>r.tier||'',f:r=>esc(r.tier||'–')},{h:'Usual a month',n:1,v:r=>N(r.ytd_avg_rev),f:r=>J(N(r.ytd_avg_rev))},{h:'Usual cases',n:1,v:r=>N(r.ytd_avg_cases),f:r=>q1(N(r.ytd_avg_cases))},{h:'Last bought',v:r=>r.last_purchase_date||'',f:r=>r.last_purchase_date?fmtD(String(r.last_purchase_date).slice(0,10)):'–'}],p.custs,{si:2,max:10})}</div>`:''}</div>`;}).join('')}
-   ${prods.length>12?`<p><button type="button" class="btn sm" data-all="pen">${UI.all.pen?'Show fewer':`Show all ${prods.length}`}</button></p>`:''}`:`<div class="empty">Nothing to show for this scope.</div>`}</div>`;
+  const rowsH=shown.map(p=>{const o=u.exp[p.sku];
+    return`<tr><td>${dexpBtn('pen:'+p.sku,shortName(p.d),o)}<small class="ind">${esc(p.sku)}</small></td><td><span class="catx">${esc(p.c)}</span></td><td class="ctr">${p.n}</td><td class="n"><b>${J(p.pot)}</b></td></tr>`+
+    (o?`<tr class="subr"><td colspan="4"><table class="mini2"><thead><tr><th>Customer</th><th>Area</th><th class="n">Usual a month</th><th class="ctr">Last bought</th></tr></thead><tbody>${p.custs.slice().sort((a,b)=>N(b.ytd_avg_rev)-N(a.ytd_avg_rev)).slice(0,10).map(r=>`<tr><td>${esc(tc(r.customer_name))}${r.tier?` <span class="mut">· ${esc(r.tier)}</span>`:''}</td><td>${esc(r.area||'–')}</td><td class="n">${J(N(r.ytd_avg_rev))}</td><td class="ctr">${r.last_purchase_date?fmtD(String(r.last_purchase_date).slice(0,10)):'–'}</td></tr>`).join('')}</tbody></table></td></tr>`:'');}).join('');
+  return`${sHead('Not yet bought','Customers who normally buy a product but have not bought it yet this month. Each is a quick call. Tap a product to see who to ask.')}
+  <div class="ctl">${search('pen_q',u.q,'Search product or customer')}${sel('ui.pen.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area,'Area')}</div>
+  ${prods.length?`<div class="otbl"><div class="tbl"><table class="calm"><thead><tr><th>Product</th><th>Category</th><th class="ctr">Customers to ask</th><th class="n">Worth a month if they order</th></tr></thead><tbody>${rowsH}</tbody></table>${prods.length>12?`<div class="tfoot"><button type="button" class="btn sm" data-all="pen">${UI.all.pen?'Show fewer':`Show all ${prods.length}`}</button></div>`:''}</div></div>`:`<div class="empty">Nothing to show for this scope.</div>`}`;
+}
+
+/* ---------- REP BRIEFS ---------- */
+function briefData(o){
+  const f=repFacts(o),cs=new Set(scopeCats()),rep=o.rep,B={o,f};
+  const calls=new Map();D.cc.filter(r=>r.rep===rep&&cs.has(r.c)&&N(r.budget_mtd)>0&&N(r.gap_mtd)<0).forEach(r=>{const x=calls.get(r.customer_name)||calls.set(r.customer_name,{n:tc(r.customer_name),gap:0,cats:[]}).get(r.customer_name);x.gap+=N(r.gap_mtd);x.cats.push(r.c);});
+  B.calls=[...calls.values()].sort((a,b)=>a.gap-b.gap).slice(0,4);
+  const dn=new Map();D.cust.filter(r=>r.rep===rep&&cs.has(r.c)&&(r.seg==='Key'||r.seg==='Chain')&&N(r.lytd)>0&&N(r.lytd)-N(r.ytd)>=100000).forEach(r=>{const x=dn.get(r.cid)||dn.set(r.cid,{n:tc(r.cn),gap:0,cats:[]}).get(r.cid);x.gap-=N(r.lytd)-N(r.ytd);x.cats.push(r.c);});
+  B.stores=[...dn.values()].sort((a,b)=>a.gap-b.gap).slice(0,3);
+  B.behind=[...o.cats.values()].filter(c=>c.bm>0&&c.act/c.bm<MTDBEHIND).sort((a,b)=>(a.act-a.bm)-(b.act-b.bm)).slice(0,4).map(c=>({n:c.c,gap:c.act-c.bm}));
+  B.thin=f.pen.slice(0,2).map(r=>`${r.c} ${P(N(r.penetration_pct)/100,0)}`);
+  return B;
+}
+const cap=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'…':s;};
+function briefSvg(o){
+  const B=briefData(o),W=640,FONT="'Helvetica Neue',Helvetica,Arial,sans-serif",pc=o.pct,col=pc==null?'#6B7894':pc>=.97?'#1A8F4C':pc>=MTDBEHIND?'#C47A1A':'#D63B3B';
+  let y=0,out='';const T=(x,yy,txt,sz,fill,wt,anchor)=>`<text x="${x}" y="${yy}" font-size="${sz}" fill="${fill}" font-weight="${wt||400}" text-anchor="${anchor||'start'}" font-family="${FONT}">${esc(txt)}</text>`;
+  out+=`<rect width="${W}" height="104" fill="#0D1B3E"/><rect y="100" width="${W}" height="4" fill="${col}"/>`+T(32,36,'DFL IMPORTERS · REP BRIEF',11,'#9FB3E8',700)+T(32,72,cap(o.rep,28),28,'#FFFFFF',800)+T(W-32,72,fmtD(D.max),13,'#B8C5EA',600,'end');
+  y=104;
+  const pw=Math.min(1,(o.act/(o.bm||1))),bx=32,bw=W-64;
+  out+=`<rect y="${y}" width="${W}" height="150" fill="#F4F7FC"/>`+T(32,y+34,'MONTH TO DATE',11,'#6B7894',700)+T(32,y+80,J(o.act),38,'#1A2340',800)+T(32,y+104,`against ${J(o.bm)} budget so far`,13,'#6B7894',500)
+   +`<rect x="${W-168}" y="${y+26}" width="136" height="34" rx="17" fill="${col}"/>`+T(W-100,y+49,pc==null?'No budget':P(pc,0)+' of budget',14,'#FFFFFF',700,'middle')
+   +`<rect x="${bx}" y="${y+118}" width="${bw}" height="10" rx="5" fill="#DDE5F4"/><rect x="${bx}" y="${y+118}" width="${Math.max(10,bw*pw)}" height="10" rx="5" fill="${col}"/>`
+   +T(W-32,y+84,`GP ${P(o.gpp)}`,14,'#1A2340',700,'end')+(o.bc?T(W-32,y+104,`${o.ac} of ${o.bc} customers bought`,12,'#6B7894',500,'end'):'');
+  y+=150;
+  const sec=(title,rows,sub)=>{if(!rows.length)return'';let s=T(32,y+36,title,11,'#6B7894',700)+`<rect x="32" y="${y+46}" width="${W-64}" height="1" fill="#E3E9F4"/>`;y+=56;
+    rows.forEach(r=>{s+=T(32,y+22,cap(r.n,34),15,'#1A2340',700)+T(W-32,y+22,SJ(r.gap),15,'#D63B3B',800,'end');
+      if(sub&&r.cats)s+=T(32,y+40,cap([...new Set(r.cats)].join(', '),52),11,'#6B7894',500);y+=(sub&&r.cats)?50:36;});return s+(y+=8,'');};
+  out+=sec('BEHIND THIS MONTH',B.behind)+sec('CALL THESE CUSTOMERS',B.calls,1)+sec('KEY AND CHAIN STORES DOWN ON LAST YEAR',B.stores,1);
+  if(B.f.ordN){out+=T(32,y+34,'ORDERS TO CHECK BEFORE THEY SHIP',11,'#6B7894',700)+`<rect x="32" y="${y+44}" width="${W-64}" height="1" fill="#E3E9F4"/>`+T(32,y+74,`${B.f.ordN} open order${B.f.ordN===1?'':'s'} flagged${B.f.below?` · ${B.f.below} line${B.f.below===1?'':'s'} below cost (${J(B.f.loss)})`:''}`,15,'#1A2340',700);y+=96;}
+  if(B.thin.length){out+=T(32,y+34,'THIN REACH',11,'#6B7894',700)+`<rect x="32" y="${y+44}" width="${W-64}" height="1" fill="#E3E9F4"/>`+T(32,y+74,B.thin.join('  ·  ')+' of budgeted customers',15,'#1A2340',700);y+=96;}
+  if(!B.behind.length&&!B.calls.length&&!B.stores.length&&!B.f.ordN){out+=T(32,y+50,'Nothing flagged. Keep it up.',16,'#1A8F4C',700);y+=80;}
+  out+=`<rect y="${y+8}" width="${W}" height="44" fill="#F4F7FC"/>`+T(32,y+35,`Budget pace for the working days so far · ${scopeName()}`,11,'#6B7894',500);y+=52;
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${y}" width="${W}" height="${y}"><rect width="${W}" height="${y}" fill="#FFFFFF"/>${out}</svg>`,w:W,h:y};
+}
+function repText(o){
+  const B=briefData(o),L=[`*${o.rep}* · Brief · ${fmtD(D.max)}`,`Month to date: ${J(o.act)} of ${J(o.bm)} budget so far${o.pct==null?'':` (${P(o.pct,0)})`}`,`GP ${P(o.gpp)}${o.bc?` · ${o.ac} of ${o.bc} customers bought`:''}`];
+  const sec=(t,rows,sub)=>{if(rows.length){L.push('',`*${t}*`);rows.forEach(r=>L.push(`• ${r.n}${sub&&r.cats?' ('+[...new Set(r.cats)].join(', ')+')':''}  ${SJ(r.gap)}`));}};
+  sec('Behind this month',B.behind);sec('Call these customers',B.calls,1);sec('Key and Chain stores down on last year',B.stores,1);
+  if(B.f.ordN)L.push('',`*Orders to check:* ${B.f.ordN} open order${B.f.ordN===1?'':'s'} flagged${B.f.below?`, ${B.f.below} line${B.f.below===1?'':'s'} below cost (${J(B.f.loss)})`:''}`);
+  if(B.thin.length)L.push('',`*Thin reach:* ${B.thin.join(', ')} of budgeted customers`);
+  return L.join('\n');
+}
+async function repPng(rep){
+  const o=repAgg().find(x=>x.rep===rep);if(!o)return;const{svg,w,h}=briefSvg(o);
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+  const cv=document.createElement('canvas'),k=2;cv.width=w*k;cv.height=h*k;const x=cv.getContext('2d');x.scale(k,k);x.drawImage(img,0,0,w,h);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png')),fn=`${rep.replace(/\s+/g,'-')}-brief-${D.max}.png`;
+  try{const f=new File([blob],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:`${rep} brief`});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast&&toast('Picture saved. Attach it in WhatsApp.');
+}
+function vReps(){
+  if(!D.hasCat)return`${sHead('Rep briefs','')}<div class="empty">The budget-pace caches could not be read right now, so rep briefs are not available. Try Refresh.</div>`;
+  const u=UI.reps,all=repAgg().filter(o=>qmatch(u.q,o.rep,o.areaT)).sort((a,b)=>a.gap-b.gap),behind=all.filter(o=>o.pct!=null&&o.pct<MTDBEHIND),list=u.show==='behind'?behind:all;
+  const early=N(D.meta.wd_elapsed)/N(D.meta.wd_total)<.3;
+  return`${sHead('Rep briefs',`One card per rep for ${esc(scopeName())}: where they are behind and who to call. Open a rep to see the card, then send it as a picture on WhatsApp.`)}
+  ${early?`<p class="sum"><b>Early in the month.</b> Budget so far is a small number, so one order moves a rep a long way either way.</p>`:''}
+  <div class="ctl"><div class="chips">${chip('ui.reps.show','behind','Behind pace',behind.length,u.show)}${chip('ui.reps.show','all','All reps',all.length,u.show)}</div>${search('reps_q',u.q,'Search rep or area')}</div>
+  ${list.length?`<div class="otbl"><div class="tbl rlist">${list.map(o=>{const open=u.exp[o.rep],col=o.pct==null?'grey':o.pct>=.97?'green':o.pct>=MTDBEHIND?'amber':'red';
+    return`<div class="rrow"><div class="rr1">${dexpBtn('rep:'+o.rep,o.rep,open)}<span class="mut rar">${esc(o.areaT)}</span><span class="pill ${col}">${o.pct==null?'No budget':P(o.pct,0)+' of budget'}</span><b class="${cl(o.gap)} rgap">${SJ(o.gap)}</b></div>
+     ${open?`<div class="rcard"><div class="rsvg">${briefSvg(o).svg}</div><div class="ract"><button type="button" class="btn" data-reppng="${esc(o.rep)}">Send as picture</button><button type="button" class="btn sm" data-copyrep="${esc(o.rep)}">Copy as text</button><small class="mut">The picture opens your share menu on a phone, or saves to your computer.</small></div></div>`:''}</div>`;}).join('')}</div></div>`:`<div class="empty">${u.show==='behind'?'No rep is behind pace right now.':'No reps match.'}</div>`}`;
 }
 
 /* ===== shell ===== */
 const NAV=[['today','Today'],['orders','Orders'],['sales','Sales'],['stock','Stock'],['margin','Margin & returns']];
-const SEGS={orders:[['open','Open orders']],sales:[['down','Areas & reps'],['stores','Key & Chain stores'],['prod','Products'],['pen','Penetration'],['reps','Rep briefs']],
+const SEGS={orders:[['open','Open orders']],sales:[['down','Areas & reps'],['stores','Key & Chain stores'],['prod','Products'],['pen','Not yet bought'],['reps','Rep briefs']],
   stock:[['low','Low & out of stock'],['slow','Slow movers']],margin:[['gp','GP tracker'],['ret','Returns'],['slip','Slipped through']]};
 const VIEWS={today:vToday,'orders.open':vOrders,'margin.slip':vSlip,'sales.down':vMap,'sales.stores':vStores,'sales.prod':vProd,'sales.pen':vPen,'sales.reps':vReps,'stock.low':vStock,'stock.slow':vSlow,'margin.gp':vGp,'margin.ret':vRet};
 const INPUTS={ord_q:['ord','q'],slip_q:['slip','q'],decl_q:['decl','q'],stock_q:['stock','q'],slow_q:['slow','q'],prod_q:['prod','q'],bo_q:['bo','q'],ret_q:['ret','q'],reps_q:['reps','q'],pen_q:['pen','q']};
@@ -1447,8 +1523,8 @@ document.addEventListener('click',e=>{
   if(d.go){UI.modal=null;const[t,k]=d.go.split('|');if(d.sp)setPath(d.sp,d.sv);if(d.sp2)setPath(d.sp2,d.sv2);if(d.gocat){S.cat=d.gocat;S.mgr=cmOf(d.gocat)==='No manager'?'All':S.mgr;}jump(t,k);return;}
   if(d.tick){const k=d.tick,t=TICKS();t[k]?delete t[k]:t[k]=1;saveTicks(t);render();return;}
   if(d.info){UI.info[d.info]=!UI.info[d.info];render();return;}
-  if(d.pexp){UI.pen.exp[d.pexp]=!UI.pen.exp[d.pexp];render();return;}
-  if(d.rexp){UI.reps.exp[d.rexp]=!UI.reps.exp[d.rexp];render();return;}
+  if(d.dexp){const k=d.dexp;if(k.startsWith('pen:')){const p=k.slice(4);UI.pen.exp[p]=!UI.pen.exp[p];}else if(k.startsWith('rep:')){const p=k.slice(4);UI.reps.exp[p]=!UI.reps.exp[p];}else{const o=UI.decl.open||(UI.decl.open={});o[k]=!o[k];}render();return;}
+  if(d.reppng){repPng(d.reppng).catch(()=>toast('Could not make the picture. Use Copy as text instead.'));return;}
   if(d.copyrep){const o=repAgg().find(x=>x.rep===d.copyrep);if(o)copyText(repText(o),'Copied. Paste it into WhatsApp.');return;}
   if(d.allcats){S.cat='All';S.mgr='All';saveS();render();window.scrollTo(0,0);return;}
   if(d.allrev){UI.allRev=!UI.allRev;render();return;}
