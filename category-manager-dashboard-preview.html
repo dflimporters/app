@@ -1126,16 +1126,18 @@ function fixOrders(cs){
   return[...byO.entries()].map(([o,a])=>{const below=a.filter(l=>l.p<l.uc),loss=-below.reduce((x,l)=>x+l.gp,0),short=a.reduce((x,l)=>x+Math.max(0,l.val*S.t.gp-l.gp),0),worst=a.slice().sort((x,y)=>(x.gpp??9)-(y.gpp??9))[0];return{o,a,below,loss,short,h:a[0],worst};})
    .sort((x,y)=>(y.loss*3+y.short)-(x.loss*3+x.short));
 }
+/* Only items that matter commercially reach Today. Starting values (J$), easy to change: */
+const IMPACT={fixLoss:10000,fixShort:25000,slipLoss:5000};
 function todayItems(X){
   const cs=new Set(scopeCats()),it=[],we=N(D.meta.wd_elapsed);
   /* 1. open orders that would lose money or sit under the floor: always first, because they can still be fixed */
-  fixOrders(cs).slice(0,4).forEach(x=>{const w=x.worst,need=w.uc/(1-S.t.gp);it.push({type:'fix',cat:w.c,color:x.below.length?COL.red:COL.amber,score:1e12+x.loss*3+x.short,
+  fixOrders(cs).filter(x=>x.loss>=IMPACT.fixLoss||x.short>=IMPACT.fixShort).slice(0,10).forEach(x=>{const w=x.worst;it.push({type:'fix',cat:w.c,color:x.below.length?COL.red:COL.amber,score:1e12+x.loss*3+x.short,
     t:`${x.o} · ${tc(x.h.cn)} ${x.below.length?'is priced below cost':'is under '+P(S.t.gp,0)+' GP'}`,
-    w:`${esc(x.h.rep)} · ${esc(x.h.st)} · ${esc(w.d)}: price ${Jf(w.p)}, cost ${Jf(w.uc)}, GP ${P(w.gpp)} · needs ${Jf(need)} for ${P(S.t.gp,0)}`,
-    amt:x.below.length?'−'+J(x.loss).replace(MIN,''):J(x.short)+' short',facts:[['Customer',tc(x.h.cn)],['Salesperson',x.h.rep],['Order status',x.h.st],['Worst line',w.d],['Selling price',Jf(w.p)],['Cost',Jf(w.uc)],['GP on that line',P(w.gpp)],['Price needed for '+P(S.t.gp,0)+' GP',Jf(need)],['Lost if shipped as keyed',x.below.length?J(x.loss):'Nothing']],todo:'Fix the price before this ships. Ring the rep, agree a new price (or a different line), and update the order in Acumatica.',btn:'Review order',att:goA('orders','fix','ui.ord.q',x.o)});});
+    w:`${esc(x.h.rep)} · ${esc(x.h.st)} · ${esc(w.d)}: ${q1(w.q)} on order at ${Jf(w.p)}, cost ${Jf(w.uc)}, GP ${P(w.gpp)}`,
+    amt:x.below.length?'−'+J(x.loss).replace(MIN,''):J(x.short)+' short',facts:[['Customer',tc(x.h.cn)],['Salesperson',x.h.rep],['Order status',x.h.st],['Worst line',w.d],['Open quantity on this line',q1(w.q)],['Line value',J(w.val)],['Selling price (each)',Jf(w.p)],['Cost (each)',Jf(w.uc)],['GP on this line',P(w.gpp)],['Lost on this line',w.gp<0?J(-w.gp):'None'],['Lines flagged on this order',x.a.length+(x.below.length?' ('+x.below.length+' below cost)':'')],x.below.length?['Lost if the whole order ships as keyed',J(x.loss)]:['Margin shortfall on the order',J(x.short)]],todo:'Flagged for review. Speak to the rep and the category manager about the right price before this order ships.',btn:'Review order',att:goA('orders','fix','ui.ord.q',x.o)});});
   /* 2. slipped through in the last 7 days */
   const byR=new Map();D.slip.filter(r=>cs.has(r.c)&&days0(r.dt)<7&&N(r.gp)<0).forEach(r=>(byR.get(r.ref)||byR.set(r.ref,[]).get(r.ref)).push(r));
-  [...byR.entries()].map(([ref,a])=>({ref,a,loss:-a.reduce((x,r)=>x+N(r.gp),0)})).sort((x,y)=>y.loss-x.loss).slice(0,2).forEach(x=>it.push({type:'slip',cat:x.a[0].c,color:COL.amber,score:x.loss*2,
+  [...byR.entries()].map(([ref,a])=>({ref,a,loss:-a.reduce((x,r)=>x+N(r.gp),0)})).filter(x=>x.loss>=IMPACT.slipLoss).sort((x,y)=>y.loss-x.loss).slice(0,4).forEach(x=>it.push({type:'slip',cat:x.a[0].c,color:COL.amber,score:x.loss*2,
     t:`Invoice ${x.ref} went out below cost`,w:`${esc(tc(x.a[0].cn))} · ${esc(x.a[0].rep)} · ${fmtD(String(x.a[0].dt).slice(0,10))} · ${x.a.length} line${x.a.length===1?'':'s'} below cost`,
     amt:'−'+J(x.loss).replace(MIN,''),facts:[['Invoice',x.ref],['Customer',tc(x.a[0].cn)],['Salesperson',x.a[0].rep],['Date',fmtD(String(x.a[0].dt).slice(0,10))],['Lines below cost',x.a.length],['Lost',J(x.loss)]],todo:'Find out how it got through: wrong price, missed approval or a cost change? Then fix the cause with the rep.',btn:'Look back',att:goA('orders','slip','ui.slip.q',x.ref)}));
   /* 3. products out of stock that normally sell */
@@ -1163,8 +1165,8 @@ function todayItems(X){
   /* 9. categories heading under budget */
   if(we>=3)scopeCats().forEach(c=>{const p=projFor([c]),pv=projVal(p,UI.proj.method);if(p.bud&&pv!=null&&pv/p.bud<.85)it.push({type:'pace',cat:c,color:COL.amber,score:(p.bud-pv)*.3,
     t:`${c} is heading for ${P(pv/p.bud,0)} of its ${MONTHS[D.curM-1]} target`,w:`${J(p.mtd)} so far · on pace for ${J(pv)} against a target of ${J(p.bud)}`,amt:'−'+J(p.bud-pv).replace(MIN,''),facts:[['Category',c],['So far',J(p.mtd)],['On pace for',J(pv)],['Target',J(p.bud)],['Short by',J(p.bud-pv)]],todo:'See which reps and customers are behind in this category and set a plan to close the gap.',btn:'Rep briefs',att:goA('sales','reps',null,null,c)});});
-  const per={},out=[];it.sort((a,b)=>b.score-a.score).forEach(x=>{per[x.type]=(per[x.type]||0)+1;if(per[x.type]<=(x.type==='fix'?4:3))out.push(x);});
-  return out.slice(0,14);
+  const per={},out=[];it.sort((a,b)=>b.score-a.score).forEach(x=>{per[x.type]=(per[x.type]||0)+1;if(per[x.type]<=(x.type==='fix'?10:4))out.push(x);});
+  return out.slice(0,30);
 }
 const TYPE_LAB={fix:'Orders to fix',slip:'Slipped through',out:'Out of stock',down:'Stores down',decl:'Products down',bo:'Back orders',slow:'Slow movers',ret:'Returns',pace:'Behind target'};
 const TYPE_ONE={fix:'Order to fix',slip:'Slipped through',out:'Out of stock',down:'Store down',decl:'Product down',bo:'Back orders',slow:'Slow mover',ret:'Return',pace:'Behind target'};
@@ -1194,9 +1196,9 @@ const bcard=(a,st)=>{const hot=(a.type==='fix'||a.type==='slip')&&a.amt.startsWi
   <div class="bc2">${a.cat?`<span class="cc" style="--cc:${catCol(a.cat)}">${esc(a.cat)}</span>`:'<span class="cc" style="--cc:#6B7894">All categories</span>'}<span class="grip" aria-hidden="true">⋮⋮</span></div></div>`;};
 function modalHtml(a,tk,bs){
   const st=statOf(a,tk,bs),note=NOTES()[a.id]||'',hot=(a.type==='fix'||a.type==='slip')&&a.amt.startsWith('−');
-  return`<div class="mback" data-mclose="1"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(a.t)}" style="--ftc:${TYPE_COL[a.type]}" onclick="event.stopPropagation()">
+  return`<div class="mback"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(a.t)}" style="--ftc:${TYPE_COL[a.type]}">
    <div class="mhd"><span class="ti">${ico(TYPE_ICO[a.type])}</span><div class="mht"><div class="mtags"><span class="ty">${TYPE_ONE[a.type]}</span>${a.cat?`<span class="cc" style="--cc:${catCol(a.cat)}">${esc(a.cat)}</span>`:''}</div><h3>${a.t}</h3></div><div class="mam"><small>${a.type==='fix'||a.type==='slip'?'At stake':'Value'}</small><b class="${hot?'dn':''}">${a.amt}</b></div><button type="button" class="mx" data-mclose="1" aria-label="Close">✕</button></div>
-   <div class="mbd"><div class="mcol"><h5>What's happening</h5><p class="mtxt">${a.w}</p>
+   <div class="mbd"><div class="mcol"><h5>${a.facts?'The details':"What's happening"}</h5>${a.facts?'':`<p class="mtxt">${a.w}</p>`}
      ${a.facts?`<dl class="facts">${a.facts.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>`:''}</div>
     <div class="mcol side"><h5>What to do</h5><p class="mtxt todo">${a.todo||'Have a look and decide the next step.'}</p>
      <h5>Your notes</h5><textarea class="mnote" data-note="${esc(a.id)}" placeholder="Add a note, for example who you spoke to and what was agreed">${esc(note)}</textarea>
@@ -1233,12 +1235,7 @@ function catGlance(items,tk){
 function vToday(){
   const X=computeExc(),cats=scopeCats(),pr=projFor(cats),pj=projVal(pr,UI.proj.method),mn=MONTHS[D.curM-1],y=X.y,tk=TICKS();
   const items=todayItems(X),pc=pr.bud&&pj!=null?pj/pr.bud:null,el=pr.wt?pr.we/pr.wt:0;
-  return`<div class="ktiles">
-   <div class="kt" style="--ftc:${COL.purple}"><span class="ic">${ico('margin')}</span><span class="l">${mn} target</span><b>${pr.bud?J(pr.bud):'–'}</b><small>Day ${pr.we} of ${pr.wt} working days</small></div>
-   <div class="kt" style="--ftc:${COL.blue}"><span class="ic">${ico('sales')}</span><span class="l">Sales so far</span><b>${J(pr.mtd)}</b><div class="bt"><i style="width:${Math.min(100,(pr.bud?pr.mtd/pr.bud:0)*100).toFixed(1)}%"></i><u style="left:${Math.min(100,el*100).toFixed(1)}%"></u></div><small>${pr.bud?P(pr.mtd/pr.bud,0)+' of target':'no target set'}${pr.ly?' · last year '+J(pr.ly):''}</small></div>
-   <div class="kt" style="--ftc:${pc==null?COL.grey:pc>=.97?COL.green:pc>=.85?COL.amber:COL.red}"><span class="ic">${ico('today')}</span><span class="l">On pace for</span><b>${pj==null?'–':J(pj)}</b><small>${pc==null?'no target set':P(pc,0)+' of target'}${pr.bud&&pj!=null&&pj<pr.bud?' · '+J(pr.bud-pj)+' short':''}</small></div>
-   <div class="kt" style="--ftc:${COL.teal}"><span class="ic">${ico('sales')}</span><span class="l">Sales year to date</span><b>${J(y.rev)}</b><small>${y.yoy==null?'':SP(y.yoy,1)+' on last year'}${y.gpp!=null?' · GP '+P(y.gpp)+(y.lgpp!=null?' ('+PTS(y.gpp-y.lgpp)+')':''):''}</small></div></div>
-  <div class="tstack">${catGlance(items,tk)}</div>`;
+  return`<div class="tstack">${catGlance(items,tk)}</div>`;
 }
 
 /* ===== REP BRIEFS ===== */
