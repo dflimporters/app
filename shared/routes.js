@@ -150,6 +150,9 @@ const DFL_PAGE_ROLES = {
   // budget27_* RPCs return only the caller's own categories (by profile id in budget27_cm), everything
   // for is_price_approver(), and nothing for anyone else.
   '/category-budget.html':       ['admin', 'manager', 'rep_management', 'rep'],
+  // Category Manager Dashboard: direct link only. The page list only decides who can open it; the data is limited in
+  // Postgres by can_view_cmd() (= is_price_approver(), i.e. Scott) on every cmd_* table and in cmd_open_orders().
+  '/category-manager-dashboard.html': ['admin'],
 
   // ---- Management ----
   // These used to sit behind a hardcoded plaintext password in
