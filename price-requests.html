@@ -925,6 +925,13 @@ async function init(profile){
 }
 document.addEventListener("dfl-auth-ready", (e) => init(e.detail.profile));
 if (window.DFL_PROFILE) init(window.DFL_PROFILE);
+// Inside a same-origin frame (Head of Sales tabs) the guard skips itself and never
+// fires dfl-auth-ready, so take the profile the parent page already checked.
+else if (window.self !== window.top) {
+  let parentProfile = null;
+  try { parentProfile = window.top.DFL_PROFILE; } catch (_) {}
+  if (parentProfile) init(parentProfile);
+}
 })();
 </script>
 </body>

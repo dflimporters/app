@@ -662,7 +662,7 @@
     <div class="period-card">
       <div class="period-row">
         <span class="period-title">Basis period:</span>
-        <label class="period-radio"><input type="radio" name="periodMode" value="t12m"> Trailing 12 Months <span class="period-sub">(Sep 2025–Aug 2026 actuals)</span></label>
+        <label class="period-radio"><input type="radio" name="periodMode" value="t12m"> Trailing 12 Months <span class="period-sub">(<span class="t12Range">last 12 months</span> actuals)</span></label>
         <label class="period-radio"><input type="radio" name="periodMode" value="seasonal" checked> Sep–Dec (seasonal basis) <span class="period-sub">(2025 actuals, adjustable)</span></label>
       </div>
       <div class="period-row" id="seasonalControls">
@@ -1250,7 +1250,7 @@ const MONTH_NAMES = {9:'Sep',10:'Oct',11:'Nov',12:'Dec'};
 function updateBasisLabel(){
   const el = document.getElementById('basisLabel');
   if(pState.periodMode==='t12m'){
-    el.textContent = 'Showing: Trailing 12 Months actuals (Sep 2025–Aug 2026), no growth adjustment.';
+    el.textContent = `Showing: Trailing 12 Months actuals (${t12Label()}), no growth adjustment.`;
   } else {
     const names = pState.months.slice().sort((a,b)=>a-b).map(m=>MONTH_NAMES[m]).join(', ') || '(no months selected)';
     el.textContent = `Showing: ${names} 2025 actuals × ${(1+pState.growthPct/100).toFixed(2)} (${pState.growthPct >= 0 ? '+' : ''}${pState.growthPct}% assumed volume growth vs. last year).`;
@@ -1649,7 +1649,7 @@ document.getElementById('exportPdfBtn').addEventListener('click', ()=>{
   const newGpp = newRev>0 ? newGp/newRev*100 : 0;
 
   const basisText = pState.periodMode==='t12m'
-    ? 'Trailing 12 Months actuals (Sep 2025-Aug 2026)'
+    ? `Trailing 12 Months actuals (${t12Label()})`
     : `${pState.months.slice().sort((a,b)=>a-b).map(m=>MONTH_NAMES[m]).join(', ')} 2025 actuals, scaled by ${(1+pState.growthPct/100).toFixed(2)}x (${pState.growthPct>=0?'+':''}${pState.growthPct}% assumed volume growth)`;
 
   // header
@@ -1962,22 +1962,28 @@ async function authHeaders(){
 
 async function fetchAllRows(baseUrl){
   const SB_HEADERS = await authHeaders();
-  let all = [];
-  const pageSize = 1000;
-  let offset = 0;
-  while(true){
-    const sep = baseUrl.includes('?') ? '&' : '?';
+  const pageSize = 1000, wave = 6; // pages fetched side by side, not one after another
+  const sep = baseUrl.includes('?') ? '&' : '?';
+  const getPage = async (offset)=>{
     const resp = await fetch(`${baseUrl}${sep}limit=${pageSize}&offset=${offset}`, { headers: SB_HEADERS });
     if(!resp.ok){
       const body = await resp.text().catch(()=> '');
       throw new Error(`Request failed (${resp.status}): ${body.slice(0,200)}`);
     }
-    const page = await resp.json();
-    all = all.concat(page);
-    if(page.length < pageSize) break;
-    offset += pageSize;
+    return resp.json();
+  };
+  let all = [], start = 0;
+  while(true){
+    const pages = await Promise.all(Array.from({length: wave}, (_, i)=> getPage((start + i) * pageSize)));
+    let done = false;
+    for(const page of pages){
+      if(done) break;
+      all = all.concat(page);
+      if(page.length < pageSize) done = true;
+    }
+    if(done) return all;
+    start += wave;
   }
-  return all;
 }
 
 // Real Acumatica stock sync time. A failure here never blocks the data —
@@ -2011,6 +2017,13 @@ function trailing12Keys(){
   }
   return keys;
 }
+// e.g. "Jan 2026–Dec 2026 to date" — matches trailing12Keys() (includes this month so far)
+function t12Label(){
+  const k = trailing12Keys();
+  const fmt = key => new Date(Math.floor(key/100), key%100-1, 1).toLocaleString('en-US',{month:'short', year:'numeric'});
+  return `${fmt(k[k.length-1])}–${fmt(k[0])} to date`;
+}
+document.querySelectorAll('.t12Range').forEach(el=> el.textContent = t12Label());
 
 async function refreshData(){
   const btn = document.getElementById('refreshBtn');
@@ -2022,19 +2035,22 @@ async function refreshData(){
 
   try{
     // 1. active product master (stock, price, cost) — paginated
-    const stockRows = await fetchAllRows(
-      `${SB_URL}/rest/v1/rpc/get_product_price_master?select=inventory_id,description,item_class,on_hand,default_price,avg_cost,key_item`
-    );
-
     // 2. sales aggregates for exactly the period_keys we need: trailing 12 months + prior-year Sep-Dec
+    // (both loads, and the sync time, run at the same time)
     const now = new Date();
     const priorYear = now.getFullYear() - 1;
     const t12mKeys = trailing12Keys();
     const seasonalKeys = [9,10,11,12].map(m=>priorYear*100+m);
     const neededKeys = Array.from(new Set([...t12mKeys, ...seasonalKeys]));
-    const salesRows = await fetchAllRows(
-      `${SB_URL}/rest/v1/rpc/get_sales_by_sku_month?p_period_keys={${neededKeys.join(',')}}&select=inventory_id,period_key,qty,revenue,cost,gp`
-    );
+    const [stockRows, salesRows] = await Promise.all([
+      fetchAllRows(
+        `${SB_URL}/rest/v1/rpc/get_product_price_master?select=inventory_id,description,item_class,on_hand,default_price,avg_cost,key_item`
+      ),
+      fetchAllRows(
+        `${SB_URL}/rest/v1/rpc/get_sales_by_sku_month?p_period_keys={${neededKeys.join(',')}}&select=inventory_id,period_key,qty,revenue,cost,gp`
+      ),
+      loadSyncTime()
+    ]);
 
     // build per-SKU monthly lookup
     const monthly = new Map(); // id -> periodKey -> {qty,rev,gp}
@@ -2082,7 +2098,6 @@ async function refreshData(){
     Object.keys(pState.staged).forEach(id=>{ if(!newIds.has(id)) delete pState.staged[id]; });
 
     PRODUCTS = newProducts;
-    await loadSyncTime();
 
     // re-render everything
     renderKpis();
@@ -2108,6 +2123,9 @@ async function refreshData(){
 }
 document.getElementById('refreshBtn').addEventListener('click', refreshData);
 document.addEventListener('dfl-auth-ready', refreshData);
+// Inside a same-origin frame (Head of Sales tabs) the guard skips itself and never
+// fires dfl-auth-ready, so load straight away.
+if (window.self !== window.top) refreshData();
 
 // ---------- init ----------
 renderKpis();
