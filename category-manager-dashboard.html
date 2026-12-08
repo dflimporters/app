@@ -396,6 +396,8 @@ async function rest(tbl,q='',pageSize=1000){
   for(let i=0;i<offs.length;i+=5){const part=await Promise.all(offs.slice(i,i+5).map(o=>restPage(tbl,q,o,pageSize,false)));part.forEach(p=>out=out.concat(p.rows));}
   return out;
 }
+/* cmd_open_orders() already limits to open sales-order lines and sorts by order and line, so no filter or order is sent:
+   PostgREST rejects a sort or filter on a column that is not in the select list of a function call (HTTP 400). */
 const OPEN_COLS='order_nbr,order_status,order_date,customer_id,customer_name,inventory_id,line_description,item_class,open_qty,unit_price,unit_cost,qty_on_hand,salesperson,sales_area,latency_days';
 async function loadAll(){
   LOADING=true;ERR=null;render();
@@ -410,7 +412,7 @@ async function loadAll(){
       job('cm','cmd_cm','select=*'),job('month','cmd_month','select=*'),job('dim','cmd_dim_month','select=*'),job('week','cmd_week','select=*'),
       job('cust','cmd_cust','select=*'),job('sku','cmd_sku','select=*'),job('skumr','cmd_sku_month','select=*'),job('slip','cmd_slip','select=*'),
       job('retl','cmd_ret_line','select=*'),job('budget','cmd_budget','select=*'),job('mtd','cmd_mtd','select=*'),
-      rest('rpc/cmd_open_orders',`select=${OPEN_COLS}&order_type=eq.SO&open_qty=gt.0&order_status=in.(${OPEN_ST.map(encodeURIComponent).join(',')})&order=order_nbr.asc,line_nbr.asc`).then(rows=>{R.open=rows;step(`Loading ${++n} of ${tot}…`);})
+      rest('rpc/cmd_open_orders',`select=${OPEN_COLS}`).then(rows=>{R.open=rows;step(`Loading ${++n} of ${tot}…`);})
     ]);
     R.keyc=await rest('customers','select=customer_id,segment&segment=in.(Key,Chain)');
     // budget-pace caches already used by the old dashboard; optional, the page still works without them
@@ -1058,9 +1060,9 @@ function render(){
 }
 function errHtml(){
   const e=ERR||{};
-  if(e.status==='noaccess')return`<div class="card" style="max-width:720px;margin:30px auto"><h2>This dashboard is not open to your account yet</h2><p class="lead">It is limited to one person while it is being checked. It will be opened to the category managers once it has been tested.</p></div>`;const missing=e.status===404||e.status==='empty'||/PGRST20[0-9]|does not exist|schema cache/i.test(e.body||'');
+  if(e.status==='noaccess')return`<div class="card" style="max-width:720px;margin:30px auto"><h2>This dashboard is not open to your account yet</h2><p class="lead">It is limited to one person while it is being checked. It will be opened to the category managers once it has been tested.</p></div>`;const missing=e.status==='empty'||/PGRST20[25]|relation "[^"]*cmd_[a-z_]*" does not exist|schema cache/i.test(e.body||'');
   return`<div class="card" style="max-width:720px;margin:30px auto"><h2>${missing?'The category caches are not set up yet':'Could not load the data'}</h2>
-  <p class="lead">${missing?'This dashboard reads the cmd_* cache tables. They are created by the category_manager_dashboard migration and filled by <code>select cmd_refresh();</code>.':`The data service answered with an error (${esc(e.status||e.message||'unknown')}). This is usually temporary.`}</p>
+  <p class="lead">${missing?'This dashboard reads the cmd_* cache tables. They are created by the category_manager_dashboard migration and filled by <code>select cmd_refresh();</code>.':`The data service answered with an error (${esc(e.message||e.status||'unknown')}). This is usually temporary.`}</p>
   <p><button type="button" class="btn pri" data-reload="1">Try again</button></p></div>`;
 }
 function hashSet(){try{history.replaceState(null,'','#'+S.tab+(SEGS[S.tab]?'/'+curSeg(S.tab):''));}catch(x){}}
@@ -1109,7 +1111,7 @@ function csvOut(w){
   if(window.DFL_PROFILE)go();else document.addEventListener('dfl-auth-ready',go,{once:true});
   if(window.self!==window.top)sb.auth.getSession().then(()=>{if(!window.DFL_PROFILE)go();}); /* framed: the guard stands down */})();
 async function refreshOpen(){ // keep open orders current without reloading the history
-  try{const rows=await rest('rpc/cmd_open_orders',`select=${OPEN_COLS}&order_type=eq.SO&open_qty=gt.0&order_status=in.(${OPEN_ST.map(encodeURIComponent).join(',')})&order=order_nbr.asc,line_nbr.asc`);D.open=rows;
+  try{const rows=await rest('rpc/cmd_open_orders',`select=${OPEN_COLS}`);D.open=rows;
     D.lines=rows.map(r=>{const c=foldC(r.item_class),p=N(r.unit_price),uc=N(r.unit_cost),q=N(r.open_qty);return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson),area:r.sales_area||'–',dt:r.order_date,val:q*p,gp:q*(p-uc),gpp:p>0?(p-uc)/p:null,zero:p<=0,nocost:uc<=0,seg:D.keySeg.get(r.customer_id)||''};}).filter(l=>D.catSet.has(l.c));render();}catch(e){}
 }
 
