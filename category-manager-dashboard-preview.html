@@ -605,6 +605,10 @@ a.lnk.big{all:unset;box-sizing:border-box;cursor:pointer;display:block;margin-to
 tr.clk{cursor:pointer}tr.clk:hover td{background:#F3F7FD}tr.clk:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .ctl .fcount{margin-left:auto;font-size:12.5px;color:var(--ink3)}
 
+th.ctr,td.ctr{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}th.ctr button{justify-content:center}
+.otbl .tbl th:first-child,.otbl .tbl td:first-child{padding-left:24px}.otbl .tbl th:last-child,.otbl .tbl td:last-child{padding-right:24px}
+.otbl td{vertical-align:middle}.otbl th:nth-child(2),.otbl td:nth-child(2){padding-left:14px}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -824,8 +828,8 @@ function tbl(id,cols,rows,o={}){
     return((va??-Infinity)-(vb??-Infinity))*st.d||0;});
   const max=o.max??15,all=UI.all[id],shown=all?sorted:sorted.slice(0,max);
   if(!rows.length)return`<div class="empty">${o.empty||'Nothing to show for this scope.'}</div>`;
-  return`<div class="tbl"><table><thead><tr>${cols.map((k,i)=>`<th class="${k.n?'n':''}" ${k.t?`title="${esc(k.t)}"`:''}><button type="button" data-sort="${id}|${i}">${esc(k.h)}${st.i===i?`<span class="ar">${st.d<0?'↓':'↑'}</span>`:''}</button></th>`).join('')}</tr></thead>
-  <tbody>${shown.map(r=>`<tr ${o.row?o.row(r):''}>${cols.map(k=>`<td class="${k.n?'n':''}">${k.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  return`<div class="tbl"><table><thead><tr>${cols.map((k,i)=>`<th class="${k.n?'n':''}${k.c?' ctr':''}" ${k.t?`title="${esc(k.t)}"`:''}><button type="button" data-sort="${id}|${i}">${esc(k.h)}${st.i===i?`<span class="ar">${st.d<0?'↓':'↑'}</span>`:''}</button></th>`).join('')}</tr></thead>
+  <tbody>${shown.map(r=>`<tr ${o.row?o.row(r):''}>${cols.map(k=>`<td class="${k.n?'n':''}${k.c?' ctr':''}">${k.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>
   ${rows.length>max?`<div class="tfoot"><button type="button" class="btn sm" data-all="${id}">${all?'Show fewer':`Show all ${rows.length.toLocaleString()}`}</button><span>Showing ${shown.length.toLocaleString()} of ${rows.length.toLocaleString()}</span></div>`:''}</div>`;
 }
 const chip=(path,val,label,cnt,cur)=>`<button type="button" class="chip" data-set="${path}" data-val="${esc(val)}" aria-pressed="${cur===val}">${esc(label)}${cnt!=null?` <b>${cnt}</b>`:''}</button>`;
@@ -888,12 +892,12 @@ function ordData(){
 }
 function ordItem(nbr){
   const cs=new Set(scopeCats()),ls=D.lines.filter(l=>l.ord===nbr&&cs.has(l.c));if(!ls.length)return null;
-  const h=ls[0],val=ls.reduce((a,l)=>a+l.val,0),priced=ls.filter(l=>!l.nocost&&!l.zero),below=priced.filter(l=>l.p<l.uc),low=priced.filter(l=>l.p>=l.uc&&openFlag(l)),ready=ls.every(l=>l.q>0&&l.oh>=l.q);
+  const h=ls[0],val=ls.reduce((a,l)=>a+l.val,0),tot=D.lines.filter(l=>l.ord===nbr).reduce((a,l)=>a+l.val,0),priced=ls.filter(l=>!l.nocost&&!l.zero),below=priced.filter(l=>l.p<l.uc),low=priced.filter(l=>l.p>=l.uc&&openFlag(l)),ready=ls.every(l=>l.q>0&&l.oh>=l.q);
   const age=h.dt?daysBetween(String(h.dt).slice(0,10),D.max):null,cats=[...new Set(ls.map(l=>l.c))],stCol={amber:COL.amber,green:COL.green,blue:COL.blue,grey:COL.grey,red:COL.red}[ordStCol[h.st]]||COL.blue;
   const todo={'Back Order':ready?'Stock is now on hand for every line. Release it so the customer is not left waiting.':'Check when stock is due. If it will be a while, tell the rep so the customer can be told.','Shipping':'This is on its way out. Nothing to do unless the customer asks about it.','Open':'Waiting to be picked. If it has been sitting for days, find out why.','On Hold':'Held on our side. Find out why, then release it or cancel it.','Credit Hold':"Held because of the customer's credit. Check with Accounts whether it can be released."}[h.st]||'Check the order and decide the next step.';
   const flag=below.length?` ${below.length} line${below.length===1?' is':'s are'} priced below cost, so speak to the rep before it ships.`:low.length?` ${low.length} line${low.length===1?' is':'s are'} under ${P(S.t.gp,0)} GP, so the price may need a look.`:'';
   return{type:'ord',id:'ord|'+nbr,mcol:stCol,noStat:1,cat:cats.length===1?cats[0]:null,t:`${esc(nbr)} · ${esc(tc(h.cn))}`,amt:J(val),w:'',
-    facts:[['Customer',tc(h.cn)],['Salesperson',h.rep],['Order status',(ORD_ST.find(x=>x[0]===h.st)||[0,h.st])[1]],['Order number',nbr],['Order date',h.dt?fmtD(String(h.dt).slice(0,10))+(age!=null?(age===0?' · today':` · ${age} day${age===1?'':'s'} ago`):''):'–'],['Order value',J(val)],['Lines',ls.length]],
+    facts:[['Customer',tc(h.cn)],['Salesperson',h.rep],['Order status',(ORD_ST.find(x=>x[0]===h.st)||[0,h.st])[1]],['Order number',nbr],['Order date',h.dt?fmtD(String(h.dt).slice(0,10))+(age!=null?(age===0?' · today':` · ${age} day${age===1?'':'s'} ago`):''):'–'],['Order value',J(val)+(tot-val>1?' (your categories)':'')],tot-val>1?['Whole order, all categories',J(tot)]:['Lines',ls.length]],
     lines:{title:'What is on this order',head:['Item','Qty','Price','On hand','GP %'],rows:ls.slice().sort((a,b)=>(a.gpp??9)-(b.gpp??9)).map(l=>[prodCell(l.d,l.sku),q1(l.q),Jf(l.p),`<span class="${l.oh<l.q?'dn':''}">${q1(l.oh)}</span>`,l.zero?'Free':l.nocost?'–':`<span class="${l.p<l.uc?'dn':openFlag(l)?'am':''}">${P(l.gpp)}</span>`])},
     ext:{href:ACU+'?ScreenId=SO301000&OrderType=SO&OrderNbr='+encodeURIComponent(nbr),label:'Open order '+nbr+' in Acumatica'},todo:todo+flag};
 }
@@ -903,21 +907,21 @@ function vOrders(){
   let body;
   if(u.view==='sku'){
     const m=new Map();sel.forEach(o=>o.ls.forEach(l=>{const r=m.get(l.sku)||m.set(l.sku,{sku:l.sku,d:l.d,c:l.c,q:0,val:0,oh:l.oh,ords:new Set()}).get(l.sku);r.q+=l.q;r.val+=l.val;r.ords.add(l.ord);}));
-    body=tbl('ordS',[{h:'Product',v:r=>r.d,f:r=>prodCell(r.d,r.sku+' · '+r.c)},{h:'Still to ship',n:1,v:r=>r.q,f:r=>q1(r.q)},{h:'Value',n:1,v:r=>r.val,f:r=>J(r.val)},{h:'In stock',n:1,v:r=>r.oh,f:r=>`<span class="${r.oh<r.q?'dn':'up'}">${q1(r.oh)}</span>`},
-     {h:'Can ship now?',v:r=>r.oh>=r.q?1:0,f:r=>r.oh>=r.q?'<span class="pill green">Yes</span>':r.oh>0?'<span class="pill amber">Part</span>':'<span class="pill red">No stock</span>'},{h:'On orders',n:1,v:r=>r.ords.size,f:r=>r.ords.size}],[...m.values()],{si:2,max:25,row:r=>`class="clk" data-prod="${esc(r.sku)}" tabindex="0"`,empty:'No products match.'});
+    body=tbl('ordS',[{h:'Product',v:r=>r.d,f:r=>esc(shortName(r.d))},{h:'Product ID',v:r=>r.sku,f:r=>esc(r.sku)},{h:'Category',v:r=>r.c,f:r=>esc(r.c)},{h:'Still to ship',c:1,v:r=>r.q,f:r=>q1(r.q)},{h:'Value',n:1,v:r=>r.val,f:r=>J(r.val),t:'Value of the order lines in your categories'},{h:'In stock',c:1,v:r=>r.oh,f:r=>`<span class="${r.oh<r.q?'dn':'up'}">${q1(r.oh)}</span>`},
+     {h:'Can ship now?',c:1,v:r=>r.oh>=r.q?1:0,f:r=>r.oh>=r.q?'<span class="pill green">Yes</span>':r.oh>0?'<span class="pill amber">Part</span>':'<span class="pill red">No stock</span>'},{h:'On orders',c:1,v:r=>r.ords.size,f:r=>r.ords.size}],[...m.values()],{si:4,max:25,row:r=>`class="clk" data-prod="${esc(r.sku)}" tabindex="0"`,empty:'No products match.'});
   }else body=tbl('ordO',[
-    {h:'Order',v:o=>o.o,f:o=>`<b>${esc(o.o)}</b> ${ordStPill(o.st)}`},
+    {h:'Order',v:o=>o.o,f:o=>`<b>${esc(o.o)}</b>`},{h:'Status',v:o=>o.st,f:o=>ordStPill(o.st)},
     {h:'Customer',v:o=>o.h.cn,f:o=>`${esc(tc(o.h.cn))} ${segPill(o.h.seg)}<small>${esc(o.h.rep)}${o.h.area&&o.h.area!=='–'?' · '+esc(o.h.area):''}</small>`},
     {h:'What is on it',v:o=>o.ls.length,f:o=>`${esc(shortName(o.ls[0].d))}<small>${o.ls.length===1?'1 line':`+ ${o.ls.length-1} more line${o.ls.length===2?'':'s'}`}</small>`},
-    {h:'Value',n:1,v:o=>o.val,f:o=>J(o.val)},
-    {h:'Waiting',n:1,v:o=>o.age??-1,f:o=>o.age==null?'–':`<span class="${o.age>=14&&o.st!=='Shipping'?'dn':''}">${o.age}d</span>`},
+    {h:'Value',n:1,v:o=>o.val,f:o=>J(o.val),t:'Value of the order lines in your categories'},
+    {h:'Waiting',c:1,v:o=>o.age??-1,f:o=>o.age==null?'–':`<span class="${o.age>=14&&o.st!=='Shipping'?'dn':''}">${o.age}d</span>`},
     {h:'Heads-up',v:o=>(o.below?3:o.low?2:o.ready&&o.st==='Back Order'?1:0),f:o=>o.below?'<span class="pill red">Below cost</span>':o.low?`<span class="pill amber">Under ${P(S.t.gp,0)} GP</span>`:o.ready&&o.st==='Back Order'?'<span class="pill green">Can ship now</span>':''}],
-    sel,{si:3,max:25,row:o=>`class="clk" data-open="ord|${esc(o.o)}" tabindex="0"`,empty:'No orders match. Try another status, or clear the search.'});
+    sel,{si:4,max:25,row:o=>`class="clk" data-open="ord|${esc(o.o)}" tabindex="0"`,empty:'No orders match. Try another status, or clear the search.'});
   const m=UI.modal&&String(UI.modal).startsWith('ord|')?ordItem(UI.modal.slice(4)):null;
-  return`<h2>Open orders</h2><p class="lead">Every order still to ship for ${esc(scopeName())}. Pick a status, or search for a customer or a product. Tap an order to see what is on it.</p>
+  return`<h2>Open orders</h2><p class="lead">Every order still to ship for ${esc(scopeName())}. Values count only the order lines in your categories. Pick a status, or search for a customer or a product. Tap an order to see what is on it.</p>
   <div class="ftiles ostat">${tiles}</div>
   <div class="ctl">${search('ord_q',u.q,'Search customer, product, order number or rep')}${segi('ui.ord.view',[['ord','By order'],['sku','By product']],u.view)}<span class="fcount">${u.view==='sku'?'':`<b>${sel.length}</b> order${sel.length===1?'':'s'} · ${J(sum(sel))}`}</span></div>
-  ${body}
+  <div class="otbl">${body}</div>
   <p class="note">Heads-up: <b>Below cost</b> or <b>under ${P(S.t.gp,0)} GP</b> means a price needs a look before it ships. <b>Can ship now</b> means stock covers every line on a back order. <button type="button" class="btn sm" data-csv="ord">Download CSV</button></p>${m?modalHtml(m,TICKS(),BSTAT()):''}`;
 }
 
