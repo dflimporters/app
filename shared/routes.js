@@ -153,6 +153,7 @@ const DFL_PAGE_ROLES = {
   // Category Manager Dashboard: direct link only. The page list only decides who can open it; the data is limited in
   // Postgres by can_view_cmd() (= is_price_approver(), i.e. Scott) on every cmd_* table and in cmd_open_orders().
   '/category-manager-dashboard.html': ['admin'],
+  '/category-manager-dashboard-preview.html': ['admin'], // temporary preview of the redesigned Today view; same data gate (can_view_cmd, Scott only)
 
   // ---- Management ----
   // These used to sit behind a hardcoded plaintext password in
