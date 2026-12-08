@@ -762,6 +762,7 @@ th.on{color:var(--ink)}
 .fform .fpk em{font-style:normal;font-weight:400;font-size:12.5px;color:var(--ink2)}
 @media (max-width:640px){.fagrow{flex-wrap:wrap}.fagtk{flex:1 0 100%;border-left:0;border-top:1px solid var(--line2);padding:8px 16px}}
 .dtiles.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dtiles.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .dtiles.light .dt{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:inset 5px 0 0 var(--c),0 1px 2px rgba(20,35,70,.06);padding:13px 16px 13px 22px}
 .dtiles.light .dt .k{color:var(--ink3);opacity:1}
 .dtiles.light .dt .v{color:var(--c);font-size:22px}
@@ -772,7 +773,7 @@ th.on{color:var(--ink)}
 .dtiles.light .dt.urgent{background:var(--c);border-color:var(--c);box-shadow:inset 5px 0 0 rgba(0,0,0,.22),0 2px 6px rgba(20,35,70,.18)}
 .dtiles.light .dt.urgent .k,.dtiles.light .dt.urgent .v,.dtiles.light .dt.urgent .s{color:#fff}
 .btn:disabled,.btn[disabled]{opacity:.42;cursor:not-allowed;filter:grayscale(.7);box-shadow:none}
-@media (max-width:900px){.dtiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}.dtiles.four .dt:first-child{grid-column:auto}}
+@media (max-width:900px){.dtiles.five{grid-template-columns:repeat(2,minmax(0,1fr))}.dtiles.five .dt:first-child{grid-column:auto}.dtiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}.dtiles.four .dt:first-child{grid-column:auto}}
 .frep{margin:4px 0 16px}
 .fflow{margin:16px 2px 18px}
 .fag{margin:0 0 12px}
@@ -3206,7 +3207,16 @@ function vToday() {
 
 // ----- Tell the reps: everything support has to pass on, one list per rep -----
 // what has to be passed on to the reps that is not a held order (held orders are worked on Today: calling the rep about the hold is telling them)
-function tellItems() { const it = [];
+// Low margin on orders just keyed and not yet invoiced (Scott, 8 Dec): one item per order so support can stop or fix it before it ships. From ss_hub_lowgp (lowopenmine).
+function lowOpenItems() { const by = {}, ds = jaNow().date;
+  (O.lowopenmine || []).forEach(r => { (by[r[1]] = by[r[1]] || []).push(r); });
+  return Object.keys(by).map(nbr => { const ls = by[nbr], r0 = ls[0], val = ls.reduce((a, r) => a + (+r[10] || 0), 0), gp = ls.reduce((a, r) => a + (+r[11] || 0), 0), neg = ls.some(r => +r[11] < 0), stt = r0[13] || '', ship = stt === 'Shipping';
+    const mg = r => +r[10] ? Math.round(+r[11] / +r[10] * 100) : 0, age = Math.max(0, Math.round((d8(ds) - d8(r0[0])) / 864e5));
+    const tbl = '<div class="bfacts" style="display:block">' + ls.map(r => '<div><span>' + esc(r[6]) + ' (' + (+r[7]) + ')</span>' + J(+r[8]) + ' vs cost ' + J(+r[9]) + ' · <b style="color:' + (+r[11] < 0 ? 'var(--red)' : 'var(--amber)') + '">' + mg(r) + '%</b> · ' + J(+r[11]) + '</div>').join('') + '</div>';
+    return {key:'told:low:' + nbr, kind:'Low margin', col:'red', c:r0[2], order:nbr, rep:r0[4] || '', issue:'Low margin: ' + ls.length + (ls.length === 1 ? ' line' : ' lines') + (neg ? ', below cost' : '') + ' · ' + J(gp) + ' profit' + (ship ? ' · already shipping' : ''),
+      sub:'Order ' + nbr + ' · ' + stt, age:age, value:val, html:tbl, act:ship ? 'It is already being shipped: tell the rep and ask Scott' : 'Check the price. Fix or hold the order before it ships',
+      line:(byId[r0[2]] ? byId[r0[2]].name : r0[3]) + ': order ' + nbr + ' (' + stt + ') is at a very low margin: ' + ls.slice(0, 4).map(r => r[6] + ' at ' + J(+r[8]) + ' (cost ' + J(+r[9]) + ')').join('; ') + (ls.length > 4 ? '…' : '') + '. Please check the price before it ships.'}; }); }
+function tellItems() { const it = lowOpenItems();
   bigChecks().forEach(({o, xs}) => { const st = xs.filter(x => x.kind === 'stock'); if (!st.length) return; const s0 = byId[o.c] || {}, sv = st.reduce((a, x) => a + (x.l.open - Math.max(0, x.l.onhand)) * x.l.price, 0);
     it.push({key:'told:short:' + o.nbr, kind:'Can’t fill', col:'red', c:o.c, order:o.nbr, rep:s0.rep || '', ctx:'short', issue:`Can’t fill: ${(nl => nl > st.length ? st.length + ' of ' + nl + ' items' : st.length + ' item' + (st.length === 1 ? '' : 's'))((o.lines || []).filter(l => l.open > 0).length)} short · ${J(sv)}`, sub:`Order ${o.nbr}`, age:o.age, value:sv, html:cfHtml(st), cf:st,
       t:`${s0.name}: order ${o.nbr} will ship short`, d:'', act:'Tell the rep and offer a substitute',
@@ -3225,7 +3235,7 @@ function odBoard() { const all = overdueAccts(); if (!all.length) return ''; con
         gl('minmax(0,1.5fr) 92px 66px 92px 92px', [['Customer'], ['Overdue', 'r'], ['Oldest', 'r'], ['Owes in all', 'r'], ['Credit limit', 'r']], (more ? l : l.slice(0, 15)).map(x => [[`<b>${esc(x.name)}</b>${x.held ? ' <span class="pill red">order on hold</span>' : ''}`, ''], [`<span class="dn">${J(x.over)}</span>`, 'r val'], [x.oldest ? x.oldest + 'd' : '–', 'r rt'], [J(x.owed), 'r val'], [x.lim == null ? '–' : x.lim > 0 ? J(x.lim) : 'None', 'r rt']])) + (l.length > 15 ? `<div class="acts" style="margin-top:8px"><button class="btn sm" type="button" data-more="od:${esc(r)}">${more ? 'Show fewer' : 'Show all ' + l.length}</button></div>` : '')); }), 'odboard', 12); }
 function tellMsg(rep, list) { return `Hi ${firstName(rep) || 'team'}, update from sales support (${fds(jaNow().date)}):\n` + list.map(x => '• ' + x.line).join('\n'); }
 // one section per kind of thing to tell (Scott, 20 Nov: it was hard to see at a glance what each list was about), each with its reps underneath
-const TKINDS = [['Can’t fill', '#B5487A', 'Orders that will ship short', 'Big orders with items we cannot supply from 71 or Ashenheim. Tell the rep and offer a substitute, or send the customer the card.'], ['Delivery', '#127F8C', 'Deliveries that failed', 'Not delivered or part delivered. Tell the rep so they can call the customer.']];
+const TKINDS = [['Low margin', '#E2445C', 'Low margin on open orders: check before they ship', 'Orders keyed but not yet invoiced whose price is very close to cost, or below it. Check the price with the rep, then fix or hold the order before it goes out. Open the order in Acumatica to change it.'], ['Can’t fill', '#B5487A', 'Orders that will ship short', 'Big orders with items we cannot supply from 71 or Ashenheim. Tell the rep and offer a substitute, or send the customer the card.'], ['Delivery', '#127F8C', 'Deliveries that failed', 'Not delivered or part delivered. Tell the rep so they can call the customer.']];
 function tellSections(shown, RN) { if (!shown.length) return `<div class="empty">${TELLF === 'done' ? 'Nothing told yet today.' : 'Nothing to tell the reps right now.'}</div>`; const vs = l => l.reduce((s, x) => s + (x.value || 0), 0);
   return TKINDS.map(([k, col, ttl, ds]) => { const its = shown.filter(x => x.kind === k); if (!its.length) return ''; const by = {}; its.forEach(x => (by[RN(x.rep)] = by[RN(x.rep)] || []).push(x)); const rs = Object.keys(by).sort((a, b) => vs(by[b]) - vs(by[a]) || a.localeCompare(b));
     return `<div class="tsec" style="--c:${col}"><h2>${ttl}</h2><span class="n">${its.length} · ${J(vs(its))}</span><p>${ds}</p></div>` + rs.map(r => { const list = by[r], cf = k === 'Can’t fill';
@@ -3237,28 +3247,41 @@ function vTell() {
   shown.forEach(x => (by[RN(x.rep)] = by[RN(x.rep)] || []).push(x));
   const sum = r => (by[r] || []).reduce((s, x) => s + (x.value || 0), 0), reps = Object.keys(by).sort((a, b) => sum(b) - sum(a) || a.localeCompare(b));
   const cnt = k => open.filter(x => x.kind === k).length, odAll = overdueAccts();
-  const tiles = dtiles([['To tell', `${open.length}`, `${all.length - open.length} done today`, '#D63B3B'], ['Can’t fill', `${cnt('Can’t fill')}`, 'Big orders that will ship short', '#B5487A'], ['Deliveries', `${cnt('Delivery')}`, 'Not delivered or part delivered', '#127F8C'], ['Overdue accounts', `${odAll.length}`, `${J(odSum(odAll))} · warn the reps`, '#E8862A']], 'four light tint');
+  const tiles = dtiles([['To tell', `${open.length}`, `${all.length - open.length} done today`, '#D63B3B'], ['Low margin', `${cnt('Low margin')}`, 'Open orders to check before they ship', '#E2445C', cnt('Low margin') > 0], ['Can’t fill', `${cnt('Can’t fill')}`, 'Big orders that will ship short', '#B5487A'], ['Deliveries', `${cnt('Delivery')}`, 'Not delivered or part delivered', '#127F8C'], ['Overdue accounts', `${odAll.length}`, `${J(odSum(odAll))} · warn the reps`, '#E8862A']], 'five light tint');
   return `${lead1('tell-top', 'Orders we can’t fill and deliveries that failed, one list per rep. Tell them, then move it to Pending or Done.', 'Big orders that will ship short (the smaller ones are in Orders) and deliveries the driver app marked failed. “Copy message” builds a WhatsApp text for that rep and section; “Copy card” makes a picture to paste into WhatsApp. Held orders are worked on Today: calling the rep about a hold is telling them, so tick Rep told there. Back orders are decided in the Back orders tab.')}
   ${tiles}
   <div class="legend" style="margin-top:18px"><span>Tap a status to move it on:</span><span><i style="background:#E2445C"></i>To do</span><span><i style="background:#FDAB3D"></i>Pending</span><span><i style="background:#00C875"></i>Done</span>${TELLF === 'open' ? `<button class="btn sm" type="button" data-tellf="done">Show done (${all.length - open.length})</button>` : `<button class="btn sm" type="button" data-tellf="open">Show what is still open</button>`}</div>
   ${dbMsg()}
   ${tellSections(shown, RN)}
   ${TELLF === 'open' ? odBoard() : ''}
-  ${lowBoard(O.lowmine, true, jaNow().date)}`;
+  ${O.lowmine === undefined ? '' : `<details class="fold" style="margin-top:22px"><summary>Already sold at low margin, last 7 days (${(O.lowmine || []).length}): for information, it has shipped</summary>${lowBoard(O.lowmine, undefined, true, jaNow().date)}</details>`}`;
 }
 
 
-function lowBoard(src, mine, ds) {
-// Sold below 15% margin (Scott, 2 Dec): invoiced lines under 15% margin. Lead view: all customers incl. those on nobody's list; Tell the reps: this support person's customers only. Cost is Acumatica's at invoice time.
-  const lowAll = (src || []).map(r => ({d:r[0], inv:r[1], c:r[2], cn:r[3], rep:r[4] || '', sku:r[5], desc:r[6], q:+r[7] || 0, p:+r[8] || 0, cost:+r[9] || 0, rev:+r[10] || 0, gp:+r[11] || 0, sup:r[12] || ''}));
-  const low2 = lowAll.filter(x => x.d >= addDays(ds, -1)), lowShown = LOWR === '7' ? lowAll : low2;
-  const lowRows = lowShown.map(x => { const m = x.rev ? Math.round(x.gp / x.rev * 100) : 0, neg = x.gp < 0;
-    return `<div class="brow"><div class="c-store one">${esc(x.cn)}${x.sup ? '' : ' <span class="pill red" title="Not on any support person’s list">No support list</span>'}</div><div class="c-age" style="text-align:center">${esc(fds(x.d))}</div><div class="one hm">${esc(x.rep)}</div><div class="c-issue">${esc(x.desc)}<div class="note" style="margin:2px 0 0">Invoice ${esc(x.inv)} · ${x.q} sold</div></div><div class="c-age" style="text-align:center">${J(x.p)} vs ${J(x.cost)}</div><div class="c-age" style="text-align:center"><b style="color:${neg ? 'var(--red)' : 'var(--amber)'}">${m}%</b></div><div class="c-age" style="text-align:center"><b>${J(x.gp)}</b></div></div>`; });
-  const lowBelow = lowShown.filter(x => x.gp < 0), lowNone = lowShown.filter(x => !x.sup).length;
-  const lowSeg = `<div class="seg" role="tablist" style="margin:0 0 10px">${[['2', 'Last 2 days', low2.length], ['7', 'Last 7 days', lowAll.length]].map(([k, t, n]) => `<button type="button" role="tab" data-lowr="${k}" aria-selected="${LOWR === k}">${t}<span>${n}</span></button>`).join('')}</div>`;
-  const intro = mine ? lead1('tell-low', 'Sold below 15% margin on your customers: check these were meant, and tell the rep if not.', 'Invoiced lines (not credits, free goods or MOQ items) for your customers whose profit was under 15% of the sale. ' + 'The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.') : lead1('lead-low', 'Sold below 15% margin: every invoiced line, whoever sold it and whether or not it was flagged.', 'Invoiced lines (not credits, free goods or MOQ items) whose profit was under 15% of the sale, for every customer, including customers on nobody’s support list (marked No support list). The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.');
-  return src === undefined ? '' : intro + lowSeg +
-    gboard('#E2445C', 'Sold below 15% margin', `${lowShown.length} lines · ${lowBelow.length} below cost (${J(lowBelow.reduce((a, x) => a + x.gp, 0))})${mine ? '' : ` · ${lowNone} on nobody’s list`}`, 'minmax(0,1.5fr) 64px minmax(0,.9fr) minmax(0,1.7fr) 130px 70px 100px', [['Customer'], ['Day', 'center'], ['Rep', '', 'hm'], ['Item'], ['Price vs cost', 'center'], ['Margin', 'center'], ['Profit', 'center']], lowRows, mine ? 'tell-lowb' : 'lead-low', 15);
+// Low margin (Scott, 2 Dec): (1) lines on orders just keyed and not yet invoiced or shipped, (2) invoiced lines. Lead view: all customers incl. those on nobody's list; Tell the reps: this support person's customers only. No cut-off number is shown on screen.
+function lowBoard(src, srcOpen, mine, ds) {
+  if (src === undefined && srcOpen === undefined) return '';
+  const ROW = 'minmax(0,1.5fr) 64px minmax(0,.9fr) minmax(0,1.7fr) 130px 70px 100px', HEADS = [['Customer'], ['Day', 'center'], ['Rep', '', 'hm'], ['Item'], ['Price vs cost', 'center'], ['Margin', 'center'], ['Profit', 'center']];
+  const map = a => (a || []).map(r => ({d:r[0], ref:r[1], c:r[2], cn:r[3], rep:r[4] || '', sku:r[5], desc:r[6], q:+r[7] || 0, p:+r[8] || 0, cost:+r[9] || 0, rev:+r[10] || 0, gp:+r[11] || 0, sup:r[12] || '', st:r[13] || '', at:r[14] || ''}));
+  const row = (x, open) => { const m = x.rev ? Math.round(x.gp / x.rev * 100) : 0, neg = x.gp < 0;
+    return `<div class="brow"><div class="c-store one">${esc(x.cn)}${x.sup ? '' : ' <span class="pill red" title="Not on any support person’s list">No support list</span>'}</div><div class="c-age" style="text-align:center">${esc(fds(x.d))}</div><div class="one hm">${esc(x.rep)}</div><div class="c-issue">${esc(x.desc)}<div class="note" style="margin:2px 0 0">${open ? `Order ${esc(x.ref)} · ${esc(x.st)}${x.at ? ` · keyed ${esc(jaHm(x.at))}` : ''} · ${x.q} to ship` : `Invoice ${esc(x.ref)} · ${x.q} sold`}</div></div><div class="c-age" style="text-align:center">${J(x.p)} vs ${J(x.cost)}</div><div class="c-age" style="text-align:center"><b style="color:${neg ? 'var(--red)' : 'var(--amber)'}">${m}%</b></div><div class="c-age" style="text-align:center"><b>${J(x.gp)}</b></div></div>`; };
+  const sub = (rows, extra) => `${rows.length} lines · ${rows.filter(x => x.gp < 0).length} below cost (${J(rows.filter(x => x.gp < 0).reduce((a, x) => a + x.gp, 0))})${extra}`;
+  const none = rows => mine ? '' : ` · ${rows.filter(x => !x.sup).length} on nobody’s list`;
+  let out = '';
+  if (srcOpen !== undefined) {
+    const op = map(srcOpen);
+    out += lead1(mine ? 'tell-lowo' : 'lead-lowo', mine ? 'Low margin on orders just keyed, for your customers: catch it before it ships.' : 'Low margin on orders just keyed: every order not yet invoiced, so it can be fixed before it ships.',
+      'Lines on orders that are Open, On Hold, Credit Hold, Back Order or Shipping and not yet invoiced, with a very low margin at today’s Acumatica cost. Internal promotion orders are left out. Below cost is shown in red. Worst first within each day. Last 14 days, refreshed every few minutes.') +
+      gboard('#E2445C', 'Low margin on open orders', op.length ? sub(op, none(op)) : 'Nothing low right now', ROW, HEADS, op.map(x => row(x, true)), mine ? 'tell-lowob' : 'lead-lowo', 15);
+  }
+  if (src !== undefined) {
+    const all = map(src), l2 = all.filter(x => x.d >= addDays(ds, -1)), shown = LOWR === '7' ? all : l2;
+    const seg = `<div class="seg" role="tablist" style="margin:14px 0 10px">${[['2', 'Last 2 days', l2.length], ['7', 'Last 7 days', all.length]].map(([k, t, n]) => `<button type="button" role="tab" data-lowr="${k}" aria-selected="${LOWR === k}">${t}<span>${n}</span></button>`).join('')}</div>`;
+    out += lead1(mine ? 'tell-low' : 'lead-low', mine ? 'Sold at low margin, for your customers: check these were meant, and tell the rep if not.' : 'Sold at low margin: every invoiced line, whoever sold it and whether or not it was flagged.',
+      'Invoiced lines (not credits, free goods or MOQ items) with a very low margin' + (mine ? ' for your customers' : ', for every customer, including customers on nobody’s support list (marked No support list)') + '. The cost is Acumatica’s cost when the invoice was made, so a sale that looked fine when it was keyed can show here if the cost went up. Below cost is shown in red. Worst first within each day. Last 7 days, refreshed every few minutes.') + seg +
+      gboard('#E2445C', 'Sold at low margin', shown.length ? sub(shown, none(shown)) : 'Nothing low in this period', ROW, HEADS, shown.map(x => row(x, false)), mine ? 'tell-lowb' : 'lead-low', 15);
+  }
+  return out;
 }
 
 // ----- Lead view: the team at a glance, escalations, reports and every hold -----
@@ -3276,7 +3299,7 @@ function vLead() {
     return `<div class="brow"><div class="c-store one">${esc(s)}</div><div class="c-age" style="text-align:center"><b>${mine.length}</b> · ${J(mine.reduce((a, x) => a + x.val, 0))}</div><div class="c-age" style="text-align:center">${mine.filter(x => stOf('hold:' + x.nbr) !== 'todo').length} of ${mine.length}</div><div class="c-age hm" style="text-align:center">${told} of ${mine.length}</div><div class="c-age" style="text-align:center">${f ? '✓ ' + jaHm(f.at) : '–'}</div><div class="c-age" style="text-align:center">${e ? '✓ ' + jaHm(e.at) : '–'}</div></div>`; });
   const escRows = es.map(t => { const key = escId(t).slice(4), nt = notesFor(n => n.kind === 'note' && keyOk(n.ref || '') === key)[0];
     return `<div class="brow"><div class="c-store one">${esc(who(t.by) === 'Someone' ? (HUBD.names && HUBD.names[t.by]) || 'Someone' : who(t.by))}</div><div class="c-issue">${esc(String(t.v))}${nt ? `<div class="note" style="margin:2px 0 0">“${esc(String(nt.text || '').slice(0, 160))}”</div>` : ''}</div><div class="c-age" style="text-align:center">${esc(fds(jaDay(t.at)))} ${jaHm(t.at)}</div><div style="text-align:center"><button type="button" class="btn sm" data-escdone="${esc(key)}">✓ Handled</button></div></div>`; });
-  const lowHtml = lowBoard(O.lowgp, false, ds);
+  const lowHtml = lowBoard(O.lowgp, O.lowopen, false, ds);
   const sel = k => `<button type="button" role="tab" data-leadf="${esc(k)}" aria-selected="${LEADF === k}">${esc(k)}<span>${k === 'All' ? all.length : all.filter(x => x.sup === k).length}</span></button>`;
   return `${lead1('lead-top', dayMsg(cl, false), LEADINFO())}
   <div style="margin:2px 0 22px">${tiles}</div>
