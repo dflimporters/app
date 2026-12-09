@@ -40,7 +40,8 @@
 // state; the rest come from reps.role.
 const DFL_ROLES = [
   'rep', 'merchandiser', 'team_leader', 'tl_merch', 'manager', 'admin', 'warehouse', 'pending',
-  'relief_merchandiser', 'management', 'rep_management', 'hr', 'fleet', 'sales_support', 'supplier'
+  'relief_merchandiser', 'management', 'rep_management', 'hr', 'fleet', 'sales_support', 'supplier',
+  'ask_user'
 ];
 
 // Roles that may open ONLY the pages that explicitly list them. For everyone
@@ -50,7 +51,8 @@ const DFL_ROLES = [
 // `sales_support` (Alecia, Jenelle, Althia) sees the Sales Support Hub and nothing else.
 // `supplier` is an outside company login (supplier_users) — it must never fall
 // through to an unlisted staff page, so it is listed-only too.
-const DFL_LISTED_ONLY_ROLES = ['hr', 'fleet', 'sales_support', 'supplier'];
+// `ask_user` (Stephen Decasseres, Dec 2026) sees Ask DFL and nothing else.
+const DFL_LISTED_ONLY_ROLES = ['hr', 'fleet', 'sales_support', 'supplier', 'ask_user'];
 
 // ------------------------------------------------------------
 // Where each role belongs when it has nowhere more specific to be.
@@ -76,7 +78,8 @@ const DFL_HOME_BY_ROLE = {
   hr:           '/hr/index.html',
   fleet:        '/management/fleet.html',
   sales_support: '/management/sales-support-hub.html',
-  supplier:     '/supplier/index.html'
+  supplier:     '/supplier/index.html',
+  ask_user:     '/ask.html'
 };
 
 // ------------------------------------------------------------
@@ -142,7 +145,7 @@ const DFL_PAGE_ROLES = {
   // Plain-English questions over sales, prices and budgets. Management only for now
   // (Scott, 2026-11-10): management, Category Managers and the KAMs. The ask-dfl edge
   // function checks the same roles (ALLOWED_ROLES) — change both together.
-  '/ask.html':                   ['admin', 'management', 'manager', 'rep_management'],
+  '/ask.html':                   ['admin', 'management', 'manager', 'rep_management', 'ask_user'],
 
   // ---- 2027 category budget ----
   // Shared by direct link only (not in the rail or the rep app). The guard admits these roles so every

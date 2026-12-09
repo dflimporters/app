@@ -22,3 +22,8 @@ select 1;
 -- (2026-11-11)  stock_by_warehouse / stock_by_warehouse_cron_and_views: table public.stock_by_warehouse (item x warehouse,
 --               from Acumatica GI DB-StorageDetailsByItemWarehouseLocation via edge function sync-stock-by-warehouse,
 --               cron every 30 min 6am-6pm Jamaica Mon-Sat + nightly); ask.stock_by_warehouse; ask.stock_on_hand rebuilt on it.
+
+-- 2026-12-09 migration ask_dfl_ask_user_role (applied):
+--   new role 'ask_user' = Ask DFL only (listed-only in shared/routes.js, home /ask.html).
+--   reps_role_check / profiles_role_check extended; ask_dfl_can_use() and ask-dfl ALLOWED_ROLES accept it.
+--   reps row: Stephen Decasseres, stephend@dflimporters.com, role ask_user (profile created on first Microsoft sign-in).
