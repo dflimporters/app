@@ -814,6 +814,11 @@ table.calm tr:not(.subr):hover td{background:#F7FAFE}
 .xbtns{display:flex;gap:10px;margin-top:12px}
 .xbtns .lnk.big{margin-top:0;flex:1}
 
+/* stores banner: headings left, brighter figures on the dark blue */
+.xr2.xl{text-align:left}.xr2.xl span{align-items:flex-start}
+.xr2.xl b.up{color:#6EF0A2}.xr2.xl b.dn{color:#FF9B9B}
+.xr2.xl b em{font-style:normal;font-size:12px;font-weight:600;opacity:.8}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -1593,7 +1598,7 @@ const pmode=per=>per==='m'&&D.hasCat?'bud':'ly';
 const xseg=(path,opts,cur)=>`<div class="xseg" role="group">${opts.map(([v,l,n])=>`<button type="button" data-set="${path}" data-val="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${esc(l)}${n!=null?`<em>${n}</em>`:''}</button>`).join('')}</div>`;
 const xpill=(k,t)=>`<span class="xpill ${k}">${esc(t)}</span>`;
 const xgp=v=>v==null?'–':`<span class="xgp ${v<.2?'lo':v>=.4?'hi':''}">${(v*100).toFixed(1)}%</span>`;
-const dAgo=d=>{if(!d)return'–';const n=daysBetween(String(d).slice(0,10),D.max);return n<=0?'Today':n+'D ago';};
+const dAgo=d=>{if(!d)return'–';const n=daysBetween(String(d).slice(0,10),D.max);return n<=0?'Today':n+'d ago';};
 const daysAgo=d=>{if(!d)return'–';const n=daysBetween(String(d).slice(0,10),D.max);return n<=0?'today':n===1?'1 day ago':n+' days ago';};
 
 /* ---------- who is in the list, for a period ---------- */
@@ -1779,7 +1784,7 @@ function vStores(){
   const hdr=`<div class="xr xr2s h">${th('n','Store')}${th('area','Area')}${th('st','Status','c')}${th('a','Actual','n',1)}${th('t','Target','n',1)}${th('gap','Gap','n',1)}${th('gp','Margin','n',1)}${th('last','Last order','n',1)}</div>`;
   const row=r=>`<div class="xr xr2s" role="button" tabindex="0" data-open="sc|${esc(r.cid)}"><span class="nm"><b>${esc(r.n)}</b><small>${esc(r.rep||'')}${r.seg==='Key'||r.seg==='Chain'?' · '+r.seg:''}</small></span><span class="ar">${esc(tc(r.area))}</span><span class="c">${xpill(r.sk,r.st)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.hasT?`<b>${J(r.t)}</b>`:'–'}</span><span class="n">${r.hasT?`<b class="${cl(r.gap)}">${SJ(r.gap)}</b><small>${Math.round(r.tp*100)}% of target</small>`:'–'}</span><span class="n">${xgp(r.gpp)}</span><span class="n">${dAgo(r.last)}</span></div>`;
   const sub=[u.area==='All'?'All areas':tc(u.area),u.rep==='All'?'All reps':u.rep].join(' · ');
-  const body=`<div class="xbox"><div class="xvh" style="--cc:#3B4FB0"><span class="vi">ST</span><div><h3>All stores</h3><p>${esc(sub)}</p></div><div class="xr2"><span><small>Actual</small><b>${J(tot)}</b></span>${wt.length?`<span><small>Target</small><b>${J(tT)}</b></span><span><small>Gap</small><b class="${cl(tA-tT)}">${SJ(tA-tT)}</b></span>`:`<span><small>Stores</small><b>${shown.length}</b></span>`}<span><small>Declining or lost</small><b>${bad}</b></span></div></div><div class="xscroll">${hdr}${vis.map(row).join('')}</div>${sorted.length>25?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} stores`}</button></div>`:''}</div>`;
+  const body=`<div class="xbox"><div class="xvh" style="--cc:#3B4FB0"><span class="vi">ST</span><div><h3>All stores</h3><p>${esc(sub)}</p></div><div class="xr2 xl"><span><small>Actual</small><b>${J(tot)}</b></span>${wt.length?`<span><small>Target</small><b>${J(tT)}</b></span><span><small>Gap</small><b class="${cl(tA-tT)}">${SJ(tA-tT)}</b></span>`:`<span><small>Stores</small><b>${shown.length}</b></span>`}<span><small>Declining or lost</small><b>${bad} <em>of ${shown.length}</em></b></span></div></div><div class="xscroll">${hdr}${vis.map(row).join('')}</div>${sorted.length>25?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} stores`}</button></div>`:''}</div>`;
   return`<div class="hcard sal xpage" style="--acc:${COL.purple}"><header><div class="ht">${hic(COL.purple,'users')}<div><h2>Stores</h2><p>Every store for ${esc(scopeName())}. ${STN[u.per]||''} ${anyT?'':'No target is set for this period. '}Tap a store for the full picture.</p></div></div></header>
    ${xbar(search('sto_q',u.q,'Search store'),xseg('ui.sto.st',[['all','All',cnt.a],['n','New',cnt.n],['g','Growing',cnt.g],['d','Declining',cnt.d],['l',u.per==='m'?'No orders yet':'Lost',cnt.l]],u.st))}
    <div class="xbar two">${ddS('sarea','Area','ui.sto.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area)}${ddS('srep','Rep','ui.sto.rep',reps.map(a=>[a,a==='All'?'All reps':a]),u.rep)}${ddS('sper','Period','ui.sto.per',[['m','Month to date'],['q','Last quarter ('+qLabel()+')'],['y','Year to date']],u.per)}${ddS('sseg','Who','ui.sto.seg',[['all','All customers'],['kc','Key + Chain'],['Key','Key only'],['Chain','Chain only']],u.seg)}</div>
