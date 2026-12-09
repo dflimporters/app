@@ -144,6 +144,7 @@
       '.dfld-gtot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:2px solid var(--d-line);padding-top:10px;margin-top:4px;font-weight:800}',
       '.dfld-btn{border:none;border-radius:8px;padding:10px 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;background:var(--d-ink);color:#fff}',
       '.dfld-btn[disabled]{opacity:.5;cursor:default}',
+      '.dfld-unl{background:none;border:0;padding:4px 0 0;color:var(--d-bad);font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline}',
       '.dfld-btn.ghost{background:transparent;color:var(--d-ink);border:1.5px solid var(--d-line)}',
       '.dfld-note{font-size:11px;color:var(--d-muted)}',
       '.dfld-ok{background:#e8f6ef;color:#14663f;border-radius:8px;padding:8px 10px;font-size:12px;margin:8px 0}',
@@ -273,7 +274,10 @@
           (r.weekend ? '<div class="dfld-sub">' + plural(r.weekend, 'weekend day') + '</div>' : '') +
           (r.missed ? '<div class="dfld-short">' + plural(r.missed, 'weekday') + ' not logged</div>' : '');
       }
-      return '<div class="dfld-card"><div class="dfld-top"><div style="min-width:0"><div class="dfld-nm">' + esc(p.name) + '</div><div class="dfld-sub">' + esc(sub) + '</div></div><div class="dfld-nums">' + nums + '</div></div>' + strip + '</div>';
+      // TLs can always take someone off their list (left, moved team, wrong person) —
+      // tl_remove_from_list() clears their team_lead_id and hides old relief visits.
+      const unl = mode === 'tl' && !readOnly() ? '<button type="button" class="dfld-unl" data-unlist="' + esc(p.id) + '" data-n="' + esc(p.name) + '">Remove from my list</button>' : '';
+      return '<div class="dfld-card"><div class="dfld-top"><div style="min-width:0"><div class="dfld-nm">' + esc(p.name) + '</div><div class="dfld-sub">' + esc(sub) + '</div>' + unl + '</div><div class="dfld-nums">' + nums + '</div></div>' + strip + '</div>';
     }
 
     function render() {
@@ -489,7 +493,10 @@
         render(); ui.msg = null;
       } catch (e) {
         btn.disabled = false; btn.textContent = 'Submit';
-        ui.msg = { ok: false, html: 'Could not submit: ' + esc((e && e.message) || e) };
+        // PostgREST errors arrive as the raw JSON body; show just its message.
+        let m = String((e && e.message) || e);
+        try { const j = JSON.parse(m); if (j && j.message) m = j.message; } catch (_) {}
+        ui.msg = { ok: false, html: 'Could not submit: ' + esc(m) };
         render(); ui.msg = null;
       }
     }
@@ -530,6 +537,13 @@
       const tl = el.querySelector('[data-k=tl]'); if (tl) tl.onchange = () => { ui.tl = tl.value; render(); };
       const q = el.querySelector('[data-k=q]');
       if (q) q.oninput = () => { ui.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { const pos = q.selectionStart; render(); const n = el.querySelector('[data-k=q]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
+      el.querySelectorAll('[data-unlist]').forEach(b => b.onclick = async () => {
+        if (readOnly()) return;
+        if (!confirm('Remove ' + b.dataset.n + ' from your list?\n\nThey come off your team here. Anything already submitted or paid stays. A manager can put them back on a team.')) return;
+        b.disabled = true; b.textContent = 'Removing…';
+        try { await opts.call('tl_remove_from_list', { p_rep_id: b.dataset.unlist }); ui.draft = null; ui.msg = null; await load(true); }
+        catch (e) { b.disabled = false; b.textContent = 'Remove from my list'; alert('Could not remove: ' + ((e && e.message) || e)); }
+      });
       const wk = el.querySelector('[data-k=week]'); if (wk) wk.onchange = () => { ui.week = wk.value; ui.draft = null; render(); };
       const cv = el.querySelector('[data-act=csv]'); if (cv) cv.onclick = csv;
       if (!ui.draft || !el.querySelector('.dfld-form')) return;
