@@ -4793,11 +4793,14 @@ async function loadAuditStores(){
 // Team stores filter instantly; from 2 characters the whole active customer
 // list is searched too (merch_search_stores — same search as "Reassign a
 // store"), so a TL can audit any store, not just their own team's.
-let auditSearchDebounce=null, auditSearchExtra=[];
+// A team store the server search found but the plain substring filter misses
+// ("oles" or "Ole’" for "OLE' SUPERMARKET", "c&m" for "C & M …") is shown from
+// the team list, never dropped.
+let auditSearchDebounce=null, auditSearchExtra=[], auditSearchHitIds={};
 function filterAuditStores(q){
   q=(q||'').trim();
   clearTimeout(auditSearchDebounce);
-  auditSearchExtra=[];
+  auditSearchExtra=[]; auditSearchHitIds={};
   renderAuditStoreList(q);
   if(q.length<2) return;
   auditSearchDebounce=setTimeout(async()=>{
@@ -4806,6 +4809,7 @@ function filterAuditStores(q){
       if(document.getElementById('audit-store-search').value.trim()!==q) return; // typed on
       auditSearchDebounce=null;
       const mine={}; auditAllStores.forEach(s=>{ mine[s.customer_id]=true; });
+      auditSearchHitIds={}; (rows||[]).forEach(r=>{ if(mine[r.customer_id]) auditSearchHitIds[r.customer_id]=true; });
       auditSearchExtra=(rows||[]).filter(r=>!mine[r.customer_id]).map(r=>({
         customer_id:r.customer_id,
         store_name:r.customer_name||r.customer_id,
@@ -4822,7 +4826,7 @@ function filterAuditStores(q){
 function renderAuditStoreList(q){
   const listEl=document.getElementById('audit-store-list');
   const ql=(q||'').toLowerCase();
-  const mineMatches=ql?auditAllStores.filter(s=>s.store_name.toLowerCase().includes(ql)):auditAllStores;
+  const mineMatches=ql?auditAllStores.filter(s=>s.store_name.toLowerCase().includes(ql)||auditSearchHitIds[s.customer_id]):auditAllStores;
   const filtered=mineMatches.slice(0,20).concat(auditSearchExtra.slice(0,20));
   listEl.innerHTML='';
   filtered.forEach(s=>{
