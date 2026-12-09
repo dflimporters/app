@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1B3E">
+<title>DFL · My Commission</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Hidden until the auth guard confirms who's signed in; auth-guard.js reveals it. */
+body { visibility: hidden; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/shared/supabase-client.js"></script>
+<script src="/shared/routes.js"></script>
+<script src="/shared/auth-guard.js"></script>
+<style>
+/* Same tokens, header, hero and cards as the My Numbers app (index.html) and My AR. */
+:root{
+  --blue:#326BD3; --navy:#0D1B3E; --ink:#0D1B3E; --mut:#6b7794; --line:#e6eaf2; --bg:#f4f6fb;
+  --good:#1f9d64; --warn:#e0a012; --bad:#d64545; --card:#fff;
+  --shadow:0 1px 3px rgba(13,27,62,.08),0 4px 16px rgba(13,27,62,.06);
+  --content-max:640px; --hdr-h:100px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:'Open Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);
+  padding-bottom:env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+
+header{background:linear-gradient(160deg,#1b356e,var(--navy));color:#fff;box-sizing:border-box;
+  height:calc(var(--hdr-h) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(20px, calc((100% - var(--content-max)) / 2)) 0;
+  display:flex;align-items:center;position:sticky;top:0;z-index:5}
+.hrow{display:flex;justify-content:space-between;align-items:center;width:100%}
+.hi{font-size:12px;color:#9fb2dc;font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+.hname{font-family:'Montserrat';font-weight:800;font-size:22px;margin-top:2px;line-height:1.1}
+.homebtn{background:rgba(255,255,255,.12);border:none;color:#fff;width:38px;height:38px;
+  border-radius:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .12s}
+.homebtn:active{background:rgba(255,255,255,.24)}
+.asof{text-align:right;flex-shrink:0}
+.asof b{display:block;font-family:'Montserrat';font-weight:800;font-size:14px;color:#fff;margin-top:2px;letter-spacing:0;text-transform:none}
+.wrap{padding:0 14px 40px;max-width:640px;margin:0 auto}
+
+.hero{background:var(--card);border-radius:18px;padding:38px 16px 18px;box-shadow:var(--shadow);margin-top:-22px;position:relative}
+.hero .lbl{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}
+.big{font-family:'Montserrat';font-weight:800;font-size:clamp(28px,8.4vw,40px);letter-spacing:-.5px;margin:4px 0 2px;white-space:nowrap}
+.sub{font-size:13px;color:var(--mut)}
+.sub b{color:var(--ink)}
+
+.secthdr{display:flex;justify-content:space-between;align-items:baseline;margin:26px 4px 10px}
+.secthdr h2{font-family:'Montserrat';font-size:15px;font-weight:800;margin:0}
+.secthdr .cnt{font-size:12px;color:var(--mut);font-weight:600}
+
+/* one card per commission component */
+.cmp{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-top:12px}
+.cmphd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cmpt{font-family:'Montserrat';font-weight:800;font-size:16px}
+.cmps{font-size:12px;color:var(--mut);margin-top:2px}
+.cmppct{text-align:right;flex-shrink:0}
+.cmppct .p{font-family:'Montserrat';font-weight:800;font-size:28px;line-height:1;letter-spacing:-.5px}
+.cmppct .l{font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.track{position:relative;height:14px;border-radius:8px;background:#eef1f8;margin:16px 2px 30px}
+.fill{height:100%;border-radius:8px;transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.fill.below{background:linear-gradient(90deg,#c23a3a,#e26a6a)}
+.fill.tier{background:linear-gradient(90deg,#d9920a,#f0b13d)}
+.fill.full,.fill.over{background:linear-gradient(90deg,#178a55,#25b06e)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--navy);opacity:.35}
+.tlbl{position:absolute;top:21px;transform:translateX(-50%);font-size:10px;font-weight:700;color:var(--mut);white-space:nowrap}
+.strip{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.strip th,.strip td{padding:8px 6px;text-align:center;white-space:nowrap}.strip th{background:#f6f8fc;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--line)}.strip td{font-family:'Montserrat';font-weight:800;font-size:clamp(10.5px,3.3vw,14px)}.strip th+th,.strip td+td{border-left:1px solid var(--line)}.strip td.good{color:var(--good)}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:8px 0;border-top:1px solid #f1f5f9}
+.line:first-of-type{border-top:none}
+.line .k{color:var(--mut)}
+.line .v{font-weight:700;text-align:right}
+.line.strong{font-size:14px}
+.line.strong .v{font-family:'Montserrat';font-weight:800;font-size:17px}
+.pill{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 4px;padding:11px 16px;border-radius:999px;background:#e9f7f0;border:1px solid #bfe6d2}
+.pill .k{font-size:13px;font-weight:600;color:#17734a}
+.pill .v{font-family:'Montserrat';font-weight:800;font-size:17px;color:#0f5a39;white-space:nowrap}
+.pill.zero{background:#f1f4f9;border-color:#e1e6ef}
+.pill.zero .k{color:var(--mut)}
+.pill.zero .v{color:var(--ink)}
+.pill.bad{background:#fdecec;border-color:#f3c4c4}
+.pill.bad .k{color:#b03a3a}
+.pill.bad .v{color:#9a2a2a}
+.how{font-size:12.5px;color:var(--mut);line-height:1.5;margin:10px 0 0}
+.how b{color:var(--ink)}
+.next{margin-top:12px;background:#eef4ff;border:1.5px solid #c9dbfa;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.next b{color:var(--ink)}
+.next.over{background:#e8f7ee;border-color:#bfe6cf}
+.gct{margin-top:10px;font-size:12px;color:var(--mut);line-height:1.5}
+.gct b{color:var(--ink)}
+
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--blue);list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:18px;font-weight:400;color:var(--blue)}
+details[open] summary::after{content:"–"}
+.ladder{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.ladder th{font-family:'Montserrat';font-size:10px;font-weight:800;color:var(--navy);text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}
+.ladder th:first-child{text-align:left}
+.ladder td{padding:7px 0;border-top:1px solid #f1f5f9;text-align:right}
+.ladder td:first-child{text-align:left;color:var(--mut)}
+/* collections by customer */
+.cintro{font-size:12.5px;color:var(--mut);line-height:1.5;margin:0 4px 10px}
+.csearch{width:100%;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;font-family:'Open Sans';font-size:14px;color:var(--ink);outline:none;margin:0 0 10px;box-shadow:var(--shadow)}
+.csearch:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(50,107,211,.1)}
+.cu{background:var(--card);border-radius:14px;padding:13px 14px;box-shadow:var(--shadow);margin-bottom:9px}
+.cuh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
+.cun b{display:block;font-size:14px;line-height:1.25}
+.cun small,.cug small{display:block;font-size:11px;color:var(--mut);margin-top:1px}
+.cug{text-align:right;flex-shrink:0}
+.cug b{font-family:'Montserrat';font-weight:800;font-size:15px;color:var(--bad)}
+.cug b.ok{color:var(--good)}
+.cubar{height:6px;border-radius:6px;background:#eef1f8;margin:10px 0 8px;overflow:hidden}
+.cubar>span{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#178a55,#25b06e)}
+.cum{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);font-weight:600}
+.cum b{color:var(--ink)}
+.cud{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.cud h4{margin:10px 0 4px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--blue)}
+.cud table{width:100%;border-collapse:collapse;font-size:11.5px}
+.cud th{text-align:right;font-size:9.5px;font-weight:800;color:var(--navy);padding:4px 0;border-bottom:1px solid var(--line)}
+.cud th:first-child{text-align:left}
+.cud td{padding:6px 0;border-top:1px solid #f1f5f9;text-align:right;vertical-align:top}
+.cud td:first-child{text-align:left;font-weight:600;padding-right:6px}
+.cud td.ok{color:var(--good);font-weight:700}
+.newtag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:7px;background:#eef4ff;color:var(--blue);vertical-align:1px}
+.morebtn{display:block;width:100%;margin:4px 0 0;padding:11px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);font-family:'Open Sans';font-weight:800;font-size:13px;cursor:pointer}
+.morebtn:active{transform:scale(.99)}
+
+.mchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.mchip{border:1.5px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:7px 15px;font-family:'Open Sans';font-weight:700;font-size:12.5px;cursor:pointer}
+.mchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mchip:active{transform:scale(.97)}
+
+.empty{text-align:center;color:var(--mut);padding:50px 20px;font-size:14px;line-height:1.6}
+.foot{text-align:center;color:var(--mut);font-size:11px;margin-top:22px;line-height:1.6}
+.spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite;margin:60px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="homebtn" onclick="window.location.href='/index.html'" aria-label="Back to My Numbers">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div>
+        <div class="hi">Targets &amp; earnings</div>
+        <div class="hname">My Commission</div>
+      </div>
+    </div>
+    <div class="asof hi" id="monthlbl"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="main"><div class="spin"></div></div>
+</div>
+
+<script>
+const SB_URL = "https://hzagwndglwhcepsirafi.supabase.co";
+const SB_KEY = "sb_publishable_5rAinfDT1K9kwEQnqYwlOA_-C5tk_6h";
+async function userH(){ const { data:{ session } } = await sb.auth.getSession(); if(!session) throw new Error('not signed in'); return { apikey: SB_KEY, Authorization: 'Bearer ' + session.access_token }; }
+
+document.addEventListener('dfl-auth-ready', (e) => { init(e.detail.profile); });
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = n => Math.round(Math.abs(n)).toLocaleString('en-JM');
+const J  = n => (n < 0 ? '-' : '') + 'J$' + nf(n);
+const Jk = n => { const a = Math.abs(n), s = n < 0 ? '-' : ''; if (a >= 1e6) return s + 'J$' + (a/1e6).toFixed(2).replace(/\.?0+$/, '') + 'M'; if (a >= 1e3) return s + 'J$' + Math.round(a/1e3) + 'K'; return s + 'J$' + Math.round(a); };
+const P  = p => (p * 100).toFixed(1).replace(/\.0$/, '') + '%';
+const R  = r => (r * 100).toFixed(2) + '%';
+const fmtT = iso => iso ? new Date(iso).toLocaleString('en-JM', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : '';
+
+let BASE = {}, VIEWAS = false, LOADSEQ = 0;
+
+function init(profile){
+  // A manager "viewing as" a rep arrives with ?rep=CODE; the database only honours it for admin/manager.
+  const asParam = new URLSearchParams(location.search).get('rep');
+  const canViewAs = profile.role === 'admin' || profile.role === 'manager';
+  VIEWAS = !!(canViewAs && asParam);
+  BASE = VIEWAS ? { p_rep_code: asParam } : {};
+  load(null);
+}
+
+// month = 'YYYY-MM-01' for a previous month, null for this one. The database refuses months it has no figures for.
+async function load(month){
+  const main = document.getElementById('main'), seq = ++LOADSEQ;
+  CQ = ''; SHOWALL = false;
+  main.innerHTML = '<div class="spin"></div>';
+  try {
+    const body = month ? { ...BASE, p_month: month } : { ...BASE };
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/get_my_commission`, { method:'POST', headers:{ ...(await userH()), 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('get_my_commission ' + r.status);
+    const d = await r.json();
+    if (seq !== LOADSEQ) return;   // a newer pick has superseded this one
+    if (!d.eligible) {
+      main.innerHTML = `<div class="empty">Commission tracking isn't set up for your account.<br>If you think it should be, ask your sales manager.</div>`;
+      return;
+    }
+    draw(d, VIEWAS);
+    loadDetail(body, d.collections, seq);   // slower, so it fills in after the headline numbers are on screen
+  } catch (err) {
+    console.error(err);
+    if (seq === LOADSEQ) main.innerHTML = `<div class="empty">Couldn't load your commission right now. Try again shortly.</div>`;
+  }
+}
+function pickMonth(m){ load(m); window.scrollTo(0, 0); }
+
+// Which line of explanation, for each band the database can return. Kept short: the full band table is at the bottom.
+function howText(label, c){
+  const of = label === 'sales' ? 'your sales so far' : "the cash you've collected";
+  if (c.band === 'no_target') return `You don't have a ${label} target set for this month.`;
+  if (c.band === 'below') return `Below <b>${P(c.floor_pct)}</b> of target, so no commission is earned yet.`;
+  if (c.band === 'tier')  return `You earn <b>${R(c.tier_rate)}</b> of ${of}.`;
+  if (c.band === 'full')  return `You earn <b>${R(c.base_rate)}</b> of ${of}.`;
+  return `Over target: <b>${R(c.base_rate)}</b> on your target, plus <b>${R(c.excess_rate)}</b> on the extra <b>${Jk(c.actual - c.target)}</b>.`;
+}
+// What the next step is worth, as a gain as well as a total. `grossUp` turns an ex-GCT amount back into the cash/invoices the rep actually sees.
+function nextHtml(label, c, grossUp){
+  if (c.band === 'no_target') return '';
+  const what = label === 'sales' ? 'in sales' : 'in cash received';
+  if (c.next) {
+    const need = Jk(c.next.amount_needed * grossUp), gain = c.next.commission_at - c.commission;
+    if (c.band === 'below') return `<div class="next">Another <b>${need}</b> ${what} takes you to <b>${P(c.next.pct)}</b> of target, where commission starts at <b>${J(c.next.commission_at)}</b>.</div>`;
+    if (c.band === 'tier')  return `<div class="next">Another <b>${need}</b> ${what} takes you to <b>${P(c.next.pct)}</b> and adds <b>${J(gain)}</b>, so your commission becomes <b>${J(c.next.commission_at)}</b>.</div>`;
+    return `<div class="next">Another <b>${need}</b> ${what} takes you to <b>100%</b> of target and adds <b>${J(gain)}</b>, so your commission becomes <b>${J(c.next.commission_at)}</b>.</div>`;
+  }
+  return `<div class="next over">Every extra <b>${Jk(1e6 * grossUp)}</b> ${what} above target earns you <b>${J(c.excess_rate * 1e6)}</b>.</div>`;
+}
+function bar(c){
+  const scale = 1.2, p = c.pct == null ? 0 : Math.max(0, c.pct);
+  const w = Math.min(p, scale) / scale * 100, floor = c.floor_pct / scale * 100, full = 1 / scale * 100;
+  return `<div class="track"><div class="fill ${c.band}" style="width:${w}%"></div>
+    <i class="tick" style="left:${floor}%"></i><span class="tlbl" style="left:${floor}%">${P(c.floor_pct)}</span>
+    <i class="tick" style="left:${full}%"></i><span class="tlbl" style="left:${full}%">100%</span></div>`;
+}
+// So far / Target / what is left, side by side. Once target is met the third column shows how far over; with no target there are two.
+function strip(c, soFarLbl, toGoLbl, actual, target){
+  const cols = [[soFarLbl, J(actual)], ['Target', J(target)]];
+  if (c.band !== 'no_target') {
+    const left = target - actual;
+    cols.push(left > 0.5 ? [toGoLbl, J(left)] : ['Over by', J(-left), 'good']);
+  }
+  // A real table (header row + one row of figures): three columns at every width, nothing stacks on a phone.
+  return `<table class="strip"><thead><tr>${cols.map(([k]) => `<th>${k}</th>`).join('')}</tr></thead>
+    <tbody><tr>${cols.map(([, v, cls]) => `<td class="${cls || ''}">${v}</td>`).join('')}</tr></tbody></table>`;
+}
+function pctColor(c){ return c.band === 'no_target' ? 'var(--mut)' : c.band === 'below' ? 'var(--bad)' : c.band === 'tier' ? '#c98a0b' : 'var(--good)'; }
+
+function salesCard(d){
+  const s = d.sales;
+  return `<div class="cmp">
+    <div class="cmphd">
+      <div><div class="cmpt">Sales</div><div class="cmps">Total sales revenue for the month</div></div>
+      <div class="cmppct"><div class="p" style="color:${pctColor(s)}">${s.pct == null ? '—' : P(s.pct)}</div><div class="l">of target</div></div>
+    </div>
+    ${s.band === 'no_target' ? '' : bar(s)}
+    ${strip(s, 'So far', 'To go', s.actual, s.target)}
+    <div class="pill${s.commission > 0 ? '' : s.band === 'below' ? ' bad' : ' zero'}"><span class="k">Commission on sales</span><span class="v">${J(s.commission)}</span></div>
+    ${nextHtml('sales', s, 1)}
+    <div class="how">${howText('sales', s)}</div>
+    ${s.refreshed_at ? `<div class="gct">Sales updated ${esc(fmtT(s.refreshed_at))}.</div>` : ''}
+  </div>`;
+}
+
+function collectionsCard(d){
+  const c = d.collections;
+  if (!c) return `<div class="cmp"><div class="cmpt">Collections</div>
+    <div class="how">Your collections target for the month is set after the first AR snapshot of the month. Check back shortly.</div></div>`;
+  const g = 1 + (c.gct_rate || 0);
+  return `<div class="cmp">
+    <div class="cmphd">
+      <div><div class="cmpt">Collections</div><div class="cmps">Cash collected against your target</div></div>
+      <div class="cmppct"><div class="p" style="color:${pctColor(c)}">${c.pct == null ? '—' : P(c.pct)}</div><div class="l">of target</div></div>
+    </div>
+    ${c.band === 'no_target' ? '' : bar(c)}
+    ${strip(c, 'Collected', 'To collect', c.collected_gross, c.target_gross)}
+    <div class="pill${c.commission > 0 ? '' : c.band === 'below' ? ' bad' : ' zero'}"><span class="k">Commission on collections</span><span class="v">${J(c.commission)}</span></div>
+    ${nextHtml('collections', c, g)}
+    <div class="how">${howText('collections', c)}</div>
+    ${c.synced_at ? `<div class="gct">Payments synced ${esc(fmtT(c.synced_at))}.</div>` : ''}
+  </div>`;
+}
+
+function ladder(d){
+  const s = d.plan.sales, c = d.plan.collections;
+  const row = (lbl, a, b) => `<tr><td>${lbl}</td><td>${a}</td><td>${b}</td></tr>`;
+  return `<details style="margin-top:18px;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);border-top:none">
+    <summary>How commission is worked out</summary>
+    <table class="ladder"><tr><th>Achievement</th><th>Sales</th><th>Collections</th></tr>
+      ${row('Under ' + P(s.floor_pct), 'Nil', 'Nil')}
+      ${row(P(s.floor_pct) + ' to under ' + P(s.full_from_pct), R(s.tier_rate), R(c.tier_rate))}
+      ${row(P(s.full_from_pct) + ' up to 100%', R(s.base_rate), R(c.base_rate))}
+      ${row('Above 100%, on the extra amount', R(s.excess_rate), R(c.excess_rate))}
+    </table>
+    <div class="how">The rate for your band is paid on <b>everything you've achieved</b>. Over target you earn the 100% rate on your target, then the higher rate on the amount above it. Sales and collections are worked out separately against your own targets, and collections exclude GCT.</div>
+  </details>`;
+}
+
+/* ---------- Collections by customer ----------
+   Same rules as the finance Collections page (finance/collections.html, buildDetail), on the rows that
+   get_my_collections_detail() returns: the frozen target documents plus the month's payment lines. Cash on a
+   targeted invoice counts as "on targeted" up to that invoice's frozen balance; the rest (early payments,
+   invoices raised this month, overpayments) is "early / other". Credit memos and write-offs lower the target.
+   Unapplied cash on account (payments not yet applied to an invoice) also counts as collected.
+   Amounts include GCT, like the target itself; commission is worked out ex-GCT. */
+let DETAIL = null, DCODE = '', GROUPS = [], SHOWALL = false, CQ = '';
+const CAP = 15;
+
+function buildDetail(tg, pays, unap, repCode){
+  const by = new Map();
+  const cust = (rk, id, name) => {
+    const R = by.get(rk) || by.set(rk, new Map()).get(rk);
+    let c = R.get(id);
+    if(!c) R.set(id, c = { id, name: name || id, target:0, nw:0, adj:0, prior:0, disc:0, tgt:0, other:0, unap:0, docs:[], others:[], unaps:[] });
+    return c;
+  };
+  // late = paid with payments dated before the month but entered after the freeze; small = what is then left when it
+  // is 2.5% or less of the invoice (likely a cash discount). Both come off the target (column "prior").
+  const inv = new Map();   // "ref|currency" -> { bal (what is still in the target), c, d }
+  for(const t of tg){
+    const bal = Number(t.bal) || 0, late = Number(t.late_adj) || 0, small = Number(t.small_adj) || 0;
+    const c = cust((t.rep_code || '') + '|' + t.currency, t.customer_id, t.customer_name);
+    const isNew = t.source === 'new';   // raised this month and due by month end: added to the target as it is raised
+    const d = { type:t.doc_type, ref:t.ref_nbr, due:t.due_date, bal, late, small, paid:0, adj:0, isNew };
+    if(isNew) c.nw += bal; else c.target += bal;
+    c.prior += late + small; c.disc += small; c.docs.push(d);
+    if(t.doc_type === 'Invoice'){ const k = t.ref_nbr + '|' + t.currency, x = inv.get(k), e = bal - late - small; if(x) x.bal += e; else inv.set(k, { bal:e, c, d }); }
+  }
+  // A void counts only when the payment it cancels is counted this month too (same rule as the view).
+  const counted = new Set(pays.filter(p => p.payment_type === 'Payment' || p.payment_type === 'Prepayment').map(p => p.payment_ref + '|' + p.invoice_ref));
+  const cash = new Map();
+  for(const p of pays){
+    if(p.payment_type === 'Voided Payment' && !counted.has(p.payment_ref + '|' + p.invoice_ref)) continue;
+    const amt = Number(p.applied_amount) || 0;
+    if(p.payment_type === 'Credit Memo' || p.payment_type === 'Balance WO'){
+      const i = inv.get(p.invoice_ref + '|' + p.currency);
+      if(i){ i.c.adj += amt; i.d.adj += amt; }
+      continue;
+    }
+    const k = p.invoice_ref + '|' + (p.rep_code || '') + '|' + p.currency;
+    const g = cash.get(k) || cash.set(k, { amt:0, ref:p.invoice_ref, rk:(p.rep_code || '') + '|' + p.currency, lines:[] }).get(k);
+    g.amt += amt; g.lines.push(p);
+  }
+  for(const g of cash.values()){
+    const i = inv.get(g.ref + '|' + g.lines[0].currency);
+    const t = i ? Math.min(g.amt, i.bal) : 0, o = g.amt - t;
+    if(i){ i.c.tgt += t; i.d.paid += t; }
+    if(Math.abs(o) >= 0.005){
+      const c = cust(g.rk, g.lines[0].customer_id, g.lines[0].customer_name);
+      c.other += o; c.others.push({ ref:g.ref, amt:o, over:!!i, lines:g.lines });
+    }
+  }
+  // Cash received on account that accounts hasn't applied to an invoice yet. It counts as collected (amounts in the
+  // customer's own currency, like everything else in its group).
+  for(const u of (unap || [])){
+    const amt = Number(u.amt_doc) || 0;
+    const c = cust(repCode + '|' + u.currency, u.customer_id, u.customer_name);
+    c.unap += amt; c.unaps.push({ ref:u.ref_nbr, date:u.doc_date, amt });
+  }
+  return by;
+}
+
+async function loadDetail(body, summary, seq){
+  const box = document.getElementById('custsec');
+  if (!box) return;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/get_my_collections_detail`, { method:'POST', headers:{ ...(await userH()), 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('get_my_collections_detail ' + r.status);
+    const d = await r.json();
+    if (seq !== LOADSEQ) return;   // the page has moved on to another month
+    if (!d.eligible) { box.innerHTML = ''; return; }
+    DCODE = d.rep.code;
+    const by = buildDetail(d.docs || [], d.pays || [], d.unapplied || [], DCODE);
+    GROUPS = [];
+    for (const [rk, R] of by) {
+      if (rk.split('|')[0] !== DCODE) continue;   // other reps' keys are only there so their invoices can cap the cash
+      const cur = rk.split('|')[1] || 'JMD';
+      const list = [...R.values()].map(b => { const eff = b.target + b.nw - b.adj - b.prior, col = b.tgt + b.other + b.unap; return Object.assign({}, b, { eff, col, gap: eff - col }); })
+        .filter(c => Math.abs(c.eff) + Math.abs(c.nw) + Math.abs(c.adj) + Math.abs(c.disc) + Math.abs(c.tgt) + Math.abs(c.other) + Math.abs(c.unap) >= 0.5)
+        .sort((a, b) => b.gap - a.gap || a.name.localeCompare(b.name));
+      const T = list.reduce((s, c) => ({ eff: s.eff + c.eff, col: s.col + c.col }), { eff: 0, col: 0 });
+      GROUPS.push({ cur, unit: cur === 'USD' ? 'US$' : 'J$', list, T });
+    }
+    // The totals should equal the headline figures above (JMD customers); say so in the console if they ever don't.
+    const g0 = GROUPS.find(g => g.cur === 'JMD');
+    if (summary && g0 && (Math.abs(g0.T.eff - summary.target_gross) > 1 || Math.abs(g0.T.col - summary.collected_gross) > 1)) console.warn('customer breakdown does not tie to the headline', g0.T, summary.target_gross, summary.collected_gross);
+    drawCustomers();
+  } catch (e) {
+    console.error(e);
+    box.innerHTML = `<div class="empty" style="padding:24px 20px">Couldn't load the customer breakdown. Try again shortly.</div>`;
+  }
+}
+
+const dShort = s => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-JM', { day:'numeric', month:'short' }) : '';
+
+function drawCustomers(){
+  const box = document.getElementById('custsec'), cnt = document.getElementById('custcnt');
+  const total = GROUPS.reduce((s, g) => s + g.list.length, 0);
+  if (!total) { cnt.textContent = ''; box.innerHTML = `<div class="empty" style="padding:24px 20px">No collections target documents for this month yet.</div>`; return; }
+  const q = CQ.trim().toLowerCase();
+  cnt.textContent = total + (total === 1 ? ' customer' : ' customers') + ' · largest gap first';
+  let shown = 0, hidden = 0;
+  const html = GROUPS.map((g, gi) => {
+    const rows = g.list.map((c, i) => ({ c, i })).filter(x => !q || (x.c.name + ' ' + x.c.id).toLowerCase().includes(q));
+    const vis = (SHOWALL || q) ? rows : rows.slice(0, CAP);
+    hidden += rows.length - vis.length; shown += vis.length;
+    const f = n => (n < 0 ? '-' : '') + g.unit + nf(n);
+    return (GROUPS.length > 1 ? `<div class="cintro"><b>${esc(g.cur)} customers</b></div>` : '') + vis.map(({ c, i }) => {
+      const p = c.eff > 0 ? Math.max(0, Math.min(c.col / c.eff, 1)) * 100 : (c.col > 0 ? 100 : 0);
+      return `<div class="cu" data-g="${gi}" data-i="${i}">
+        <div class="cuh" onclick="toggleCust(this)">
+          <div class="cun"><b>${esc(c.name)}</b><small>${esc(c.id)}</small></div>
+          <div class="cug"><b class="${c.gap <= 0.5 ? 'ok' : ''}">${c.gap <= 0.5 ? '✓ collected' : f(c.gap)}</b><small>${c.gap <= 0.5 ? 'nothing left' : 'still to collect'}</small></div>
+        </div>
+        <div class="cubar"><span style="width:${p}%"></span></div>
+        <div class="cum"><span>Target <b>${f(c.eff)}</b></span><span>Collected <b>${f(c.col)}</b></span></div>
+        <div class="cud hidden"></div>
+      </div>`;
+    }).join('');
+  }).join('');
+  box.innerHTML = `<div class="cintro">Where your collections target comes from, and what is still to collect. Tap a customer to see its invoices. Amounts include GCT, like your target.</div>
+    ${total > 8 ? `<input class="csearch" type="search" placeholder="Search customers" value="${esc(CQ)}" oninput="CQ=this.value;drawCustomers()" autocomplete="off">` : ''}
+    ${html || '<div class="empty" style="padding:24px 20px">No customers match.</div>'}
+    ${hidden > 0 ? `<button class="morebtn" onclick="SHOWALL=true;drawCustomers()">Show all ${shown + hidden} customers</button>` : ''}`;
+  const s = box.querySelector('.csearch');
+  if (s && q) { s.focus(); s.setSelectionRange(CQ.length, CQ.length); }   // typing redraws the list; keep the caret where it was
+}
+
+function toggleCust(head){
+  const card = head.closest('.cu'), pane = card.querySelector('.cud');
+  if (!pane.classList.contains('hidden')) { pane.classList.add('hidden'); return; }
+  if (!pane.innerHTML) pane.innerHTML = custDocs(GROUPS[+card.dataset.g], GROUPS[+card.dataset.g].list[+card.dataset.i]);
+  pane.classList.remove('hidden');
+}
+
+function custDocs(g, c){
+  const f = n => (n < 0 ? '-' : '') + g.unit + nf(n);
+  let h = '';
+  // Invoices whose whole start balance was paid with payments dated before the month (entered late) are not in the
+  // target at all, so they are not listed; for the rest, Target = start balance less any such earlier payment.
+  const docs = c.docs.filter(d => d.bal <= 0 || d.bal - d.late >= 0.5)
+    .sort((a, b) => (a.bal < 0) - (b.bal < 0) || String(a.due || '').localeCompare(String(b.due || '')));
+  if (docs.length) {
+    h += `<h4>In your target</h4><table><tr><th>Document</th><th>Due</th><th>Target</th><th>Paid</th><th>Left</th></tr>` +
+      docs.map(d => {
+        const tgtAmt = d.bal - d.late, left = tgtAmt - d.small - d.paid - d.adj;
+        const status = d.bal <= 0 ? '' : d.small > 0 && left <= 0.5 ? 'discount' : left <= 0.5 ? 'paid' : f(left);
+        return `<tr><td>${esc(d.type)} ${esc(d.ref)}${d.isNew ? ' <span class="newtag">new</span>' : ''}</td><td>${esc(dShort(d.due))}</td><td>${f(tgtAmt)}</td><td>${d.paid ? f(d.paid) : ''}</td><td class="${left <= 0.5 && d.bal > 0 ? 'ok' : ''}">${status}</td></tr>`;
+      }).join('') + `</table>`;
+  }
+  if (c.others.length) {
+    h += `<h4>Early / other cash</h4><table><tr><th>Applied to</th><th>Date</th><th>Counted</th></tr>` +
+      c.others.map(o => `<tr><td>${esc(o.ref)}${o.over ? ' <small style="color:var(--mut);font-weight:400">(above its balance)</small>' : ''}</td><td>${esc([...new Set(o.lines.map(l => dShort(l.payment_date)))].join(', '))}</td><td>${f(o.amt)}</td></tr>`).join('') + `</table>`;
+  }
+  if (c.unaps.length) {
+    h += `<h4>Unapplied cash on account</h4><table><tr><th>Payment</th><th>Date</th><th>Counted</th></tr>` +
+      c.unaps.map(u => `<tr><td>${esc(u.ref)}</td><td>${esc(dShort(u.date))}</td><td>${f(u.amt)}</td></tr>`).join('') + `</table>`;
+  }
+  return h || '<div class="how">No documents.</div>';
+}
+
+const mName = m => new Date(m + 'T12:00:00').toLocaleDateString('en-JM', { month:'long' });
+
+// Months before this are not offered in the history. October and November 2026 were not accurate enough to show, so
+// history starts at December. Change this one date to bring earlier months back.
+const HISTORY_FROM = '2026-12-01';
+
+// One chip per month the database has figures for (from HISTORY_FROM on), newest first. Only shown when there is a choice to make.
+function monthChips(d){
+  const ms = (d.months || []).filter(m => String(m).slice(0, 10) >= HISTORY_FROM);
+  if (ms.length < 2) return '';
+  return `<div class="mchips" role="group" aria-label="Month">` + ms.map(m =>
+    `<button type="button" class="mchip${m === d.month ? ' on' : ''}" ${m === d.month ? 'aria-pressed="true"' : ''} onclick="pickMonth('${esc(m)}')">${esc(mName(m))}</button>`).join('') + `</div>`;
+}
+
+function draw(d, viewAs){
+  const mn = mName(d.month);
+  document.getElementById('monthlbl').innerHTML = esc(mn) + '<b>' + esc(new Date(d.month + 'T12:00:00').getFullYear()) + '</b>';
+  const s = d.sales, c = d.collections;
+  const label = d.is_current ? 'Estimated commission this month' : mn + ' commission';
+  document.getElementById('main').innerHTML = `
+    <div class="hero">
+      <div class="lbl">${esc(label)}${viewAs ? ' · <span style="color:var(--blue)">' + esc(d.rep.name) + '</span>' : ''}</div>
+      <div class="big">${J(d.total_commission)}</div>
+      <div class="sub">Sales <b>${J(s.commission)}</b> &nbsp;+&nbsp; Collections <b>${J(c ? c.commission : 0)}</b></div>
+      ${monthChips(d)}
+    </div>
+
+    <div class="secthdr"><h2>How you're tracking</h2><span class="cnt">${d.is_current ? 'against your own targets' : esc('for ' + mn)}</span></div>
+    ${salesCard(d)}
+    ${collectionsCard(d)}
+
+    <div class="secthdr"><h2>Collections by customer</h2><span class="cnt" id="custcnt"></span></div>
+    <div id="custsec"><div class="spin" style="margin:30px auto"></div></div>
+
+    ${ladder(d)}
+    <div class="foot">Figures in JMD. Targets are set by management for each month.</div>`;
+}
+</script>
+</body>
+</html>
