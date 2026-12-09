@@ -770,6 +770,10 @@ table.calm tr:not(.subr):hover td{background:#F7FAFE}
 .xr2s .ar{font-size:12.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xr.h .xth{padding:0}
 
+.xr2s{grid-template-columns:minmax(230px,1.7fr) 140px 130px 130px 140px 110px 120px;min-width:1040px}
+.xr2s .n,.xr2s.h .n{text-align:center}
+.xr2s .ar{padding-right:8px}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -1548,6 +1552,7 @@ const pmode=per=>per==='m'&&D.hasCat?'bud':'ly';
 const xseg=(path,opts,cur)=>`<div class="xseg" role="group">${opts.map(([v,l,n])=>`<button type="button" data-set="${path}" data-val="${esc(v)}" aria-pressed="${String(cur)===String(v)}">${esc(l)}${n!=null?`<em>${n}</em>`:''}</button>`).join('')}</div>`;
 const xpill=(k,t)=>`<span class="xpill ${k}">${esc(t)}</span>`;
 const xgp=v=>v==null?'–':`<span class="xgp ${v<.2?'lo':v>=.4?'hi':''}">${(v*100).toFixed(1)}%</span>`;
+const dAgo=d=>{if(!d)return'–';const n=daysBetween(String(d).slice(0,10),D.max);return n<=0?'Today':n+'D ago';};
 const daysAgo=d=>{if(!d)return'–';const n=daysBetween(String(d).slice(0,10),D.max);return n<=0?'today':n===1?'1 day ago':n+' days ago';};
 
 /* ---------- who is in the list, for a period ---------- */
@@ -1729,7 +1734,7 @@ function vStores(){
   const tot=shown.reduce((x,r)=>x+r.a,0),bad=shown.filter(r=>r.sk==='d'||r.sk==='l').length,key='stores',vis=UI.all[key]?sorted:sorted.slice(0,25);
   const th=(k,l,cls,num)=>`<span class="${cls||''}">${xth('sto',k,l,DEFS,num)}</span>`;
   const hdr=`<div class="xr xr2s h">${th('n','Store')}${th('area','Area')}${th('st','Status','c')}${th('a','Sales','n',1)}${th('pc','vs last year','n',1)}${th('gp','Margin','n',1)}${th('last','Last order','n',1)}</div>`;
-  const row=r=>`<div class="xr xr2s" role="button" tabindex="0" data-open="st|${esc(r.cid)}|${esc(r.tc)}"><span class="nm"><b>${esc(r.n)}</b><small>${esc(r.rep||'')}${r.seg==='Key'||r.seg==='Chain'?' · '+r.seg:''}</small></span><span class="ar">${esc(tc(r.area))}</span><span class="c">${xpill(r.sk,r.st)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n"><b class="${r.sk==='n'?'blue':cl(r.d)}">${r.sk==='n'?'New':r.sk==='l'?'No sales':SP(r.pc)}</b></span><span class="n">${xgp(r.gpp)}</span><span class="n">${daysAgo(r.last)}</span></div>`;
+  const row=r=>`<div class="xr xr2s" role="button" tabindex="0" data-open="st|${esc(r.cid)}|${esc(r.tc)}"><span class="nm"><b>${esc(r.n)}</b><small>${esc(r.rep||'')}${r.seg==='Key'||r.seg==='Chain'?' · '+r.seg:''}</small></span><span class="ar">${esc(tc(r.area))}</span><span class="c">${xpill(r.sk,r.st)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n"><b class="${r.sk==='n'?'blue':cl(r.d)}">${r.sk==='n'?'New':r.sk==='l'?'No sales':SP(r.pc)}</b></span><span class="n">${xgp(r.gpp)}</span><span class="n">${dAgo(r.last)}</span></div>`;
   const sub=[u.area==='All'?'All areas':tc(u.area),u.rep==='All'?'All reps':u.rep].join(' · ');
   const body=`<div class="xbox"><div class="xvh" style="--cc:#3B4FB0"><span class="vi">ST</span><div><h3>All stores</h3><p>${esc(sub)}</p></div><div class="xr2"><span><small>Sales</small><b>${J(tot)}</b></span><span><small>Stores</small><b>${shown.length}</b></span><span><small>Declining or lost</small><b>${bad}</b></span></div></div><div class="xscroll">${hdr}${vis.map(row).join('')}</div>${sorted.length>25?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} stores`}</button></div>`:''}</div>`;
   return`<div class="hcard sal xpage" style="--acc:${COL.purple}"><header><div class="ht">${hic(COL.purple,'users')}<div><h2>Stores</h2><p>Every store, compared with last year for ${esc(scopeName())}. Tap a store for possible reasons.</p></div></div></header>
