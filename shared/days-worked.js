@@ -435,10 +435,13 @@
       const existing = subFor(ws), dr = ui.draft;
       const inLines = new Set(dr.lines.map(l => l.id));
       const addable = (data.staff || []).filter(p => !inLines.has(p.id));
-      const weeks = [mondayOf(today), addDays(mondayOf(today), -7)];
+      // Next week lets a TL submit relief/extra days booked ahead (submit_tl_payroll
+      // accepts a week starting up to today + 7); this week stays the default.
+      const thisWk = mondayOf(today), weekLbl = ['Next week', 'This week', 'Last week'];
+      const weeks = [addDays(thisWk, 7), thisWk, addDays(thisWk, -7)];
 
       let h = '<div class="dfld-form"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Submit relief &amp; extra days</h3>' +
-        '<select class="dfld-sel" data-k="week">' + weeks.map((w, i) => '<option value="' + w + '"' + (w === ws ? ' selected' : '') + '>' + (i === 0 ? 'This week' : 'Last week') + ' · ' + range(w, addDays(w, 6)) + '</option>').join('') + '</select></div>';
+        '<select class="dfld-sel" data-k="week">' + weeks.map((w, i) => '<option value="' + w + '"' + (w === ws ? ' selected' : '') + '>' + weekLbl[i] + ' · ' + range(w, addDays(w, 6)) + '</option>').join('') + '</select></div>';
 
       if (readOnly() && readOnlyNote()) h += '<div class="dfld-due" style="background:#eef2ff;color:#1e3a8a">👁️ ' + esc(readOnlyNote()) + '</div>';
       if (ui.msg) h += '<div class="' + (ui.msg.ok ? 'dfld-ok' : 'dfld-err') + '" style="margin:8px 0">' + ui.msg.html + '</div>';
