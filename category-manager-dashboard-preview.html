@@ -757,6 +757,10 @@ table.calm tr:not(.subr):hover td{background:#F7FAFE}
 
 .xr.h .n,.xr.h .ctr{font-size:10.5px}
 
+.xtiles>div{box-shadow:none}
+.xmore{white-space:nowrap;cursor:help;border-bottom:1px dotted var(--ink3);font-weight:700}.xmore:hover,.xmore:focus{color:var(--ink);outline:0}
+.xtipb{position:fixed;z-index:99999;max-width:320px;background:#0D1B3E;color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;line-height:1.5;white-space:pre-line;box-shadow:0 8px 24px rgba(13,27,62,.3);pointer-events:none}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -1645,9 +1649,9 @@ function entModal(dim,k){
     body=`${xseg('ui.mpf',[['all','All',cnt.all],['n','New',cnt.n],['g','Growing',cnt.g],['d','Declining',cnt.d],['l','Lost',cnt.l]],f)}<div class="xboxi" style="margin-top:10px"><div class="xpr h"><span>${xth('pr','n','Product',DEF)}</span><span class="c">${xth('pr','k','Status',DEF)}</span><span class="n">${xth('pr','a',A,DEF,1)}</span><span class="n">${xth('pr','b','Last year',DEF,1)}</span><span class="n">${xth('pr','d','Change',DEF,1)}</span><span class="n">${xth('pr','pc','Change %',DEF,1)}</span><span class="n">${xth('pr','buy','Buyers',DEF,1)}</span><span class="n">${xth('pr','gp','GP %',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xpr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${esc(x.sku)} · ${esc(x.c)}</small></span><span class="c">${xpill(x.sk,x.st)}</span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${cl(x.d)}">${SJ(x.d)}</b></span><span class="n"><b class="${x.sk==='n'?'blue':cl(x.d)}">${x.sk==='n'?'New':x.pc==null?'–':SP(x.pc)}</b></span><span class="n">${x.buy==null?'–':x.buy}</span><span class="n">${xgp(x.gpp)}</span></div>`).join(''):'<div class="xpr"><span>No products match.</span></div>'}${more('mpr',rows.length,15)}</div><p class="xnote">${bud?'This month against the same days last year.':`${SPN[per][0].toUpperCase()+SPN[per].slice(1)} against the same period last year.`} Buyers and GP % are for the year to date. Products with a change under J$5K are left out.</p>`;}
   else{
     const DEF={k:'b',d:-1},months=Math.max(1,D.curM-1+(N(D.meta.wd_total)?N(D.meta.wd_elapsed)/N(D.meta.wd_total):0));
-    const rows=d.nb.map(x=>{const ny=X.ny.get(x.cid),it=ny?ny.items.sort((p,q)=>q[0]-p[0]):[],g=X.gp.get(x.cid);return{...x,usual:ny?ny.usual:null,buys:it.slice(0,2).map(i=>{const s=D.skuBy.get(i[1]);return s?shortName(s.d):i[1];}),more:Math.max(0,it.length-2),avg:g?g.ytd/months:null};});
+    const rows=d.nb.map(x=>{const ny=X.ny.get(x.cid),it=ny?ny.items.sort((p,q)=>q[0]-p[0]):[],g=X.gp.get(x.cid);return{...x,usual:ny?ny.usual:null,buys:it.slice(0,2).map(i=>{const s=D.skuBy.get(i[1]);return s?shortName(s.d):i[1];}),rest:it.slice(2,14).map(i=>{const s=D.skuBy.get(i[1]);return(s?shortName(s.d):i[1])+' · '+J(i[0])+' a month';}),more:Math.max(0,it.length-2),avg:g?g.ytd/months:null};});
     const l=lim('mnb',sortRows(rows,'nb',DEF,(x,key)=>({n:lc(x.n),t:x.t,b:x.b,usual:x.usual==null?x.avg:x.usual,last:x.last||''})[key]),15);
-    body=`<div class="xboxi"><div class="xcu nbr h"><span>${xth('nb','n','Customer',DEF)}</span><span>${xth('nb','t',bud?'Tier':'Type',DEF)}</span><span class="n">${xth('nb','b',B,DEF,1)}</span><span class="n">${xth('nb','usual','Normal month',DEF,1)}</span><span>Usually buys</span><span class="n">${xth('nb','last','Last order',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xcu nbr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b></span><span><i class="xtier">${esc(x.t||'–')}</i></span><span class="n"><b>${J(x.b)}</b></span><span class="n">${x.usual!=null?J(x.usual):x.avg!=null?J(x.avg):'–'}</span><span class="usu">${x.buys.length?x.buys.map(esc).join(', ')+(x.more?` <em>+${x.more} more</em>`:''):'<em>No product history</em>'}</span><span class="n">${daysAgo(x.last)}</span></div>`).join(''):'<div class="xcu nbr"><span>Everyone with a target has bought.</span></div>'}${more('mnb',rows.length,15)}</div><p class="xnote">${bud?'Normal month is what they usually spend a month on the products they have not bought yet. Where there is no product history it is their average month in these categories this year.':''}</p>`;}
+    body=`<div class="xboxi"><div class="xcu nbr h"><span>${xth('nb','n','Customer',DEF)}</span><span>${xth('nb','t',bud?'Tier':'Type',DEF)}</span><span class="n">${xth('nb','b',B,DEF,1)}</span><span class="n">${xth('nb','usual','Avg month',DEF,1)}</span><span>Usually buys</span><span class="n">${xth('nb','last','Last order',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xcu nbr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b></span><span><i class="xtier">${esc(x.t||'–')}</i></span><span class="n"><b>${J(x.b)}</b></span><span class="n">${x.usual!=null?J(x.usual):x.avg!=null?J(x.avg):'–'}</span><span class="usu">${x.buys.length?x.buys.map(esc).join(', ')+(x.more?` <em class="xmore" tabindex="0" data-tip="${esc(x.rest.join('\n')+(x.more>x.rest.length?'\n+'+(x.more-x.rest.length)+' smaller ones':''))}">+${x.more} more</em>`:''):'<em>No product history</em>'}</span><span class="n">${daysAgo(x.last)}</span></div>`).join(''):'<div class="xcu nbr"><span>Everyone with a target has bought.</span></div>'}${more('mnb',rows.length,15)}</div><p class="xnote">${bud?'Avg month is what they usually spend a month on the products they have not bought yet. Where there is no product history it is their average month in these categories this year.':''}</p>`;}
   const T=[['ov','Overview'],['ca','Categories',d.cats.length],['cu','Customers',d.custs.length],['pr','Products',d.pdn.length+d.pup.length],['nb',bud?'Not bought':'Stopped buying',d.nb.length]];
   const tabs=`<div class="xtabs">${T.map(([v,l,n])=>`<button type="button" data-set="ui.mtab" data-val="${v}" aria-pressed="${v===tab}">${l}${n!=null?`<em>${n}</em>`:''}</button>`).join('')}</div>`;
   const id=(dim==='rep'?'rp|':'ar|area|')+e.k,isRep=dim==='rep',amt=J(Math.abs(e.gap));
@@ -1873,6 +1877,16 @@ document.addEventListener('dragend',()=>document.querySelectorAll('.drag,.over')
 document.addEventListener('dragover',e=>{const col=e.target.closest&&e.target.closest('[data-col]');if(col){e.preventDefault();col.classList.add('over');}});
 document.addEventListener('dragleave',e=>{const col=e.target.closest&&e.target.closest('[data-col]');if(col&&!col.contains(e.relatedTarget))col.classList.remove('over');});
 document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('[data-col]');if(!col)return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id){setStat(id,col.dataset.col);render();}});
+
+/* hover / focus / tap tooltip for [data-tip] */
+(function(){let tb=null;const hide=()=>{if(tb){tb.remove();tb=null;}};
+const show=el=>{hide();const t=el.getAttribute('data-tip');if(!t)return;tb=document.createElement('div');tb.className='xtipb';tb.textContent=t;document.body.appendChild(tb);const r=el.getBoundingClientRect(),w=tb.offsetWidth,h=tb.offsetHeight;let x=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8)),y=r.top-h-8;if(y<8)y=r.bottom+8;tb.style.left=x+'px';tb.style.top=y+'px';};
+document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)show(el);});
+document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('[data-tip]'))hide();});
+document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)show(el);});
+document.addEventListener('focusout',hide);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)show(el);else hide();},true);
+})();
 
 
 </script></body></html>
