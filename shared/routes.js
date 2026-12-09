@@ -127,6 +127,9 @@ const DFL_PAGE_ROLES = {
   // when ar_my_rep_code() returns the covered rep's code. Without a cover they see "no AR on your account".
   // They must be listed here or the guard bounces them to /merch.html when they tap My AR in the cover view.
   '/my-ar.html':            ['admin', 'manager', 'rep', 'rep_management', 'team_leader', 'tl_merch'],
+  // A rep's live commission. Who is ON the plan is decided in Postgres (rep_commission_eligible, read by
+  // get_my_commission()); this list only decides who can open the page, so anyone else gets a "not set up" note.
+  '/my-commission.html':    ['admin', 'manager', 'rep', 'rep_management'],
   // A rep's own back orders (Close it / Re-enter it). Data is limited in Postgres by rep_my_backorders(); support and managers can open one rep's list with ?rep=Name.
   '/my-backorders.html':    ['admin', 'manager', 'rep', 'rep_management', 'sales_support'],
   '/calendar.html':         ['admin', 'manager', 'rep', 'rep_management'],
