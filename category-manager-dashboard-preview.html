@@ -761,6 +761,10 @@ table.calm tr:not(.subr):hover td{background:#F7FAFE}
 .xmore{white-space:nowrap;cursor:help;border-bottom:1px dotted var(--ink3);font-weight:700}.xmore:hover,.xmore:focus{color:var(--ink);outline:0}
 .xtipb{position:fixed;z-index:99999;max-width:320px;background:#0D1B3E;color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;line-height:1.5;white-space:pre-line;box-shadow:0 8px 24px rgba(13,27,62,.3);pointer-events:none}
 
+.xcu{grid-template-columns:minmax(200px,2.2fr) 104px 92px 92px 92px 76px 112px;min-width:860px}
+.xcu .nm small{display:block;font-size:11px;color:var(--ink3);font-weight:600;margin-top:1px}
+.xcu .c{text-align:center}
+
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
 <div class="wrap">
@@ -1612,7 +1616,9 @@ function custExtra(dim,k,cats){ // gp % and what each customer normally buys, by
   const gp=new Map(),ny=new Map();
   D.cust.filter(r=>cats.has(r.c)).forEach(r=>{const x=gp.get(r.cid)||gp.set(r.cid,{gp:0,rev:0,ytd:0}).get(r.cid);x.gp+=N(r.gp_ytd);x.rev+=N(r.ytd);x.ytd+=N(r.ytd);});
   (D.ny||[]).filter(r=>cats.has(r.c)).forEach(r=>{const x=ny.get(r.customer_id)||ny.set(r.customer_id,{usual:0,items:[]}).get(r.customer_id);x.usual+=N(r.ytd_avg_rev);x.items.push([N(r.ytd_avg_rev),r.inventory_id]);});
-  return{gp,ny};
+  const ly=new Map(),f=SFLD[UI.sper];
+  D.cust.filter(r=>cats.has(r.c)).forEach(r=>{const x=ly.get(r.cid)||ly.set(r.cid,{a:0,b:0}).get(r.cid);x.a+=N(r[f[0]]);x.b+=N(r[f[1]]);});
+  return{gp,ny,ly};
 }
 function entModal(dim,k){
   const per=UI.sper,d=entDetail(dim,k,per);if(!d)return'';
@@ -1639,9 +1645,9 @@ function entModal(dim,k){
   else if(tab==='ca'){
     body=`<div class="xboxi"><div class="xcat h"><span>Category</span><span>Achieved</span><span class="n">${A}</span><span class="n">${B}</span><span class="n">${G}</span><span class="n">Margin</span></div>${d.cats.map(c=>{const p=c.b>0?c.a/c.b:null,w=p==null?100:Math.max(0,Math.min(100,p*100)),cc=p==null||p>=1?SCOL.ok:p>=.9?SCOL.mid:SCOL.bad;return`<div class="xcat"><span class="nm"><i style="background:${catCol(c.c)}"></i><b>${esc(c.c)}</b></span><span class="bz"><i><u style="width:${w.toFixed(0)}%;background:${cc}"></u></i><b>${p==null?'New':Math.round(p*100)+'%'}</b></span><span class="n"><b>${J(c.a)}</b></span><span class="n">${J(c.b)}</span><span class="n"><b class="${cl(c.gap)}">${SJ(c.gap)}</b></span><span class="n">${c.gpp==null?'–':Math.round(c.gpp*100)+'%'}</span></div>`;}).join('')}</div>`;}
   else if(tab==='cu'){
-    const DEF={k:'gap',d:1},rows=d.custs.map(x=>{const g=X.gp.get(x.cid);return{...x,gpp:g&&g.rev>0?g.gp/g.rev:null};});
-    const l=lim('mcu',sortRows(rows,'cu',DEF,(x,key)=>({n:lc(x.n),t:x.t,a:x.a,b:x.b,gap:x.gap,gp:x.gpp,last:x.last||''})[key]),15);
-    body=`<div class="xboxi"><div class="xcu h"><span>${xth('cu','n','Customer',DEF)}</span><span>${xth('cu','t',bud?'Tier':'Type',DEF)}</span><span class="n">${xth('cu','a',A,DEF,1)}</span><span class="n">${xth('cu','b',B,DEF,1)}</span><span class="n">${xth('cu','gap',G,DEF,1)}</span><span class="n">${xth('cu','gp','GP %',DEF,1)}</span><span class="n">${xth('cu','last','Last order',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xcu"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b></span><span><i class="xtier">${esc(x.t||'–')}</i></span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${cl(x.gap)}">${SJ(x.gap)}</b></span><span class="n">${xgp(x.gpp)}</span><span class="n">${daysAgo(x.last)}</span></div>`).join(''):'<div class="xcu"><span>No customers with a target.</span></div>'}${more('mcu',rows.length,15)}</div><p class="xnote">${bud?'Actual and target are month to date. ':''}GP % is for the year to date.</p>`;}
+    const DEF={k:'gap',d:1},rows=d.custs.map(x=>{const g=X.gp.get(x.cid),y=X.ly.get(x.cid),ta=bud?(y?y.a:0):x.a,tb=bud?(y?y.b:0):x.b,[tk,tt]=storeStatus(ta,tb);return{...x,gpp:g&&g.rev>0?g.gp/g.rev:null,tk,tt,tpc:tb>0?ta/tb-1:null,ta,tb};});
+    const l=lim('mcu',sortRows(rows,'cu',DEF,(x,key)=>({n:lc(x.n),t:x.t,a:x.a,b:x.b,gap:x.gap,gp:x.gpp,tr:x.tpc==null?(x.tk==='n'?1e9:-1e9):x.tpc,last:x.last||''})[key]),15);
+    body=`<div class="xboxi"><div class="xcu h"><span>${xth('cu','n','Customer',DEF)}</span><span class="c">${xth('cu','tr','Trend',DEF,1)}</span><span class="n">${xth('cu','a',A,DEF,1)}</span><span class="n">${xth('cu','b',B,DEF,1)}</span><span class="n">${xth('cu','gap',G,DEF,1)}</span><span class="n">${xth('cu','gp','GP %',DEF,1)}</span><span class="n">${xth('cu','last','Last order',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xcu"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${esc(x.t||'–')}</small></span><span class="c" title="${x.tk==='n'||x.tk==='l'?'':esc(J(x.ta)+' against '+J(x.tb)+(bud?' on the same days last year':' last year'))}">${x.tt==='No sales'?'–':xpill(x.tk,x.tt)}</span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${cl(x.gap)}">${SJ(x.gap)}</b></span><span class="n">${xgp(x.gpp)}</span><span class="n">${daysAgo(x.last)}</span></div>`).join(''):'<div class="xcu"><span>No customers with a target.</span></div>'}${more('mcu',rows.length,15)}</div><p class="xnote">${bud?'Actual and target are month to date. Trend compares with the same days last year. ':'Trend compares with the same period last year. '}GP % is for the year to date.</p>`;}
   else if(tab==='pr'){
     const DEF={k:'d',d:1},f=UI.mpf||'all',all=d.pdn.concat(d.pup).map(x=>{const[kk,t]=prodStatus(x.a,x.b,false);const s=D.rs.find(r=>r.dim===dim&&lc(r.k)===lc(k)&&r.sku===x.sku);return{...x,sk:kk,st:t,pc:x.b>0?x.a/x.b-1:null,buy:s?N(s.buyers_ytd):null,gpp:s&&N(s.ytd)>0?N(s.gp_ytd)/N(s.ytd):null};});
     const cnt={all:all.length,n:all.filter(x=>x.sk==='n').length,g:all.filter(x=>x.sk==='g').length,d:all.filter(x=>x.sk==='d').length,l:all.filter(x=>x.sk==='l').length};
