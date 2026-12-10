@@ -1125,7 +1125,35 @@ const gpPills=[[.05,'5%'],[.10,'10%'],[.15,'15%'],[.20,'20%'],[.25,'25%']];
 const gpSel=()=>sel('s.t.gp',gpPills,S.t.gp,'Low GP means under',true);
 const gppHtml=(g,floor)=>g==null?'–':`<span class="${g<0?'dn':g<(floor??S.t.gp)?'dn':''}"><b>${P(g)}</b></span>`;
 const segPill=s=>s==='Key'?'<span class="pill purple">Key</span>':s==='Chain'?'<span class="pill blue">Chain</span>':'';
-const qmatch=(q,...f)=>{if(!q)return true;const t=q.toLowerCase().trim();return t.split(/\s+/).every(w=>f.some(x=>String(x??'').toLowerCase().includes(w)));};
+/* ---------- forgiving search ----------
+   Spaces, dots, dashes, "&" and capitals do not matter ("D&Y", "d y", "D. Y" and "dy" all find "D & Y SUPERMARKET WHOLESALE"),
+   missing spaces still match ("supermarketwholesale"), letters typed in order still match ("dny" finds "D & Y"), and one slipped
+   letter in a longer word is forgiven ("wholsale"). fzScore returns 0 for no match, higher for a closer match. */
+const FZSTOP=new Set(['and','the','of']),FZC=new Map();
+function fzNorm(x){x=String(x==null?'':x);let r=FZC.get(x);if(r)return r;
+  const t=x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim(),w=t?t.split(' '):[],c=w.join('');
+  const starts=[];let i=0;w.forEach(a=>{starts.push(i);i+=a.length;});
+  r={t,w,c,starts};if(FZC.size>60000)FZC.clear();FZC.set(x,r);return r;}
+function fzLev1(a,b){ // true when a and b are within one edit
+  if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;
+  if(la===lb)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  return la>lb?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i);}
+function fzScore(q,...f){
+  const nq=fzNorm(q);if(!nq.t)return 1;
+  const F=f.map(fzNorm).filter(x=>x.c),all=nq.w,keep=all.filter(w=>!FZSTOP.has(w)),tok=keep.length?keep:all,qc=tok.join('');
+  if(!F.length||!qc)return 0;
+  // 1. every word found inside some field
+  if(all.every(w=>F.some(x=>x.c.includes(w))))return F.some(x=>x.c.startsWith(all[0]))?100:90;
+  if(tok.every(w=>F.some(x=>x.c.includes(w))))return F.some(x=>x.c.startsWith(tok[0]))?95:85;
+  // 2. the whole query with the spaces taken out
+  if(F.some(x=>x.c.includes(qc)))return 80;
+  // 3. one slipped letter in words of 5+ letters
+  if(tok.every(w=>F.some(x=>x.c.includes(w)||(w.length>=5&&x.w.some(y=>fzLev1(w,y)||(y.length>w.length&&fzLev1(w,y.slice(0,w.length))))))))return 60;
+  // 4. letters typed in order, starting at the start of a word, close together
+  if(qc.length>=2){const lim=qc.length*2+2;
+    for(const x of F)for(const s of x.starts){let i=s,ok=true;for(const ch of qc){const k=x.c.indexOf(ch,i);if(k<0){ok=false;break;}i=k+1;}if(ok&&i-s<=lim)return s===0?50:40;}}
+  return 0;}
+const qmatch=(q,...f)=>fzScore(q,...f)>0;
 function lineChart(id,series,o={}){
   // series: [{name,color,dash,pts:[v|null],labels?}] same length; o.fmt, o.labels (x labels), o.h
   const W=720,H=o.h||230,L=46,R=14,T=12,B=26,n=series[0].pts.length;
@@ -2803,9 +2831,11 @@ function qIndex(){
   return QI=o;
 }
 function showQ(v){
-  const box=$('#qres'),q=v.trim().toLowerCase();if(!q||!D){box.hidden=true;return;}
-  const w=q.split(/\s+/),per={},out=[];
-  for(const x of qIndex()){if(w.every(t=>x.k.includes(t))){per[x.t]=(per[x.t]||0)+1;if(per[x.t]<=3)out.push(x);if(out.length>=10)break;}}
+  const box=$('#qres'),q=v.trim();if(!q||!D){box.hidden=true;return;}
+  const per={},out=[],hits=[];
+  for(const x of qIndex()){const sc=fzScore(q,x.l,x.k);if(sc>0)hits.push([sc,x]);}
+  hits.sort((a,b)=>b[0]-a[0]);
+  for(const[,x]of hits){per[x.t]=(per[x.t]||0)+1;if(per[x.t]<=4)out.push(x);if(out.length>=12)break;}
   QR=out;box.hidden=false;
   box.innerHTML=out.length?out.map((x,i)=>`<button type="button" class="qrow ${i===0?'on':''}" data-qi="${i}"><span class="qtag">${x.t}</span><span><b>${esc(x.l)}</b><small>${esc(x.s)}</small></span></button>`).join(''):`<div class="qnone">Nothing found for "${esc(v)}".</div>`;
 }
