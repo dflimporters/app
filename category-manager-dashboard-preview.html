@@ -1142,18 +1142,19 @@ function fzScore(q,...f){
   const nq=fzNorm(q);if(!nq.t)return 1;
   const F=f.map(fzNorm).filter(x=>x.c),all=nq.w,keep=all.filter(w=>!FZSTOP.has(w)),tok=keep.length?keep:all,qc=tok.join('');
   if(!F.length||!qc)return 0;
-  // 1. every word found inside some field
-  // (short bits like "d" or "y" must all sit in the same field, so they do not match by luck across name, rep and product)
-  const inOne=ws=>F.some(x=>ws.every(w=>x.c.includes(w))),inAny=ws=>ws.every(w=>F.some(x=>x.c.includes(w))),long=ws=>ws.every(w=>w.length>=3);
-  if(inOne(all)||(long(all)&&inAny(all)))return F.some(x=>x.c.startsWith(all[0]))?100:90;
-  if(inOne(tok)||(long(tok)&&inAny(tok)))return F.some(x=>x.c.startsWith(tok[0]))?95:85;
-  // 2. the whole query with the spaces taken out
-  if(F.some(x=>x.c.includes(qc)))return 80;
-  // 3. one slipped letter in words of 5+ letters
-  const near=(w,x)=>x.c.includes(w)||(w.length>=5&&x.w.some(y=>fzLev1(w,y)||(y.length>w.length&&fzLev1(w,y.slice(0,w.length)))));
-  if(F.some(x=>tok.every(w=>near(w,x)))||(long(tok)&&tok.every(w=>F.some(x=>near(w,x)))))return 60;
-  // 4. letters typed in order, starting at the start of a word, close together
-  if(qc.length>=2){const lim=qc.length*2+2;
+  /* One or two letters ("d", "y") only count as the START of a word, so "d y" finds "D & Y Supermarket" but not "Wellday".
+     Longer words match anywhere inside a word. Short bits must all sit in the same field (name, rep, product...). */
+  const hit=(w,x)=>w.length<3?x.w.some(y=>y.startsWith(w)):x.c.includes(w);
+  const near=(w,x)=>hit(w,x)||(w.length>=4&&x.w.some(y=>fzLev1(w,y)||(y.length>w.length&&fzLev1(w,y.slice(0,w.length)))));
+  const inOne=(ws,h)=>F.some(x=>ws.every(w=>h(w,x))),long=ws=>ws.every(w=>w.length>=3),inAny=(ws,h)=>long(ws)&&ws.every(w=>F.some(x=>h(w,x)));
+  if(inOne(all,hit)||inAny(all,hit))return F.some(x=>x.c.startsWith(all[0]))?100:90;
+  if(inOne(tok,hit)||inAny(tok,hit))return F.some(x=>x.c.startsWith(tok[0]))?95:85;
+  // the query with its spaces taken out, found inside a name ("supermarketwholesale", "dysuper")
+  if(qc.length>=4&&F.some(x=>x.c.includes(qc)))return 80;
+  // one slipped letter in a word of 4+ letters ("wholsale", "hotl")
+  if(inOne(tok,near)||inAny(tok,near))return 60;
+  // one word typed as initials in order ("dny" for "D & Y"), starting at the start of a word and close together
+  if(nq.w.length===1&&qc.length>=3){const lim=qc.length*2+2;
     for(const x of F)for(const s of x.starts){let i=s,ok=true;for(const ch of qc){const k=x.c.indexOf(ch,i);if(k<0){ok=false;break;}i=k+1;}if(ok&&i-s<=lim)return s===0?50:40;}}
   return 0;}
 const qmatch=(q,...f)=>fzScore(q,...f)>0;
