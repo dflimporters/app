@@ -899,14 +899,25 @@ table.calm tr:not(.subr):hover td{background:#F7FAFE}
 .xr2p .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xr2p .nm small{display:block;font-size:11px;color:var(--ink3);font-weight:600;margin-top:1px}
 
-/* category cards, new layout */
-.ccb2{display:flex;flex-direction:column;gap:12px;padding:0 16px}
-.ccb2 .cr1{display:flex;justify-content:space-between;align-items:baseline}.ccb2 small{font-size:11.5px;color:var(--ink3)}.ccb2 b{font-family:var(--head);font-weight:800;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}.ccb2 b.tg{color:#7B4FD0}
-.pbr{display:grid;grid-template-columns:1fr;gap:5px}.pbr .pl{display:flex;align-items:baseline;gap:8px}.pbr .pl small{min-width:62px}.pbr .pl em{font-style:normal;font-size:11.5px;color:var(--ink3);margin-left:auto}
-.pb2{position:relative;display:block;height:11px;border-radius:6px;background:#E6EBF5;overflow:visible}.pb2 i{display:block;height:100%;border-radius:6px}
-.pb2 u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#0D1B3E;text-decoration:none}
-.pn2{font-size:11.5px;font-weight:700}
+/* category cards, new layout: the dial stays, the dotted lines become thin bars */
+.ccs .rw{display:grid;grid-template-columns:1fr;gap:3px;border:0;padding:0}
+.ccs .rw .rt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ccs .rw .rn{font-size:10.5px;color:var(--ink3);text-align:right;line-height:1}
+.ccs{gap:8px}
+.pb2{position:relative;display:block;height:6px;border-radius:4px;background:#E6EBF5;overflow:visible}.pb2 i{display:block;height:100%;border-radius:4px}
+.pb2 u{position:absolute;top:-3px;bottom:-3px;width:2.5px;margin-left:-1.2px;border-radius:2px;background:#1A2340;text-decoration:none}
 .ccf2{display:flex;justify-content:space-between;gap:10px;padding:10px 16px 0;margin:0;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}.ccf2>span{display:block;line-height:1.5}.ccf2 small{display:block}.ccf2 b{color:var(--ink);font-family:var(--head)}.ccf2 em{font-style:normal;font-weight:600}
+
+.dchip{display:inline-block;background:#fff;border-radius:7px;padding:1px 7px;font-weight:800;font-size:11px;line-height:1.5;font-style:normal}
+.xtipb{max-width:290px;padding:9px 12px}.xtipb .th{font-weight:800;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink3);margin:0 0 4px}
+.xtipb .tl{display:flex;flex-direction:column;gap:3px}.xtipb .tr{display:flex;justify-content:space-between;gap:14px;align-items:baseline;white-space:nowrap}
+.xtipb .tr>span{overflow:hidden;text-overflow:ellipsis;max-width:190px}.xtipb .tr b{font-family:var(--head);font-weight:800;color:var(--ink)}
+.xsp.xsc{grid-template-columns:minmax(150px,1.5fr) 96px 78px 78px 88px 92px;min-width:0}.xsp.xsc .n small{display:block;font-size:10.5px;font-weight:700}
+.xsp.xgp{grid-template-columns:minmax(170px,1.5fr) 190px 110px;min-width:0}.xsp.xgp .n small{font-size:10.5px;color:var(--ink3);font-weight:600}
+.xpl .nm{min-width:0}.xpl .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xr2q{grid-template-columns:minmax(260px,2fr) 130px 150px 110px 90px 90px 120px;min-width:1000px}
+.xr2q .n,.xr2q.h .n{text-align:center}.xr2q .n small{display:block;font-size:11px;color:var(--ink3);font-weight:600;margin-top:1px}.xr2q .n small.up{color:#1A8F4C}.xr2q .n small.dn{color:#D63B3B}.xr2q .n b.dn{color:#D63B3B}
+.xr2q .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xr2q .nm small{display:block;font-size:11px;color:var(--ink3);font-weight:600;margin-top:1px}.xr2q .ar{font-size:12.5px;color:var(--ink2)}
 
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
@@ -959,8 +970,9 @@ const ymLabL=ym=>`${MONTHS[ym%100-1]} ${Math.floor(ym/100)}`;
 const foldC=c=>c&&String(c).startsWith('STAT')?'STAT':c;
 const key=(...a)=>a.join('\u0001');
 const REPMAP={'Kimberly Brown':'Oniel Carby','Shallet Marsh.':'Shallet Marsh','SHALLET ROUTE SALES':'Shallet Marsh','Tashelle Wilson':'Phobea Whorms','0':'Unassigned'};
-let DEPT=new Set(); // reps who have left the company (inactive in Acumatica): their stores show as Unassigned and they are not listed as reps
-const normRep=r=>{if(!r)return'Unassigned';const n=REPMAP[r]||r;return DEPT.has(n)?'Unassigned':n;};
+let DEPT=new Set(),REAS=new Map(); // REAS: store id -> the current rep its customer record lists, for stores that were invoiced under a departed rep
+ // reps who have left the company (inactive in Acumatica): their stores show as Unassigned and they are not listed as reps
+const normRep=(r,cid)=>{if(!r)return'Unassigned';const n=REPMAP[r]||r;return DEPT.has(n)?(REAS.get(cid)||'Unassigned'):n;};
 /* the one area each rep belongs to, as set by the sales manager; reps not listed keep the areas of the stores they sell to */
 const REPAREA={'Desrick Simpson':'South West','Damita Samuels-Foster':'South West','Eric Smith':'South West','Sheldon Brown':'South West',
   'Yanique Desouza':'South Central','Clerett Holness':'South Central','Rejene Henry':'North West','Dionne Rerrie':'North West','Oniel Carby':'North West',
@@ -976,7 +988,7 @@ const saveS=()=>{try{localStorage.setItem('cmd.v2',JSON.stringify({t:S.t,mgr:S.m
 const UI={todoF:'all',info:{},sort:{},all:{},ord:{q:'',st:'all',view:'ord',rep:'All',area:'All'},mg:{q:'',days:30,view:'b'},slip:{q:'',days:30,below:false,view:'lines'},
   decl:{open:{},sub:'map',dim:'area',per:'ytd',show:'down',seg:'kc',area:'All',rep:'All',bucket:'ytd',q:'',group:'cc',status:'all'},
   stock:{q:'',view:'out'},slow:{q:'',view:'stock'},prod:{q:'',st:'all',mode:'mom'},
-  bo:{q:'',view:'sku',st:'Back Order'},ret:{q:'',days:120,view:'l',per:'y'},proj:{method:'pace'},reps:{exp:{},q:'',show:'all',area:'All'},areas:{q:''},sper:'m',mtab:'ov',msort:{},mpf:'all',pn:{q:'',st:'all',area:'All',seg:'all',cat:'All'},stk:{q:'',st:'all',cat:'All',weeks:8},exs:{q:'',st:'all',cat:'All'},alp:{q:'',st:'all',cat:'All'},pnt:'stop',sto:{q:'',st:'all',per:'m',seg:'all',area:'All',rep:'All'},pen:{q:'',area:'All',exp:{},under:false},gp:{view:'month',a:null,b:null,preset:'prior'}};
+  bo:{q:'',view:'sku',st:'Back Order'},ret:{q:'',days:120,view:'l',per:'y'},proj:{method:'pace'},reps:{exp:{},q:'',show:'all',area:'All'},areas:{q:''},sper:'m',mtab:'ov',msort:{},mpf:'all',pn:{q:'',st:'all',area:'All',seg:'all',cat:'All',view:'p',sst:'all'},stk:{q:'',st:'all',cat:'All',weeks:8},exs:{q:'',st:'all',cat:'All'},alp:{q:'',st:'all',cat:'All'},pnt:'stop',sto:{q:'',st:'all',per:'m',seg:'all',area:'All',rep:'All'},pen:{q:'',area:'All',exp:{},under:false},gp:{view:'month',a:null,b:null,preset:'prior'}};
 let D=null, LOADING=true, ERR=null;
 const PEN={state:'idle',rows:[]}; // penetration roll-up, read the first time the tab opens
 const STC={}; // one store's product and month detail, read when its pop-up opens
@@ -1015,6 +1027,7 @@ async function loadAll(){
     ]);
     R.keyc=await rest('customers','select=customer_id,segment&segment=in.(Key,Chain)');
     R.dept=await rest('rpc/cmd_departed_reps','select=name').catch(()=>[]); // salespeople who have left
+    R.reas=await rest('rpc/cmd_rep_reassign','select=cid,rep').catch(()=>[]); // who those stores belong to now
     R.inact=await rest('rpc/cmd_inactive_cust','select=cid').catch(()=>[]); // customers that are no longer active in Acumatica
     // budget-pace caches already used by the old dashboard; optional, the page still works without them
     const fp=String(Number(String(R.meta.maxdate).slice(0,4))*100+Number(String(R.meta.maxdate).slice(5,7)));R.fp=fp;
@@ -1041,8 +1054,8 @@ function prep(R){
   d.skuBy=new Map(R.sku.map(s=>[s.sku,s]));d.rs=R.rs||[];
   /* Only active customers and active products are listed anywhere on the dashboard. Money totals (cmd_month, cmd_sku_month) still
      include everything that was sold, so they match Acumatica. skuAll keeps every product for the GP bridge, which adds up to those totals. */
-  DEPT=new Set((R.dept||[]).map(r=>r.name));
-  const fxR=r=>DEPT.has(r.rep)?{...r,rep:'Unassigned'}:r;
+  DEPT=new Set((R.dept||[]).map(r=>r.name));REAS=new Map((R.reas||[]).map(r=>[r.cid,r.rep]));
+  const fxR=r=>DEPT.has(r.rep)?{...r,rep:REAS.get(r.cid)||'Unassigned'}:r;
   R.cust=R.cust.map(fxR);R.slip=R.slip.map(fxR);R.retl=R.retl.map(fxR);R.rs=(R.rs||[]).map(r=>r.dim==='rep'&&DEPT.has(r.k)?{...r,k:'Unassigned'}:r);
   d.skuAll=R.sku;d.custAll=R.cust;d.inactC=new Set((R.inact||[]).map(r=>r.cid));
   const skOk=sku=>{const s=d.skuBy.get(sku);return !s||!s.status||s.status==='Active';};
@@ -1057,9 +1070,9 @@ function prep(R){
   d.mgrs=[...new Set(R.cm.map(r=>r.manager))].sort((a,b)=>(d.cmSort.get(a)??99)-(d.cmSort.get(b)??99));
   // open order lines
   d.lines=R.open.map(r=>{const c=foldC(r.item_class),p=N(r.unit_price),uc=N(r.unit_cost),q=N(r.open_qty);
-    return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson),area:r.sales_area||'–',dt:r.order_date,
+    return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson,r.customer_id),area:r.sales_area||'–',dt:r.order_date,
       val:q*p,gp:q*(p-uc),gpp:p>0?(p-uc)/p:null,zero:p<=0,nocost:uc<=0,seg:d.keySeg.get(r.customer_id)||''};}).filter(l=>d.catSet.has(l.c));
-  const fold=r=>({...r,c:foldC(r.item_class),rep:normRep(r.salesperson)});
+  const fold=r=>({...r,c:foldC(r.item_class),rep:normRep(r.salesperson,r.customer_id)});
   d.hasCat=!!(R.crep&&R.crep.length);
   d.cr=(R.crep||[]).map(fold).filter(r=>d.catSet.has(r.c));d.cc=(R.ccust||[]).map(fold).filter(r=>d.catSet.has(r.c));
   d.ny=(R.cny||[]).map(fold).filter(r=>d.catSet.has(r.c));
@@ -1548,7 +1561,7 @@ const TYPE_COL={fix:COL.red,slip:COL.amber,out:COL.purple,down:COL.blue,decl:COL
 const catCol=c=>catColors().get(c)||COL.grey;
 const hic=(c,k)=>`<span class="hic" style="--ftc:${c}">${ico(k)}</span>`;
 const ring=(done,el,col,sz)=>{const r=40,C=2*Math.PI*r,p=Math.min(1,done||0),a=el*2*Math.PI-Math.PI/2,x1=50+Math.cos(a)*32,y1=50+Math.sin(a)*32,x2=50+Math.cos(a)*48,y2=50+Math.sin(a)*48;
- return`<svg class="ring" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#E6EBF5" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#1A2340" stroke-width="2.5" stroke-linecap="round"/><text x="50" y="${sz>60?57:56}" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="${sz>60?21:24}" fill="#1A2340">${done==null?'–':P(done,0)}</text></svg>`;};
+ return`<svg class="ring" viewBox="0 0 100 100" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#E6EBF5" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#1A2340" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="4.6" fill="#1A2340" stroke="#fff" stroke-width="1.6"/><text x="50" y="${sz>60?57:56}" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="800" font-size="${sz>60?21:24}" fill="#1A2340">${done==null?'–':P(done,0)}</text></svg>`;};
 const pcol=pc=>pc==='ok'?COL.green:pc==='mid'?COL.amber:pc==='low'?COL.red:COL.grey;
 const catStats=c=>{const y=ytdPart([c]),p=projFor([c]),pv=projVal(p,UI.proj.method),el=p.wt?p.we/p.wt:0,done=p.bud?p.mtd/p.bud:null,r2=p.bud&&pv!=null?pv/p.bud:null;return{y,p,pv,el,done,r2,pc:paceCls(r2),dgp:y.gpp!=null&&y.lgpp!=null?y.gpp-y.lgpp:null};};
 const typeCounts=mine=>{const m={};mine.forEach(a=>m[a.type]=(m[a.type]||0)+1);return Object.entries(m);};
@@ -1593,14 +1606,14 @@ function extraModal(){const k=String(UI.modal||'').split('|');let a=null;
    a bar for where it is heading against the target, and the year in sales and cases. */
 const CARDS2=/[?&]cards=2/.test(location.search);
 function ccBody(c,k,col,mn){
-  const bud=k.p.bud,so=k.p.mtd,el=k.el,should=bud*el,done=bud?so/bud:null,ahead=so-should,aPct=bud?(so/bud-el):null;
-  const pv=k.pv,pr=bud&&pv!=null?pv/bud:null,AX=1.4;
-  const ac=done==null?COL.grey:aPct>=-.03?COL.green:aPct>=-.12?COL.amber:COL.red,pc=pr==null?COL.grey:pr>=.97?COL.green:pr>=.85?COL.amber:COL.red;
-  const w1=done==null?0:Math.min(100,done*100),w2=pr==null?0:Math.min(100,pr/AX*100);
+  const bud=k.p.bud,so=k.p.mtd,el=k.el,done=bud?so/bud:null,pv=k.pv,pr=bud&&pv!=null?pv/bud:null,AX=1.3;
+  const wt=N(D.meta.wd_total),we=N(D.meta.wd_elapsed);
+  const bar=(w,colr,mark)=>`<span class="pb2"><i style="width:${Math.max(0,Math.min(100,w)).toFixed(1)}%;background:${colr}"></i>${mark==null?'':`<u style="left:${Math.min(100,mark).toFixed(1)}%"></u>`}</span>`;
   const y=k.y,fin=ytdYms(D.curY,D.curM-1),lfin=ytdYms(D.curY-1,D.curM-1),q=sumMon([c],fin,'qty'),lq=sumMon([c],lfin,'qty'),qc=lq>0?q/lq-1:null;
-  return`<span class="ccb2"><span class="cr1"><small>${mn} target</small><b class="tg">${bud?J(bud):'–'}</b></span>
-   <span class="pbr"><span class="pl"><small>So far</small><b>${J(so)}</b><em>${done==null?'':Math.round(done*100)+'% of target'}</em></span><span class="pb2"><i style="width:${w1.toFixed(1)}%;background:${ac}"></i><u style="left:${(el*100).toFixed(1)}%" title="Should be here: ${J(should)} (${Math.round(el*100)}% of the month gone)"></u></span><span class="pn2" style="color:${ac}">${bud?(Math.abs(aPct)<.03?`About where it should be for day ${N(D.meta.wd_elapsed)} of ${N(D.meta.wd_total)}`:ahead>=0?`${J(ahead)} ahead of where it should be`:`${J(-ahead)} behind where it should be`):''}</span></span>
-   <span class="pbr"><span class="pl"><small>On pace for</small><b style="color:${pc}">${pv==null?'–':J(pv)}</b><em>${pr==null?'':Math.round(pr*100)+'% of target'}</em></span><span class="pb2"><i style="width:${w2.toFixed(1)}%;background:${pc}"></i><u style="left:${(100/AX).toFixed(1)}%" title="The target"></u></span><span class="pn2" style="color:${pc}">${pr==null?'':pr>=1?`${J(pv-bud)} over target`:`${J(bud-pv)} short of target`}</span></span></span>
+  return`<span class="ccb">${ring(k.done,k.el,col,104)}<span class="ccs">
+   <span class="rw"><span class="rt"><small>${mn} target</small><b class="tg">${bud?J(bud):'–'}</b></span>${bar(el*100,'#7B4FD0')}<span class="rn">day ${we} of ${wt}</span></span>
+   <span class="rw"><span class="rt"><small>So far</small><b>${J(so)}</b></span>${bar(done==null?0:done*100,col,el*100)}<span class="rn">${done==null?'':Math.round(done*100)+'% of target'}</span></span>
+   <span class="rw"><span class="rt"><small>On pace for</small><b style="color:${col}">${pv==null?'–':J(pv)}</b></span>${bar(pr==null?0:pr/AX*100,col,100/AX)}<span class="rn">${pr==null?'':Math.round(pr*100)+'% of target'}</span></span></span></span>
    <span class="ccf2"><span><small>Year to date</small><b>${J(y.rev)}</b> <em class="${cl(y.yoy)}">${y.yoy==null?'New':SP(y.yoy)}</em></span><span><small>Cases to ${MONTHS[D.curM-2<0?11:D.curM-2]}</small><b>${NF(q)}</b> <em class="${cl(qc)}">${qc==null?'New':SP(qc)}</em></span><span><small>GP</small><b>${P(y.gpp)}</b></span></span>`;
 }
 function catGlance(items,tk){
@@ -1849,7 +1862,7 @@ function entModal(dim,k){
     nbL=[...m.values()].filter(x=>x.a+x.b>0&&x.b>0&&(!x.last||daysBetween(String(x.last).slice(0,10),D.max)>=n0)).map(x=>({...x,gap:0,top:x.cats[0]})).sort((p,q)=>q.b-p.b);}
   const A=bud?'Actual':'Actual',B=bud?'Target':'Last year',G=bud?'Gap':'Change';
   const hot=e.gap<0,gc=hot?'#D63B3B':'#1A8F4C';
-  const tiles=[['Actual',J(e.a),bud?`of ${J(e.b)} target`:`vs ${J(e.b)} last year`,'#3B63D4'],[bud?'Gap':'Change',SJ(e.gap),bud?(e.gap<0?'behind target':'ahead of target'):(e.pc==null?'':SP(e.pc)),gc],['Margin',e.gpp==null?'–':P(e.gpp),mDel!=null?`<span style="color:${mDel<-.0005?'#D63B3B':mDel>.0005?'#1A8F4C':'#6B7894'}">${mgPts(mDel)} on last year</span>`:(per==='q'?'last 90 days':''),'#7A4BC4'],bud?['Customers',`${e.bo} of ${e.bt}`,e.bt?P(e.bo/e.bt,0)+' have bought':'','#C47A1A']:['Customers',String(e.bo),`vs ${e.bt} last year`,'#C47A1A']];
+  const tiles=[['Actual',J(e.a),bud?`of ${J(e.b)} target`:`vs ${J(e.b)} last year`,'#3B63D4'],[bud?'Gap':'Change',SJ(e.gap),bud?(e.gap<0?'behind target':'ahead of target'):(e.pc==null?'':SP(e.pc)),gc],['Margin',e.gpp==null?'–':P(e.gpp),mDel!=null?`<span class="dchip" style="color:${mDel<-.0005?'#C23030':mDel>.0005?'#14803F':'#51648C'}">${mgPts(mDel)} on LY</span>`:(per==='q'?'last 90 days':''),'#7A4BC4'],bud?['Customers',`${e.bo} of ${e.bt}`,e.bt?P(e.bo/e.bt,0)+' have bought':'','#C47A1A']:['Customers',String(e.bo),`vs ${e.bt} last year`,'#C47A1A']];
   const tl=`<div class="xtiles">${tiles.map(([l,v,sb,c])=>`<div style="--tc:${c}"><small>${l}</small><b>${v}</b><em>${sb||'&nbsp;'}</em></div>`).join('')}</div>`;
   const ov=(h,a)=>`<div class="xov"><div class="xov-h"><span>Type</span><span>${h}</span><span>Status</span></div>${a.map(([l,t,p,c])=>`<div class="xov-r"><span class="il">${l}</span><span class="iv">${t}</span><span class="st"><span class="pill ${c}">${p}</span></span></div>`).join('')}</div>`;
   const totNeg=d.cats.filter(c=>c.gap<0).reduce((a,c)=>a+c.gap,0);
@@ -1875,12 +1888,12 @@ function entModal(dim,k){
     const DEF={k:'d',d:1},f=UI.mpf||'all',all=d.pdn.concat(d.pup).map(x=>{const[kk,t]=prodStatus(x.a,x.b,false);const s=D.rs.find(r=>r.dim===dim&&lc(r.k)===lc(k)&&r.sku===x.sku);return{...x,sk:kk,st:t,pc:x.b>0?x.a/x.b-1:null,buy:s?N(s.buyers_ytd):null,buyL:s&&s.buyers_lytd!=null?N(s.buyers_lytd):null,gpp:s&&N(s.ytd)>0?N(s.gp_ytd)/N(s.ytd):null};});
     const cnt={all:all.length,n:all.filter(x=>x.sk==='n').length,g:all.filter(x=>x.sk==='g').length,d:all.filter(x=>x.sk==='d').length,l:all.filter(x=>x.sk==='l').length};
     const rows=all.filter(x=>f==='all'||x.sk===f),l=lim('mpr',sortRows(rows,'pr',DEF,(x,key)=>({n:lc(x.n),k:x.st,a:x.a,b:x.b,d:x.d,pc:x.pc,buy:x.buy,gp:x.gpp})[key]),15);
-    body=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${xseg('ui.mpp',SPER.map(x=>[x[0],x[0]==='m'?'Month to date':x[1]]),d.pp)}</div>${xseg('ui.mpf',[['all','All',cnt.all],['n','New',cnt.n],['g','Growing',cnt.g],['d','Declining',cnt.d],['l','Lost',cnt.l]],f)}<div class="xboxi" style="margin-top:10px"><div class="xpr h"><span>${xth('pr','n','Product',DEF)}</span><span class="c">${xth('pr','k','Status',DEF)}</span><span class="n">${xth('pr','a',A,DEF,1)}</span><span class="n">${xth('pr','b','Last year',DEF,1)}</span><span class="n">${xth('pr','d','Change',DEF,1)}</span><span class="n">${xth('pr','pc','Change %',DEF,1)}</span><span class="n">${xth('pr','buy','Buyers',DEF,1)}</span><span class="n">${xth('pr','gp','GP %',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xpr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${esc(x.sku)} · ${esc(x.c)}</small></span><span class="c">${xpill(x.sk,x.st)}</span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${cl(x.d)}">${SJ(x.d)}</b></span><span class="n"><b class="${x.sk==='n'?'blue':cl(x.d)}">${x.sk==='n'?'New':x.pc==null?'–':SP(x.pc)}</b></span><span class="n">${x.buy==null?'–':`<b>${x.buy}</b>${x.buyL==null||x.buy===x.buyL?'':` <i class="${x.buy>x.buyL?'up':'dn'}">${x.buy>x.buyL?'▲ +':'▼ −'}${Math.abs(x.buy-x.buyL)}</i>`}`}</span><span class="n">${xgp(x.gpp)}</span></div>`).join(''):'<div class="xpr"><span>No products match.</span></div>'}${more('mpr',rows.length,15)}</div><p class="xnote">${SPN[d.pp][0].toUpperCase()+SPN[d.pp].slice(1)} against the same period last year. Buyers and GP % are for the year to date; the arrow shows buyers up or down on last year. Products with a change under J$5K are left out.</p>`;}
+    body=`<div class="xbar two" style="padding:0;margin:0 0 10px">${ddS('mpp','Period','ui.mpp',SPER.map(x=>[x[0],x[0]==='m'?'Month to date':x[1]]),d.pp)}</div>${xseg('ui.mpf',[['all','All',cnt.all],['n','New',cnt.n],['g','Growing',cnt.g],['d','Declining',cnt.d],['l','Lost',cnt.l]],f)}<div class="xboxi" style="margin-top:10px"><div class="xpr h"><span>${xth('pr','n','Product',DEF)}</span><span class="c">${xth('pr','k','Status',DEF)}</span><span class="n">${xth('pr','a',A,DEF,1)}</span><span class="n">${xth('pr','b','Last year',DEF,1)}</span><span class="n">${xth('pr','d','Change',DEF,1)}</span><span class="n">${xth('pr','pc','Change %',DEF,1)}</span><span class="n">${xth('pr','buy','Buyers',DEF,1)}</span><span class="n">${xth('pr','gp','GP %',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xpr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${esc(x.sku)} · ${esc(x.c)}</small></span><span class="c">${xpill(x.sk,x.st)}</span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${cl(x.d)}">${SJ(x.d)}</b></span><span class="n"><b class="${x.sk==='n'?'blue':cl(x.d)}">${x.sk==='n'?'New':x.pc==null?'–':SP(x.pc)}</b></span><span class="n">${x.buy==null?'–':`<b>${x.buy}</b>${x.buyL==null||x.buy===x.buyL?'':` <i class="${x.buy>x.buyL?'up':'dn'}">${x.buy>x.buyL?'+':'−'}${Math.abs(x.buy-x.buyL)}</i>`}`}</span><span class="n">${xgp(x.gpp)}</span></div>`).join(''):'<div class="xpr"><span>No products match.</span></div>'}${more('mpr',rows.length,15)}</div><p class="xnote">${SPN[d.pp][0].toUpperCase()+SPN[d.pp].slice(1)} against the same period last year. Buyers and GP % are for the year to date; the +/− number shows buyers up or down on last year. Products with a change under J$5K are left out.</p>`;}
   else{
     const DEF={k:'b',d:-1},months=Math.max(1,D.curM-1+(N(D.meta.wd_total)?N(D.meta.wd_elapsed)/N(D.meta.wd_total):0));
-    const rows=nbL.map(x=>{const ny=X.ny.get(x.cid),it=ny?ny.items.sort((p,q)=>q[0]-p[0]):[],g=X.gp.get(x.cid);return{...x,usual:ny?ny.usual:null,buys:it.slice(0,2).map(i=>{const s=D.skuBy.get(i[1]);return s?shortName(s.d):i[1];}),rest:it.slice(2,14).map(i=>{const s=D.skuBy.get(i[1]);return(s?shortName(s.d):i[1])+' · '+J(i[0])+' a month';}),more:Math.max(0,it.length-2),avg:g?g.ytd/months:null};});
+    const rows=nbL.map(x=>{const ny=X.ny.get(x.cid),it=ny?ny.items.sort((p,q)=>q[0]-p[0]):[],g=X.gp.get(x.cid);return{...x,usual:ny?ny.usual:null,buys:it.slice(0,2).map(i=>{const s=D.skuBy.get(i[1]);return s?shortName(s.d):i[1];}),rest:it.slice(2,10).map(i=>{const s=D.skuBy.get(i[1]);return(s?shortName(s.d):i[1])+' | '+J(i[0])+'/mo';}),more:Math.max(0,it.length-2),avg:g?g.ytd/months:null};});
     const l=lim('mnb',sortRows(rows,'nb',DEF,(x,key)=>({n:lc(x.n),t:x.t,b:x.b,usual:x.usual==null?x.avg:x.usual,last:x.last||''})[key]),15);
-    body=`${xseg('ui.nbw',[['p',bud?'This month':'This period'],['30','Last 30 days'],['90','3 months'],['180','6 months']],nbw)}<div class="xboxi" style="margin-top:10px"><div class="xcu nbr h"><span>${xth('nb','n','Customer',DEF)}</span><span>${xth('nb','t',bud?'Tier':'Type',DEF)}</span><span class="n">${xth('nb','b',nbw==='p'?B:'Last year',DEF,1)}</span><span class="n">${xth('nb','usual','Avg month',DEF,1)}</span><span>Usually buys</span><span class="n">${xth('nb','last','Last order',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xcu nbr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b></span><span><i class="xtier">${esc(x.t||'–')}</i></span><span class="n"><b>${J(x.b)}</b></span><span class="n">${x.usual!=null?J(x.usual):x.avg!=null?J(x.avg):'–'}</span><span class="usu">${x.buys.length?x.buys.map(esc).join(', ')+(x.more?` <em class="xmore" tabindex="0" data-tip="${esc('Also usually buys\n- '+x.rest.join('\n- ')+(x.more>x.rest.length?'\n- and '+(x.more-x.rest.length)+' smaller ones':''))}">+${x.more} more</em>`:''):'<em>No product history</em>'}</span><span class="n">${daysAgo(x.last)}</span></div>`).join(''):'<div class="xcu nbr"><span>Everyone with a target has bought.</span></div>'}${more('mnb',rows.length,15)}</div><p class="xnote">${nbw!=='p'?`Customers who bought in these categories before but have not ordered in the last ${nbw==='30'?'30 days':nbw==='90'?'3 months':'6 months'}. The amount is what they bought last year.`:bud?'Avg month is what they usually spend a month on the products they have not bought yet. Where there is no product history it is their average month in these categories this year.':''}</p>`;}
+    body=`${xseg('ui.nbw',[['p',bud?'This month':'This period'],['30','Last 30 days'],['90','3 months'],['180','6 months']],nbw)}<div class="xboxi" style="margin-top:10px"><div class="xcu nbr h"><span>${xth('nb','n','Customer',DEF)}</span><span>${xth('nb','t',bud?'Tier':'Type',DEF)}</span><span class="n">${xth('nb','b',nbw==='p'?B:'Last year',DEF,1)}</span><span class="n">${xth('nb','usual','Avg month',DEF,1)}</span><span>Usually buys</span><span class="n">${xth('nb','last','Last order',DEF,1)}</span></div>${l.length?l.map(x=>`<div class="xcu nbr"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b></span><span><i class="xtier">${esc(x.t||'–')}</i></span><span class="n"><b>${J(x.b)}</b></span><span class="n">${x.usual!=null?J(x.usual):x.avg!=null?J(x.avg):'–'}</span><span class="usu">${x.buys.length?x.buys.map(esc).join(', ')+(x.more?` <em class="xmore" tabindex="0" data-tip="${esc('Also usually buys\n'+x.rest.join('\n')+(x.more>x.rest.length?'\n+ '+(x.more-x.rest.length)+' more':''))}">+${x.more} more</em>`:''):'<em>No product history</em>'}</span><span class="n">${daysAgo(x.last)}</span></div>`).join(''):'<div class="xcu nbr"><span>Everyone with a target has bought.</span></div>'}${more('mnb',rows.length,15)}</div><p class="xnote">${nbw!=='p'?`Customers who bought in these categories before but have not ordered in the last ${nbw==='30'?'30 days':nbw==='90'?'3 months':'6 months'}. The amount is what they bought last year.`:bud?'Avg month is what they usually spend a month on the products they have not bought yet. Where there is no product history it is their average month in these categories this year.':''}</p>`;}
   const T=[['ov','Overview'],['ca','Categories',d.cats.length],['cu','Customers',d.custs.length],['pr','Products',d.pdn.length+d.pup.length],['nb','Not bought',nbL.length]];
   const tabs=`<div class="xtabs">${T.map(([v,l,n])=>`<button type="button" data-set="ui.mtab" data-val="${v}" aria-pressed="${v===tab}">${l}${n!=null?`<em>${n}</em>`:''}</button>`).join('')}</div>`;
   const id=(dim==='rep'?'rp|':'ar|area|')+e.k,isRep=dim==='rep',amt=J(Math.abs(e.gap));
@@ -1965,12 +1978,13 @@ function vProd(){
   const u=UI.prod,cs=new Set(scopeCats()),lm=D.lastYm,ytdM=u.mode==='ytd',mtdM=u.mode==='mtd',wt0=N(D.meta.wd_total),frac=wt0?Math.min(1,Math.max(.05,N(D.meta.wd_elapsed)/wt0)):1,floor=ytdM?S.t.declMin*.5:mtdM?S.t.declMin/12*frac:S.t.declMin/12;
   let rows=D.skuAll.filter(s=>cs.has(s.c)).map(s=>{const m1=skuMon(s,mtdM?D.curYm:lm),m0=(mtdM?[0,1,2]:[1,2,3]).map(k=>skuMon(s,ymAdd(lm,-k))),prior=m0.reduce((a,r)=>a+N(r&&r.rev),0)/3*(mtdM?frac:1),ly=N(s.ly_rev),ytd=N(s.ytd_rev);
     const a=ytdM?ytd:N(m1&&m1.rev),b=ytdM?ly:prior,gp=ytdM?N(s.ytd_gp):N(m1&&m1.gp),qty=ytdM?N(s.ytd_qty):N(m1&&m1.qty);
-    const[k,t]=prodStatus(a,b,!!s.first_sale&&(ytdM?ly<=0:prior<=0));return{s,a,b,k,t,d:a-b,pc:b>0?a/b-1:null,gpp:a>0?gp/a:null,qty,ina:!isAct(s)};})
+    const[k,t]=prodStatus(a,b,!!s.first_sale&&(ytdM?ly<=0:prior<=0));const gpThen=ytdM?div(N(s.ly_gp),ly):div(m0.reduce((x,r)=>x+N(r&&r.gp),0),m0.reduce((x,r)=>x+N(r&&r.rev),0)),gpNow=a>0?gp/a:null;
+    return{s,a,b,k,t,d:a-b,pc:b>0?a/b-1:null,gpp:gpNow,gpd:gpNow!=null&&gpThen!=null?gpNow-gpThen:null,qty,ina:!isAct(s)};})
     .filter(r=>Math.max(r.a,r.b)>=floor&&qmatch(u.q,r.s.sku,r.s.d,r.s.c)&&(!r.ina||r.k==='l')); // inactive products only show as Lost
   const cnt={a:rows.filter(r=>!r.ina).length,n:rows.filter(r=>r.k==='n').length,g:rows.filter(r=>r.k==='g').length,d:rows.filter(r=>r.k==='d').length,l:rows.filter(r=>r.k==='l').length};
   const shown=rows.filter(r=>u.st==='all'?!r.ina:r.k===u.st);
   const hdr=`<div class="xr xr2p h"><span>Product</span><span class="c">Status</span><span class="n">Sales</span><span class="n">Cases</span><span class="n">Margin</span><span class="n">${ytdM?'vs last year':mtdM?'vs normal so far':'vs normal'}</span><span class="n">${ytdM?'Last year':mtdM?'Normal so far':'Normal month'}</span></div>`;
-  const row=r=>`<div class="xr xr2p" role="button" tabindex="0" data-open="pd|${esc(r.s.sku)}"><span class="nm"><b>${esc(shortName(r.s.d))}</b><small>${esc(r.s.sku)}${r.ina?' · no longer active':''}</small></span><span class="c">${xpill(r.k,r.t)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.qty?q1(r.qty):'–'}</span><span class="n">${xgp(r.gpp)}</span><span class="n"><b class="${r.k==='n'?'blue':cl(r.d)}">${r.k==='n'?'New':r.k==='l'?'No sales':SP(r.pc)}</b></span><span class="n">${r.b?J(r.b):'–'}</span></div>`;
+  const row=r=>`<div class="xr xr2p" role="button" tabindex="0" data-open="pd|${esc(r.s.sku)}"><span class="nm"><b>${esc(shortName(r.s.d))}</b><small>${esc(r.s.sku)}${r.ina?' · no longer active':''}</small></span><span class="c">${xpill(r.k,r.t)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.qty?q1(r.qty):'–'}</span><span class="n">${xgp(r.gpp)}${r.gpd==null?'':`<small class="${r.gpd>.0005?'up':r.gpd<-.0005?'dn':''}">${mgPts(r.gpd)}</small>`}</span><span class="n"><b class="${r.k==='n'?'blue':cl(r.d)}">${r.k==='n'?'New':r.k==='l'?'No sales':SP(r.pc)}</b></span><span class="n">${r.b?J(r.b):'–'}</span></div>`;
   const body=scopeCats().map(c=>{const l=shown.filter(r=>r.s.c===c).sort((a,b)=>u.st==='g'||u.st==='n'?b.d-a.d:a.d-b.d);if(!l.length)return'';const key='pc:'+c,show=UI.all[key]?l:l.slice(0,8),t=l.reduce((x,r)=>x+r.a,0);
     return`<div class="xbox"><div class="xvh" style="--cc:${catCol(c)}"><span class="vi">${esc(c.slice(0,2))}</span><div><h3>${esc(c)}</h3><p>${esc(cmOf(c))}</p></div><div class="xr2"><span><small>Sales ${ytdM?'this year':mtdM?'this month':'last month'}</small><b>${J(t)}</b></span><span><small>Products</small><b>${l.length}</b></span><span><small>Declining</small><b>${l.filter(r=>r.k==='d').length}</b></span></div></div><div class="xscroll">${hdr}${show.map(row).join('')}</div>${l.length>8?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${l.length} products in ${esc(c)}`}</button></div>`:''}</div>`;}).join('');
   return`<div class="hcard sal xpage" style="--acc:${COL.teal}"><header><div class="ht">${hic(COL.teal,'stock')}<div><h2>Products</h2><p>Every product with real sales for ${esc(scopeName())}, grouped by category. ${ytdM?'This year against last year to date.':mtdM?`${ymLabL(D.curYm)} so far against a normal month (the average of the last 3 full months), counted for the working days gone.`:`${ymLabL(lm)} against the average of the 3 months before it.`}</p></div></div></header>
@@ -2019,10 +2033,18 @@ function stCalc(cid,cat){
   if(f.last)msg+=` Last order was ${dAgoL(f.last)}.`;
   /* products, year to date */
   const pm=new Map();
-  sk.forEach(r=>{const x=pm.get(r.sku)||pm.set(r.sku,{sku:r.sku,c:r.c,a:0,b:0,gp:0,last:null}).get(r.sku);x.a+=N(r.ytd);x.b+=N(r.lytd);x.gp+=N(r.gp_ytd);if(r.last_sale&&(!x.last||r.last_sale>x.last))x.last=r.last_sale;});
+  sk.forEach(r=>{const x=pm.get(r.sku)||pm.set(r.sku,{sku:r.sku,c:r.c,a:0,b:0,gp:0,qa:0,qb:0,last:null}).get(r.sku);x.a+=N(r.ytd);x.b+=N(r.lytd);x.qa+=N(r.qty_ytd);x.qb+=N(r.qty_lytd);x.gp+=N(r.gp_ytd);if(r.last_sale&&(!x.last||r.last_sale>x.last))x.last=r.last_sale;});
   const prods=[...pm.values()].map(x=>{const s=D.skuBy.get(x.sku),[k,t]=storeStatus(x.a,x.b);return{...x,n:s?shortName(s.d):x.sku,d:x.a-x.b,pc:x.b>0?x.a/x.b-1:null,gpp:div(x.gp,x.a),sk:k,st:t};})
     .filter(x=>!(x.sk==='l'&&x.st==='No sales')&&Math.abs(x.d)>=1000);
   const cnt={all:prods.length,l:0,d:0,s:0,g:0,n:0};prods.forEach(x=>cnt[x.sk]++);
+  /* products that stores like this one commonly buy (a quarter or more of the category's stores, at least 5) and this store does not */
+  let gaps=[];
+  if(ok&&typeof PEN!=='undefined'&&PEN.state==='ok'){
+    const den=new Map();D.cust.forEach(r=>{if(N(r.ytd)>0)den.set(r.c,(den.get(r.c)||0)+1);});
+    const bs=new Map();PEN.rows.forEach(r=>{if(!cats.has(r.c))return;const x=bs.get(r.sku)||bs.set(r.sku,{sku:r.sku,c:r.c,b:0}).get(r.sku);x.b+=N(r.b1);});
+    const mine=new Set(sk.filter(r=>N(r.ytd)>=1000).map(r=>r.sku)),was=new Set(sk.filter(r=>N(r.lytd)>=1000).map(r=>r.sku));
+    gaps=[...bs.values()].filter(x=>x.b>=5&&x.b>=.25*(den.get(x.c)||1e9)&&!mine.has(x.sku)&&skuOk(x.sku)).map(x=>{const sx=D.skuBy.get(x.sku);return{...x,n:sx?shortName(sx.d):x.sku,share:Math.min(1,x.b/(den.get(x.c)||1)),was:was.has(x.sku)};}).sort((p,q)=>(q.was-p.was)||(q.b-p.b));
+  }
   const top=prods.filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,2);
   /* months */
   const Y=D.curY,m0=D.curM,T=[],L=[];
@@ -2042,7 +2064,7 @@ function stCalc(cid,cat){
   else if(tone==='green')todo=`Find out what is working here and see whether ${first} can add more products.`;
   else if(tone==='blue')todo=`A new store. Ask ${first} to make sure they come back for a second order.`;
   else todo=`Nothing urgent. Ask ${first} what else this store could be buying.`;
-  return{f,cats,ok,state:X.state,tone,head,msg,yp,mp,mpc,gap,ma,mb,mgap,hasT,tgap,tpc,hasTY,typc,dom,prods,cnt,T,L,tag,fell,todo,top,m0,Y,scope:cat?cat:scopeName()};
+  return{gaps,f,cats,ok,state:X.state,tone,head,msg,yp,mp,mpc,gap,ma,mb,mgap,hasT,tgap,tpc,hasTY,typc,dom,prods,cnt,T,L,tag,fell,todo,top,m0,Y,scope:cat?cat:scopeName()};
 }
 const stText=(cid,cat)=>{const c=stCalc(cid,cat);if(!c)return'';const f=c.f,L=[];
   L.push(`*${f.n}* (${[f.seg,f.area].filter(Boolean).join(', ')}): ${c.head}`);
@@ -2068,6 +2090,7 @@ function stChart(c){
   return`<svg viewBox="0 0 ${W+16} ${H+42}" width="100%" role="img" aria-label="Month by month, this year against last year">${g}${mk}</svg>`;
 }
 function stModal(cid,cat){
+  penLoad();
   const c=stCalc(cid,cat||'');if(!c)return'';
   const f=c.f,col=stTone[c.tone],gpm=div(f.gpm,f.mtd),gplm=div(f.gplm,f.lmtd),down=c.mgap<0,tn=hcol(f.n);
   const amt=c.hasT?SJ(c.tgap):SJ(c.mgap),lab=c.hasT?`${c.tgap<0?'Behind':'Ahead of'} target this month`:`${down?'Down':'Up'} on last year this month`,hd=c.hasT?c.tgap<0:down;
@@ -2076,10 +2099,11 @@ function stModal(cid,cat){
   const pace=`<div class="xpace">${stBar('This month','same days last year',f.mtd,f.lmtd,c.mpc==null?0:c.mpc,stTone[down?'red':'green'],'this month')}${stBar('This year','against last year',f.ytd,f.lytd,c.yp==null?0:c.yp,col)}</div>${c.hasTY?`<p class="xnote">Year to date target: ${J(f.ty)}. So far ${J(f.ytd)}, which is ${Math.round(c.typc*100)}% of it.</p>`:''}`;
   /* products */
   const DEF={k:'d',d:1},f2=UI.mpf||'all',list=c.prods.filter(x=>f2==='all'||x.sk===f2);
-  const sorted=sortRows(list,'stp',DEF,(x,k)=>({n:lc(x.n),k:STR[x.sk],a:x.a,b:x.b,d:x.d})[k]),key='stp',vis=UI.all[key]?sorted:sorted.slice(0,8);
-  const row=x=>`<div class="xsp"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${x.last?`last bought ${dAgoL(x.last)}`:esc(x.sku)}</small></span><span class="c">${xpill(x.sk,x.st)}</span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${x.sk==='n'?'blue':cl(x.d)}">${SJ(x.d)}</b></span></div>`;
+  const sorted=sortRows(list,'stp',DEF,(x,k)=>({n:lc(x.n),k:STR[x.sk],a:x.a,b:x.b,d:x.d,q:x.qa})[k]),key='stp',vis=UI.all[key]?sorted:sorted.slice(0,8);
+  const row=x=>`<div class="xsp xsc"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${x.last?`last bought ${dAgoL(x.last)}`:esc(x.sku)}</small></span><span class="c">${xpill(x.sk,x.st)}</span><span class="n"><b>${J(x.a)}</b></span><span class="n">${J(x.b)}</span><span class="n"><b class="${x.sk==='n'?'blue':cl(x.d)}">${SJ(x.d)}</b></span><span class="n">${x.qa||x.qb?`<b>${NF(x.qa)}</b>${x.qb>0?`<small class="${cl(x.qa-x.qb)}">${SP(x.qa/x.qb-1)}</small>`:'<small>new</small>'}`:'–'}</span></div>`;
   const prodBody=c.state==='loading'?'<p class="mtxt">Loading what this store buys…</p>':c.state==='err'?'<p class="mtxt">Could not load the product detail. Close this and try again.</p>':!c.prods.length?'<p class="mtxt">No product movement over J$1K to show.</p>':
-   `${xseg('ui.mpf',[['all','All',c.cnt.all],['l','Lost',c.cnt.l],['d','Declining',c.cnt.d],['g','Growing',c.cnt.g],['n','New',c.cnt.n]],f2)}<div class="xboxi" style="margin-top:10px"><div class="xsp h"><span>${xth('stp','n','Product',DEF)}</span><span class="c">${xth('stp','k','Status',DEF)}</span><span class="n">${xth('stp','a','Actual',DEF,1)}</span><span class="n">${xth('stp','b','Last year',DEF,1)}</span><span class="n">${xth('stp','d','Change',DEF,1)}</span></div>${vis.length?vis.map(row).join(''):'<div class="xsp"><span>No products match.</span></div>'}${sorted.length>8?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} products`}</button></div>`:''}</div><p class="xnote">Year to date against the same period last year. Changes under J$1K are left out.</p>`;
+   `${xseg('ui.mpf',[['all','All',c.cnt.all],['l','Lost',c.cnt.l],['d','Declining',c.cnt.d],['g','Growing',c.cnt.g],['n','New',c.cnt.n]],f2)}<div class="xboxi" style="margin-top:10px"><div class="xsp xsc h"><span>${xth('stp','n','Product',DEF)}</span><span class="c">${xth('stp','k','Status',DEF)}</span><span class="n">${xth('stp','a','Actual',DEF,1)}</span><span class="n">${xth('stp','b','Last year',DEF,1)}</span><span class="n">${xth('stp','d','Change',DEF,1)}</span><span class="n">${xth('stp','q','Cases',DEF,1)}</span></div>${vis.length?vis.map(row).join(''):'<div class="xsp xsc"><span>No products match.</span></div>'}${sorted.length>8?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} products`}</button></div>`:''}</div><p class="xnote">Year to date against the same period last year, cases with their change. Changes under J$1K are left out.</p>`;
+  const gapBody=!c.ok?'':!c.gaps.length?'':`<h5>Stores like this also buy</h5><div class="xboxi"><div class="xsp xgp h"><span>Product</span><span class="n">Stores buying it</span><span class="c">This store</span></div>${c.gaps.slice(0,6).map(x=>`<div class="xsp xgp"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${esc(x.sku)} · ${esc(x.c)}</small></span><span class="n"><b>${x.b}</b> <small>(${Math.round(x.share*100)}% of the category's stores)</small></span><span class="c">${xpill(x.was?'d':'s',x.was?'Stopped':'Never bought')}</span></div>`).join('')}</div><p class="xnote">Products that a quarter or more of the stores buying this category buy, and this store does not. Stopped means it bought them last year.</p>`;
   const chartBody=c.state==='loading'?'<p class="mtxt">Loading the monthly history…</p>':c.state==='err'?'<p class="mtxt">Could not load the monthly history.</p>':
    `<div class="xchart"><div class="xleg"><span><i style="background:#C9D2E6"></i>Last year</span><span><i style="background:#3B63D4"></i>This year</span><span><i style="background:#D63B3B"></i>30% or more below last year</span><span><i style="background:#1A8F4C"></i>15% or more above</span></div>${stChart(c)}</div><p class="xnote">${MONTHS[c.m0-1]} is the month so far, against the same days last year.</p>`;
   const id='st|'+cid+(cat?'|'+cat:''),note=NOTES()[id]||'',ref=esc(cid+(cat?'|'+cat:''));
@@ -2088,6 +2112,7 @@ function stModal(cid,cat){
     <div class="xtiles">${tiles.map(([l,v,s,cc])=>`<div style="--tc:${cc}"><small>${l}</small><b>${v}</b><em>${s||'&nbsp;'}</em></div>`).join('')}</div>
     <h5>Against last year</h5>${pace}
     <h5>What changed</h5>${prodBody}
+    ${gapBody}
     <h5>Month by month</h5>${chartBody}</div>
     <div class="mcol side"><h5>What to do</h5><p class="mtxt todo">${esc(c.todo)}</p><h5>Your notes</h5><textarea class="mnote" data-note="${esc(id)}" placeholder="Add a note, for example who you spoke to and what was agreed">${esc(note)}</textarea>
      <div class="xbtns"><button type="button" class="lnk big" data-sendstore="${ref}">Send to rep</button><button type="button" class="lnk big ghostl" data-copystore="${ref}">Copy as text</button></div><small class="mhint">The picture opens your share menu on a phone, or saves to your computer. Attach it in WhatsApp for ${esc((f.rep||'the rep').split(' ')[0])}.</small></div></div></div></div>`;
@@ -2137,8 +2162,8 @@ const segOk=(seg,v)=>v==='all'||(v==='kc'?(seg==='Key'||seg==='Chain'):seg===v);
 function penLoad(){
   if(PEN.state!=='idle')return;
   PEN.state='loading';
-  rest('cmd_prod_pen','select=*').then(a=>{PEN.rows=a.filter(r=>skuOk(r.sku));PEN.state='ok';}).catch(()=>{PEN.state='err';})
-    .finally(()=>{if(S.tab==='sales'&&curSeg('sales')==='pnt'||String(UI.modal||'').startsWith('pn|'))render();});
+  Promise.all([rest('cmd_prod_pen','select=*'),rest('cmd_store_pen','select=*').catch(()=>[])]).then(([a,b])=>{PEN.rows=a.filter(r=>skuOk(r.sku));PEN.sp=b;PEN.state='ok';}).catch(()=>{PEN.state='err';})
+    .finally(()=>{if(S.tab==='sales'&&curSeg('sales')==='pnt'||/^(pn|sc|st)\|/.test(String(UI.modal||'')))render();});
 }
 function penLoadSku(sku){
   const k='p|'+sku;if(STC[k])return STC[k];
@@ -2180,6 +2205,7 @@ function vPenet(){
   const u=UI.pn,head=`<header><div class="ht">${hic('#2FA3B8','sales')}<div><h2>Penetration</h2><p>How many stores buy each product, this year against last year. Tap a product to see who stopped and who to ask.</p></div></div></header>`;
   if(PEN.state==='err')return`<div class="hcard sal xpage" style="--acc:#2FA3B8">${head}<div class="empty" style="margin:6px 22px 0">Could not read the penetration numbers. Try Refresh.</div></div>${extraModal()}`;
   if(PEN.state!=='ok')return`<div class="hcard sal xpage" style="--acc:#2FA3B8">${head}<div class="empty" style="margin:6px 22px 0">Loading the product detail…</div></div>${extraModal()}`;
+  if(u.view==='s')return vPenStore(head);
   const cats=scopeCats(),areas=['All',...[...new Set(PEN.rows.filter(r=>cats.includes(r.c)).map(r=>r.area||'Unassigned'))].sort()];
   let rows=penRows();if(u.cat!=='All'&&cats.includes(u.cat))rows=rows.filter(r=>r.c===u.cat);
   rows=rows.filter(r=>qmatch(u.q,r.sku,r.n,r.c));
@@ -2196,7 +2222,7 @@ function vPenet(){
   const sub=[u.cat==='All'?(cats.length>1?'All categories':cats[0]):u.cat,u.area==='All'?'All areas':tc(u.area)].join(' · ');
   const body=`<div class="xbox"><div class="xvh" style="--cc:#1E8CA3"><span class="vi">PN</span><div><h3>All products</h3><p>${esc(sub)}</p></div><div class="xr2 xl"><span><small>Stores buying this year</small><b>${NF(sy.size)}</b><em>bought anything</em></span><span><small>Last year</small><b>${NF(sl.size)}</b><em>same period</em></span><span><small>Change</small><b class="${cl(sy.size-sl.size)}">${sy.size-sl.size>0?'+':sy.size-sl.size<0?'−':''}${NF(Math.abs(sy.size-sl.size))}</b><em>stores</em></span><span><small>Products losing stores</small><b>${losing}</b><em>of ${shown.length} products</em></span></div></div><div class="xscroll">${hdr}${vis.map(row).join('')}</div>${sorted.length>25?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} products`}</button></div>`:''}<p class="xnote" style="padding:10px 20px">The numbers in the banner are stores, each counted once however many products they buy. A product's buyers are stores with at least J$1K of that product. Penetration is buyers as a share of the stores that buy anything in that category. Cases are the cases sold. All year to date against the same period last year. Products under J$100K are left out.</p></div>`;
   return`<div class="hcard sal xpage" style="--acc:#2FA3B8">${head}
-   ${xbar(search('pn_q',u.q,'Search product'),xseg('ui.pn.st',[['all','All',cnt.a],['l','Losing stores',cnt.l],['g','Gaining stores',cnt.g],['o','Smaller orders',cnt.o],['n','New',cnt.n]],u.st))}
+   ${xbar(xseg('ui.pn.view',[['p','By product'],['s','By store']],u.view),search('pn_q',u.q,'Search product'),xseg('ui.pn.st',[['all','All',cnt.a],['l','Losing stores',cnt.l],['g','Gaining stores',cnt.g],['o','Smaller orders',cnt.o],['n','New',cnt.n]],u.st))}
    <div class="xbar two">${cats.length>1?ddS('pcat','Category','ui.pn.cat',['All',...cats].map(a=>[a,a==='All'?'All categories':a]),u.cat):''}${ddS('parea','Area','ui.pn.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area)}${ddS('pseg','Who','ui.pn.seg',[['all','All customers'],['kc','Key + Chain'],['Key','Key only'],['Chain','Chain only']],u.seg)}</div>
    ${shown.length?body:`<div class="empty" style="margin:6px 22px 0">No products match.</div>`}</div>${extraModal()}`;
 }
@@ -2247,7 +2273,7 @@ function penModal(sku){
   const TABS={stop:c.stop,nyb:c.nyb,still:c.still,new:c.neu};
   const CFG={stop:['Last bought','Last year',r=>dAgoL(r.last),r=>J(r.l),r=>r.last||'',r=>r.l],nyb:['Last bought','Usually a month',r=>r.last?dAgoL(r.last):'–',r=>J(r.avg),r=>r.last||'',r=>r.avg],still:['This year','Last year',r=>J(r.y),r=>J(r.l),r=>r.y,r=>r.l],new:['Last bought','This year',r=>dAgoL(r.last),r=>J(r.y),r=>r.last||'',r=>r.y]}[tab];
   const DEF={k:'c4',d:-1},key='pnl',list=sortRows(TABS[tab],'pnl',DEF,(r,k)=>({n:lc(r.n),rep:lc(r.rep),c3:CFG[4](r),c4:CFG[5](r)})[k]),vis=UI.all[key]?list:list.slice(0,8);
-  const lrow=r=>`<div class="xsp xpl"><span class="nm"><b>${esc(r.n)}</b><small>${esc(tc(r.area))}</small></span><span>${esc(r.rep||'–')}</span><span class="n">${CFG[2](r)}</span><span class="n"><b>${CFG[3](r)}</b></span></div>`;
+  const lrow=r=>`<div class="xsp xpl"><span class="nm"><b title="${esc(r.n)}">${esc(r.n)}</b><small>${esc(tc(r.area))} · ${esc(r.cid)}</small></span><span>${esc(r.rep||'–')}</span><span class="n">${CFG[2](r)}</span><span class="n"><b>${CFG[3](r)}</b></span></div>`;
   const who=c.state==='loading'?'':`${xseg('ui.pnt',[['stop','Stopped buying',c.stop.length],['nyb','Not yet bought',c.nyb.length],['still','Still buying',c.still.length],['new','New',c.neu.length]],tab)}<div class="xboxi" style="margin-top:10px"><div class="xsp xpl h"><span>${xth('pnl','n','Store',DEF)}</span><span>${xth('pnl','rep','Rep',DEF)}</span><span class="n">${xth('pnl','c3',CFG[0],DEF,1)}</span><span class="n">${xth('pnl','c4',CFG[1],DEF,1)}</span></div>${vis.length?vis.map(lrow).join(''):'<div class="xsp xpl"><span>No stores here.</span></div>'}${list.length>8?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${list.length} stores`}</button></div>`:''}</div>`;
   const id='pn|'+sku,note=NOTES()[id]||'';
   return`<div class="mback"><div class="modal wide" role="dialog" aria-modal="true" aria-label="${esc(c.n)}" style="--ftc:${col}"><div class="mhd"><span class="ti xti" style="background:${hcol(c.n)}">${esc(ini(c.n))}</span><div class="mht"><div class="mtags"><span class="ty">Product</span></div><h3>${esc(c.n)}</h3><div class="xrep">${esc(x.c)} · ${esc(sku)} · ${esc(c.scope)}</div></div><div class="mam"><small>${lab}</small><b class="${dn?'dn':c.db>0?'up':''}">${amt}</b></div><button type="button" class="mx" data-mclose="1" aria-label="Close">✕</button></div>
@@ -2298,6 +2324,29 @@ async function penPng(sku){
   const X=penLoadSku(sku);if(X.state==='loading'){toast('Still loading this product. Try again in a moment.');return;}
   const s=penSvg(sku);if(!s)return;const c=penCalc(sku);
   await svgPng(s.svg,s.w,s.h,`${c.n.replace(/[^A-Za-z0-9]+/g,'-')}-brief-${D.max}.png`,`${c.n} brief`);
+}
+
+/* ---------- BY STORE: how wide a range each store buys, against the stores like it ---------- */
+function vPenStore(head){
+  const u=UI.pn,cats=scopeCats(),cs=new Set(u.cat!=='All'&&cats.includes(u.cat)?[u.cat]:cats),m=new Map();
+  const info=new Map();D.cust.forEach(r=>{if(!info.has(r.cid))info.set(r.cid,r);});
+  (PEN.sp||[]).forEach(r=>{if(!cs.has(r.c)||!info.has(r.cid))return;const x=m.get(r.cid)||m.set(r.cid,{cid:r.cid,n1:0,n0:0,lost:0,nw:0,cm:0,c1:0}).get(r.cid);x.n1+=r.n1;x.n0+=r.n0;x.lost+=r.lost;x.nw+=r.new;x.cm+=r.common;x.c1+=r.common1;});
+  const areas=['All',...new Set([...m.values()].map(x=>(info.get(x.cid).area||'Unassigned')))].sort();
+  let rows=[...m.values()].map(x=>{const r=info.get(x.cid);return{...x,n:tc(r.cn),rep:r.rep||'',area:r.area||'Unassigned',seg:r.seg||'',gap:Math.max(0,x.cm-x.c1),rng:x.cm?x.c1/x.cm:null,dn:x.n1-x.n0};})
+    .filter(x=>x.n1+x.n0>0&&(u.area==='All'||x.area===u.area)&&segOk(x.seg,u.seg)&&qmatch(u.q,x.n,x.cid,x.rep,x.area));
+  const cnt={a:rows.length,l:rows.filter(x=>x.lost>=2||x.dn<=-2).length,g:rows.filter(x=>x.gap>=3).length,w:rows.filter(x=>x.rng!=null&&x.rng>=.75).length};
+  const shown=rows.filter(x=>u.sst==='all'||(u.sst==='l'&&(x.lost>=2||x.dn<=-2))||(u.sst==='g'&&x.gap>=3)||(u.sst==='w'&&x.rng!=null&&x.rng>=.75));
+  const DEFS={k:'gap',d:-1},th=(k,l,cls,num)=>`<span class="${cls||''}">${xth('pns',k,l,DEFS,num)}</span>`;
+  const sorted=sortRows(shown,'pns',DEFS,(x,k)=>({n:lc(x.n),area:lc(x.area),rng:x.rng==null?-1:x.rng,n1:x.n1,n0:x.n0,lost:x.lost,gap:x.gap})[k]),key='pens',vis=UI.all[key]?sorted:sorted.slice(0,25);
+  const hdr=`<div class="xr xr2q h">${th('n','Store')}${th('area','Area')}${th('rng','Range','n',1)}${th('n1','Products','n',1)}${th('n0','Last year','n',1)}${th('lost','Stopped','n',1)}${th('gap','Not yet buying','n',1)}</div>`;
+  const row=x=>`<div class="xr xr2q" role="button" tabindex="0" data-open="sc|${esc(x.cid)}"><span class="nm"><b title="${esc(x.n)}">${esc(x.n)}</b><small>${esc(x.rep||'No rep')} · ${esc(x.cid)}</small></span><span class="ar">${esc(tc(x.area))}</span><span class="n">${x.rng==null?'–':`<b>${x.c1} of ${x.cm}</b><span class="pbar"><i style="width:${Math.round(x.rng*100)}%;background:${x.rng>=.75?'#1A8F4C':x.rng>=.4?'#3B63D4':'#C47A1A'}"></i></span>`}</span><span class="n"><b>${x.n1}</b><small class="${cl(x.dn)}">${x.dn?(x.dn>0?'+':'−')+Math.abs(x.dn):'no change'}</small></span><span class="n">${x.n0||'–'}</span><span class="n">${x.lost?`<b class="dn">${x.lost}</b>`:'–'}</span><span class="n">${x.gap?`<b>${x.gap}</b>`:'–'}</span></div>`;
+  const sub=[u.cat==='All'?(cats.length>1?'All categories':cats[0]):u.cat,u.area==='All'?'All areas':tc(u.area)].join(' · ');
+  const avg=shown.filter(x=>x.rng!=null).reduce((a,x)=>a+x.rng,0)/Math.max(1,shown.filter(x=>x.rng!=null).length),stopped=shown.reduce((a,x)=>a+x.lost,0);
+  const body=`<div class="xbox"><div class="xvh" style="--cc:#1E8CA3"><span class="vi">PN</span><div><h3>All stores</h3><p>${esc(sub)}</p></div><div class="xr2 xl"><span><small>Stores</small><b>${NF(shown.length)}</b><em>buying this range</em></span><span><small>Average range</small><b>${Math.round(avg*100)}%</b><em>of the common products</em></span><span><small>Products stopped</small><b>${NF(stopped)}</b><em>across these stores</em></span><span><small>Stores that dropped</small><b>${cnt.l}</b><em>2 or more products</em></span></div></div><div class="xscroll">${hdr}${vis.map(row).join('')}</div>${sorted.length>25?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} stores`}</button></div>`:''}<p class="xnote" style="padding:10px 20px">Products are the ones a store buys with at least J$1K this year. Common products are the ones a quarter or more of the stores buying that category buy. Range is how many of those this store buys. Not yet buying is the rest. Tap a store to see which products and the cases.</p></div>`;
+  return`<div class="hcard sal xpage" style="--acc:#2FA3B8">${head}
+   ${xbar(xseg('ui.pn.view',[['p','By product'],['s','By store']],u.view),search('pn_q',u.q,'Search store, rep or ID'),xseg('ui.pn.sst',[['all','All',cnt.a],['l','Dropped products',cnt.l],['g','Room to grow',cnt.g],['w','Full range',cnt.w]],u.sst))}
+   <div class="xbar two">${cats.length>1?ddS('pcat','Category','ui.pn.cat',['All',...cats].map(a=>[a,a==='All'?'All categories':a]),u.cat):''}${ddS('parea','Area','ui.pn.area',areas.map(a=>[a,a==='All'?'All areas':a]),u.area)}${ddS('pseg','Who','ui.pn.seg',[['all','All customers'],['kc','Key + Chain'],['Key','Key only'],['Chain','Chain only']],u.seg)}</div>
+   ${shown.length?body:`<div class="empty" style="margin:6px 22px 0">No stores match.</div>`}</div>${extraModal()}`;
 }
 
 /* ---------- STOCK: reorder, excess stock, and every active product with its price and margin ---------- */
@@ -2571,7 +2620,7 @@ function pdModal(sku){
   const T=[['stop','Stopped buying',c.ok?c.pen.stop.length:0],['less','Buying less',c.less.length],['more','Buying more',c.more.length],['new','New',c.ok?c.pen.neu.length:0]];
   const src={stop:c.ok?c.pen.stop:[],less:c.less,more:c.more,new:c.ok?c.pen.neu:[]}[tab]||[];
   const DEF={k:'df',d:tab==='more'||tab==='new'?-1:1},key='pdl',list=sortRows(src.map(r=>({...r,df:r.y-r.l})),'pdl',DEF,(r,k)=>({n:lc(r.n),rep:lc(r.rep),y:r.y,l:r.l,df:r.df})[k]),vis=UI.all[key]?list:list.slice(0,8);
-  const lrow=r=>`<div class="xsp xpl"><span class="nm"><b>${esc(r.n)}</b><small>${esc(tc(r.area))}</small></span><span>${esc(r.rep||'–')}</span><span class="n"><b>${J(r.y)}</b><small class="${cl(r.df)}">${SJ(r.df)}</small></span><span class="n">${J(r.l)}</span></div>`;
+  const lrow=r=>`<div class="xsp xpl"><span class="nm"><b title="${esc(r.n)}">${esc(r.n)}</b><small>${esc(tc(r.area))} · ${esc(r.cid)}</small></span><span>${esc(r.rep||'–')}</span><span class="n"><b>${J(r.y)}</b><small class="${cl(r.df)}">${SJ(r.df)}</small></span><span class="n">${J(r.l)}</span></div>`;
   const who=c.pen&&c.pen.state==='loading'?'<p class="mtxt">Loading the stores…</p>':c.pen&&c.pen.state==='err'?'<p class="mtxt">Could not load the stores. Close this and try again.</p>':
     `${xseg('ui.pdt',T,tab)}<div class="xboxi" style="margin-top:10px"><div class="xsp xpl h"><span>${xth('pdl','n','Store',DEF)}</span><span>${xth('pdl','rep','Rep',DEF)}</span><span class="n">${xth('pdl','y','This year',DEF,1)}</span><span class="n">${xth('pdl','l','Last year',DEF,1)}</span></div>${vis.length?vis.map(lrow).join(''):'<div class="xsp xpl"><span>No stores here.</span></div>'}${skMore(key,list.length,'stores',8)}</div><p class="xnote">Stores with at least J$1K of this product, this year to date against last year to date.</p>`;
   const lab=c.k==='n'?'New this period':c.d<0?`Down on ${c.then}`:c.d>0?`Up on ${c.then}`:'About the same';
@@ -2854,7 +2903,7 @@ function vReturns(){
 }
 
 /* ===== shell ===== */
-const NAV=[['today','Today'],['orders','Orders'],['sales','Sales'],['stock','Stock'],['margin','GP margin']];
+const NAV=[['today','Today'],['orders','Orders'],['sales','Sales'],['stock','Stock'],['margin','GP margin & returns']];
 const SEGS={orders:[['open','Open orders']],sales:[['reps','Reps'],['stores','Stores'],['prod','Products'],['pnt','Penetration']],
   stock:[['all','All products'],['low','Reorder'],['slow','Excess stock']],margin:[['gp','Margin'],['ret','Returns']]};
 const VIEWS={today:vToday,'orders.open':vOrders,'sales.pnt':vPenet,'sales.stores':vStores,'sales.prod':vProd,'sales.reps':vReps,'stock.low':vReorder,'stock.slow':vExcess,'stock.all':vAllProd,'margin.gp':vMargin,'margin.ret':vReturns};
@@ -2867,7 +2916,7 @@ function segCounts(X){
   const ordN=new Set([...X.below,...X.low].map(l=>l.ord)).size,cs=new Set(scopeCats()),sl=X.slipNeg.length;
   return{fix:ordN,slip:sl,gp:sl,bo:X.bo.length,low:X.out.length+X.lowStock.length,slow:X.slow.length,ret:X.retBig.length,prod:X.decl.length,stores:keyDown(new Set(scopeCats())).length};
 }
-const TITLES={today:'Today',orders:'Orders',sales:'Sales',stock:'Stock',margin:'GP margin'};
+const TITLES={today:'Today',orders:'Orders',sales:'Sales',stock:'Stock',margin:'GP margin & returns'};
 const SUBS={today:'The most urgent things for your categories, and where to start',orders:'What is on hold, shipping or waiting on stock, and which orders need moving',sales:'Who is down, which products, who has not bought, and a brief for each rep',stock:'What is running out and what is not moving',margin:'Why margin moves, and what is coming back'};
 function render(){
   const app=$('#app');
@@ -2966,7 +3015,7 @@ function csvOut(w){
   if(window.self!==window.top)sb.auth.getSession().then(()=>{if(!window.DFL_PROFILE)go();}); /* framed: the guard stands down */})();
 async function refreshOpen(){ // keep open orders current without reloading the history
   try{const rows=await rest('rpc/cmd_open_orders',`select=${OPEN_COLS}`);D.open=rows;
-    D.lines=rows.map(r=>{const c=foldC(r.item_class),p=N(r.unit_price),uc=N(r.unit_cost),q=N(r.open_qty);return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson),area:r.sales_area||'–',dt:r.order_date,val:q*p,gp:q*(p-uc),gpp:p>0?(p-uc)/p:null,zero:p<=0,nocost:uc<=0,seg:D.keySeg.get(r.customer_id)||''};}).filter(l=>D.catSet.has(l.c));render();}catch(e){}
+    D.lines=rows.map(r=>{const c=foldC(r.item_class),p=N(r.unit_price),uc=N(r.unit_cost),q=N(r.open_qty);return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson,r.customer_id),area:r.sales_area||'–',dt:r.order_date,val:q*p,gp:q*(p-uc),gpp:p>0?(p-uc)/p:null,zero:p<=0,nocost:uc<=0,seg:D.keySeg.get(r.customer_id)||''};}).filter(l=>D.catSet.has(l.c));render();}catch(e){}
 }
 
 /* ===== look-up box (order, customer, product, rep) ===== */
@@ -3007,11 +3056,13 @@ document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closes
 
 /* hover / focus / tap tooltip. Every title="" and every chart <title> is turned into the same themed pop-over; lines that start with "- " become bullets. */
 (function(){let tb=null;const hide=()=>{if(tb){tb.remove();tb=null;}};
-const tipOf=t=>{const L=String(t).split('\n').map(x=>x.trim()).filter(Boolean),ul=[];let h='';
-  L.forEach(x=>{if(/^[-•]\s/.test(x))ul.push(`<li>${esc(x.replace(/^[-•]\s+/,''))}</li>`);else{if(ul.length){h+=`<ul>${ul.splice(0).join('')}</ul>`;}h+=`<p>${esc(x)}</p>`;}});
-  if(ul.length)h+=`<ul>${ul.join('')}</ul>`;
-  if(!h.includes('<ul>')&&L.length>2){h=`<p>${esc(L[0])}</p><ul>${L.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;}
-  return h;};
+const tipOf=t=>{const L=String(t).split('\n').map(x=>x.trim()).filter(Boolean);let h='',rows=[];
+  const flush=()=>{if(rows.length){h+=`<div class="tl">${rows.join('')}</div>`;rows=[];}};
+  L.forEach((x,i)=>{
+    if(x.includes(' | ')){const[n,v]=x.split(' | ');rows.push(`<span class="tr"><span>${esc(n)}</span><b>${esc(v)}</b></span>`);}
+    else if(/^[-•]\s/.test(x)){rows.push(`<span class="tr"><span>${esc(x.replace(/^[-•]\s+/,''))}</span></span>`);}
+    else{flush();h+=i===0&&L.length>1?`<p class="th">${esc(x)}</p>`:`<p>${esc(x)}</p>`;}});
+  flush();return h;};
 const find=t=>{let el=t.closest&&t.closest('[title],[data-tip]');
   if(el){if(el.hasAttribute('title')){const v=el.getAttribute('title');el.removeAttribute('title');if(v)el.setAttribute('data-tip',v);}return el.getAttribute('data-tip')?el:null;}
   const sv=t.closest&&t.closest('svg *');if(sv){const ti=[...sv.children].find(c=>c.tagName&&c.tagName.toLowerCase()==='title');if(ti){sv.setAttribute('data-tip',ti.textContent);ti.remove();return sv;}}
