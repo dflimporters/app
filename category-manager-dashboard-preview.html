@@ -988,6 +988,7 @@ async function loadAll(){
       rest('rpc/cmd_open_orders',`select=${OPEN_COLS}`).then(rows=>{R.open=rows;step(`Loading ${++n} of ${tot}…`);})
     ]);
     R.keyc=await rest('customers','select=customer_id,segment&segment=in.(Key,Chain)');
+    R.inact=await rest('rpc/cmd_inactive_cust','select=cid').catch(()=>[]); // customers that are no longer active in Acumatica
     // budget-pace caches already used by the old dashboard; optional, the page still works without them
     const fp=String(Number(String(R.meta.maxdate).slice(0,4))*100+Number(String(R.meta.maxdate).slice(5,7)));R.fp=fp;
     try{const f=`&financial_period=eq.${fp}`;
@@ -1011,6 +1012,12 @@ function prep(R){
   d.bud=new Map(); R.budget.forEach(r=>{(d.bud.get(r.c)||d.bud.set(r.c,{}).get(r.c))[r.month_number]=N(r.budget);});
   d.cmOf=new Map(); R.cm.forEach(r=>d.cmOf.set(r.cls,r.manager)); d.cmSort=new Map(R.cm.map(r=>[r.manager,r.sort]));
   d.skuBy=new Map(R.sku.map(s=>[s.sku,s]));d.rs=R.rs||[];
+  /* Only active customers and active products are listed anywhere on the dashboard. Money totals (cmd_month, cmd_sku_month) still
+     include everything that was sold, so they match Acumatica. skuAll keeps every product for the GP bridge, which adds up to those totals. */
+  d.skuAll=R.sku;d.inactC=new Set((R.inact||[]).map(r=>r.cid));
+  const skOk=sku=>{const s=d.skuBy.get(sku);return !s||!s.status||s.status==='Active';};
+  d.sku=R.sku.filter(s=>!s.status||s.status==='Active');d.cust=R.cust.filter(r=>!d.inactC.has(r.cid));
+  d.slip=R.slip.filter(r=>!d.inactC.has(r.cid)&&skOk(r.sku));d.retl=R.retl.filter(r=>!d.inactC.has(r.cid)&&skOk(r.sku));
   d.skum=new Map(); R.skumr.forEach(r=>{(d.skum.get(r.sku)||d.skum.set(r.sku,{}).get(r.sku))[r.ym]=r;});
   d.keySeg=new Map(R.keyc.map(r=>[r.customer_id,r.segment]));
   // category order: by this year's sales
@@ -1030,6 +1037,7 @@ function prep(R){
   d.skuMonthsList=[...new Set(R.skumr.map(r=>r.ym))].sort();
   return d;
 }
+const skuOk=sku=>{const s=D.skuBy.get(sku);return !s||!s.status||s.status==='Active';};
 const cmOf=c=>D.cmOf.get(c)||'No manager';
 const inScope=c=>S.cat!=='All'?c===S.cat:(S.mgr==='All'||cmOf(c)===S.mgr);
 const scopeCats=()=>D.cats.filter(inScope);
@@ -1344,13 +1352,13 @@ function vRet(){
 /* ===== PROJECTION ===== */
 function bridge(cats,ymA,ymB){
   const cs=new Set(cats);let A={rev:0,gp:0},B={rev:0,gp:0},vol=0,price=0,cost=0;const sk=[];
-  for(const s of D.sku){if(!cs.has(s.c))continue;const m=D.skum.get(s.sku)||{},a=m[ymA],b=m[ymB];const ra=N(a&&a.rev),ga=N(a&&a.gp),qa=N(a&&a.qty),rb=N(b&&b.rev),gb=N(b&&b.gp),qb=N(b&&b.qty);
+  for(const s of D.skuAll){if(!cs.has(s.c))continue;const m=D.skum.get(s.sku)||{},a=m[ymA],b=m[ymB];const ra=N(a&&a.rev),ga=N(a&&a.gp),qa=N(a&&a.qty),rb=N(b&&b.rev),gb=N(b&&b.gp),qb=N(b&&b.qty);
     A.rev+=ra;A.gp+=ga;B.rev+=rb;B.gp+=gb;if(!a&&!b)continue;let v=0,pp=0,cc=0;
     if(qa>0&&qb>0){const pa=ra/qa,pb=rb/qb,ca=(ra-ga)/qa,cb=(rb-gb)/qb;v=(qa-qb)*(pb-cb);pp=qa*(pa-pb);cc=-qa*(ca-cb);sk.push({s,pa,pb,ca,cb,qa,qb,pp,cc,v,ga,gb,ra,rb});}else v=ga-gb;
     vol+=v;price+=pp;cost+=cc;}
   // mix vs rate on GP %
   let rate=0,mix=0;const gA=div(A.gp,A.rev),gB=div(B.gp,B.rev);
-  if(A.rev>0&&B.rev>0)for(const s of D.sku){if(!cs.has(s.c))continue;const m=D.skum.get(s.sku)||{},a=m[ymA],b=m[ymB];const ra=N(a&&a.rev),rb=N(b&&b.rev),ga=N(a&&a.gp),gb=N(b&&b.gp);
+  if(A.rev>0&&B.rev>0)for(const s of D.skuAll){if(!cs.has(s.c))continue;const m=D.skum.get(s.sku)||{},a=m[ymA],b=m[ymB];const ra=N(a&&a.rev),rb=N(b&&b.rev),ga=N(a&&a.gp),gb=N(b&&b.gp);
     const sa=ra/A.rev,sb=rb/B.rev,ma=ra?ga/ra:0,mb=rb?gb/rb:0;if(ra&&rb){rate+=sa*(ma-mb);mix+=(sa-sb)*mb;}else if(ra)mix+=sa*ma;else if(rb)mix-=sb*mb;}
   return{A,B,vol,price,cost,rate,mix,gA,gB,sk};
 }
@@ -1758,7 +1766,7 @@ function entDetail(dim,k,per){
   const custs=[...cu.values()].filter(x=>x.b>0||x.a>0).map(x=>({...x,gap:x.a-x.b,pc:x.b>0?x.a/x.b-1:null,top:x.cats[0]}));
   const cuL=custs.filter(x=>x.b>0).sort((a,b)=>a.gap-b.gap);
   const nb=custs.filter(x=>x.b>0&&x.a<=0).sort((a,b)=>b.b-a.b);
-  const pm=new Map();D.rs.filter(r=>r.dim===dim&&lc(r.k)===lc(k)&&cats.has(r.c)).forEach(r=>{const x=pm.get(r.sku)||pm.set(r.sku,{sku:r.sku,c:r.c,a:0,b:0}).get(r.sku);x.a+=N(r[fl[0]]);x.b+=N(r[fl[1]]);});
+  const pm=new Map();D.rs.filter(r=>r.dim===dim&&lc(r.k)===lc(k)&&cats.has(r.c)&&skuOk(r.sku)).forEach(r=>{const x=pm.get(r.sku)||pm.set(r.sku,{sku:r.sku,c:r.c,a:0,b:0}).get(r.sku);x.a+=N(r[fl[0]]);x.b+=N(r[fl[1]]);});
   const prods=[...pm.values()].map(x=>{const s=D.skuBy.get(x.sku);return{...x,n:s?shortName(s.d):x.sku,d:x.a-x.b};}).filter(x=>Math.abs(x.d)>=5000);
   const pdn=prods.filter(x=>x.d<0).sort((a,b)=>a.d-b.d),pup=prods.filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
   const cl2=[...e.cats.values()].filter(c=>c.a||c.b).map(c=>({...c,gap:c.a-c.b,gpp:div(c.gp,c.rev)})).sort((a,b)=>a.gap-b.gap);
@@ -1925,7 +1933,7 @@ function stLoad(cid){
   if(STC[cid])return STC[cid];
   const o=STC[cid]={state:'loading',sku:[],mo:[]},q=encodeURIComponent(cid);
   Promise.all([rest('cmd_cust_sku','select=*&cid=eq.'+q),rest('cmd_cust_month','select=*&cid=eq.'+q)])
-    .then(([a,b])=>{o.sku=a.filter(r=>r.cid===cid);o.mo=b.filter(r=>r.cid===cid);o.state='ok';})
+    .then(([a,b])=>{o.sku=a.filter(r=>r.cid===cid&&skuOk(r.sku));o.mo=b.filter(r=>r.cid===cid);o.state='ok';})
     .catch(()=>{o.state='err';})
     .finally(()=>{if(String(UI.modal||'').split('|')[1]===cid)render();});
   return o;
@@ -2076,13 +2084,13 @@ const segOk=(seg,v)=>v==='all'||(v==='kc'?(seg==='Key'||seg==='Chain'):seg===v);
 function penLoad(){
   if(PEN.state!=='idle')return;
   PEN.state='loading';
-  rest('cmd_prod_pen','select=*').then(a=>{PEN.rows=a;PEN.state='ok';}).catch(()=>{PEN.state='err';})
+  rest('cmd_prod_pen','select=*').then(a=>{PEN.rows=a.filter(r=>skuOk(r.sku));PEN.state='ok';}).catch(()=>{PEN.state='err';})
     .finally(()=>{if(S.tab==='sales'&&curSeg('sales')==='pnt'||String(UI.modal||'').startsWith('pn|'))render();});
 }
 function penLoadSku(sku){
   const k='p|'+sku;if(STC[k])return STC[k];
   const o=STC[k]={state:'loading',rows:[]};
-  rest('cmd_cust_sku','select=*&sku=eq.'+encodeURIComponent(sku)).then(a=>{o.rows=a.filter(r=>r.sku===sku);o.state='ok';}).catch(()=>{o.state='err';})
+  rest('cmd_cust_sku','select=*&sku=eq.'+encodeURIComponent(sku)).then(a=>{o.rows=a.filter(r=>r.sku===sku&&!D.inactC.has(r.cid));o.state='ok';}).catch(()=>{o.state='err';})
     .finally(()=>{if(String(UI.modal||'').split('|')[1]===sku)render();});
   return o;
 }
