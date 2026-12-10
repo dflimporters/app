@@ -39,9 +39,58 @@ body { background: var(--paper); color: var(--ink); font-family: var(--body); fo
 .btn-outline:hover { background: #1a2030; }
 
 /* NAV TABS */
-.main-tabs { background: var(--ink); border-bottom: 1px solid #1e2640; padding: 0 28px; display: flex; }
-.main-tab { padding: 11px 20px; font-family: var(--mono); font-size: 10px; letter-spacing: .8px; color: #6b7a99; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
-.main-tab.active { color: #fff; border-bottom-color: var(--accent2); }
+/* Two levels: a section row (Performance & pay / Field activity / People) and,
+   under it, that section's tabs. TAB_GROUP in the script decides which tab
+   belongs to which section. */
+.group-tabs { background: var(--ink); border-bottom: 1px solid #1e2640; padding: 0 28px; display: flex; gap: 4px; overflow-x: auto; }
+.group-tab { padding: 12px 18px; font-family: var(--body); font-size: 12px; font-weight: 600; color: #8a9ab5; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; user-select: none; }
+.group-tab:hover { color: #c8d3e8; }
+.group-tab.active { color: #fff; border-bottom-color: var(--accent2); }
+.main-tabs { background: #141b2d; border-bottom: 1px solid #1e2640; padding: 0 28px; display: flex; overflow-x: auto; }
+.main-tab { padding: 9px 16px; font-family: var(--mono); font-size: 10px; letter-spacing: .8px; color: #6b7a99; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; user-select: none; }
+.main-tab:hover { color: #c8d3e8; }
+.main-tab.active { color: #fff; border-bottom-color: #2F5DBF; }
+.main-tab.off-group { display: none; }
+
+/* OVERVIEW — default landing: today's field activity and what's waiting. */
+.ov { padding: 18px 22px 48px; max-width: 1280px; margin: 0 auto; }
+.ov-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.ov-title { font-family: var(--display); font-size: 18px; font-weight: 700; }
+.ov-meta { font-size: 11px; color: var(--muted); }
+.ov-refresh { margin-left: auto; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-family: var(--body); font-size: 11px; font-weight: 600; cursor: pointer; }
+.ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.ov-kpi { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.ov-kpi:hover { border-color: var(--accent2); box-shadow: 0 2px 8px rgba(13,20,32,.06); }
+.ov-kpi .lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.ov-kpi .val { font-family: var(--display); font-size: 26px; font-weight: 700; margin: 6px 0 2px; line-height: 1.1; }
+.ov-kpi .val small { font-size: 14px; color: var(--muted); font-weight: 600; }
+.ov-kpi .sub { font-size: 11px; color: var(--muted); }
+.ov-kpi .go { font-size: 10px; color: var(--accent2); font-weight: 600; margin-top: 8px; }
+.ov-bar { height: 5px; background: #ece8df; border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.ov-bar > div { height: 100%; border-radius: 3px; background: var(--accent2); }
+.ov-bar.good > div { background: var(--green); } .ov-bar.warn > div { background: var(--amber); } .ov-bar.bad > div { background: var(--red); }
+.ov-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+.ov-card { background: #fff; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 16px; overflow: hidden; }
+.ov-card-h { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid #ece8df; font-weight: 700; font-size: 13px; }
+.ov-card-h .link { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--accent2); cursor: pointer; }
+.ov-card-b { padding: 10px 16px 14px; }
+.ov-empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+.ov-err { color: var(--red); font-size: 12px; padding: 6px 0; }
+.ov-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f1eee7; }
+.ov-row:last-child { border-bottom: none; }
+.ov-row .name { font-weight: 600; min-width: 0; flex: 1; }
+.ov-row .name .note { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+.ov-row .num { font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.ov-row .mini { width: 90px; flex-shrink: 0; }
+.ov-row .mini .ov-bar { margin-top: 0; }
+.ov-row.clickable { cursor: pointer; } .ov-row.clickable:hover .name { color: var(--accent2); }
+.ov-team { margin-top: 10px; }
+.ov-team:first-child { margin-top: 0; }
+.ov-team-h { font-family: var(--mono); font-size: 9px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.ov-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ov-chip { font-size: 11px; padding: 3px 9px; border-radius: 20px; background: #f4f1eb; border: 1px solid #e6e1d6; }
+.ov-chip.leave { background: #eef3ff; border-color: #d5e0fb; color: var(--accent); }
+@media (max-width: 1000px) { .ov-kpis { grid-template-columns: repeat(2, 1fr); } .ov-cols { grid-template-columns: 1fr; } }
 
 /* MONTH TABS */
 .month-tabs { background: var(--ink); border-bottom: 1px solid #1e2640; padding: 0 28px; display: flex; gap: 2px; overflow-x: auto; }
@@ -54,8 +103,8 @@ body { background: var(--paper); color: var(--ink); font-family: var(--body); fo
 .month-tab.budget-only .mtag { background: #6b7a99; }
 
 /* LAYOUT */
-.layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 130px); }
-.sidebar { background: var(--ink); padding: 16px 0; position: sticky; top: 130px; height: calc(100vh - 130px); overflow-y: auto; }
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 170px); }
+.sidebar { background: var(--ink); padding: 16px 0; position: sticky; top: 130px; height: calc(100vh - 170px); overflow-y: auto; }
 .sidebar::-webkit-scrollbar { width: 3px; }
 .sidebar::-webkit-scrollbar-thumb { background: #2a3350; border-radius: 2px; }
 .sidebar-section { padding: 8px 16px 3px; font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: #3d4f70; text-transform: uppercase; }
@@ -222,10 +271,11 @@ tbody tr.clickable{cursor:pointer}
     <div class="logo-img"><img src="https://hzagwndglwhcepsirafi.supabase.co/storage/v1/object/public/Assets/DFL%20Logo%20Blue_White.png" alt="DFL"></div>
     <div>
       <div class="header-title">DFL Importers — Brand Ambassador Dashboard</div>
-      <div class="header-sub" id="headerSub">2026 · BRAND AMBASSADOR COMMISSION TRACKER</div>
+      <div class="header-sub" id="headerSub">TODAY · FIELD ACTIVITY &amp; WHAT'S WAITING</div>
     </div>
   </div>
-  <div style="display:flex;align-items:center;gap:10px">
+  <!-- Commission-only tools: shown on the Commission tab only (setMainTab). -->
+  <div id="commissionTools" style="display:none;align-items:center;gap:10px">
     <div class="sync-info">
       <span class="dot"></span><span id="syncStatusText">Live · Supabase</span><br>
       <span id="lastSyncTime">Auto-refreshes daily 6am</span>
@@ -240,21 +290,30 @@ tbody tr.clickable{cursor:pointer}
   </div>
 </header>
 
-<!-- MAIN TABS -->
+<!-- SECTION TABS — pick a section, then one of its tabs below. -->
+<div class="group-tabs" id="groupTabs">
+  <div class="group-tab active" data-group="overview" onclick="showGroup('overview')">🏠 Overview</div>
+  <div class="group-tab" data-group="pay" onclick="showGroup('pay')">💰 Performance &amp; Pay</div>
+  <div class="group-tab" data-group="field" onclick="showGroup('field')">📍 Field Activity</div>
+  <div class="group-tab" data-group="people" onclick="showGroup('people')">👥 People</div>
+</div>
+
+<!-- MAIN TABS — every tab carries data-group; only the active section's show. -->
 <div class="main-tabs" id="mainTabs">
-  <div class="main-tab active" id="navMerch" onclick="showMerch()">📊 Brand Ambassador Commission</div>
-  <div class="main-tab" id="navTL" onclick="showTL()">🏆 Team Leader Incentive</div>
-  <div class="main-tab" id="navPayroll" onclick="showPayroll()">💰 HR Payroll</div>
-  <div class="main-tab" id="navVisits" onclick="showVisits()">📍 Visit Log</div>
-  <div class="main-tab" id="navAudits" onclick="showAudits()">✅ Store Audits</div>
-  <div class="main-tab" id="navEvals" onclick="showEvals()">📋 Evaluations</div>
-  <div class="main-tab" id="navRelief" onclick="showRelief()">🔁 Relief Coverage</div>
-  <div class="main-tab" id="navDays" onclick="showDays()">🗓️ Days Worked</div>
-  <div class="main-tab" id="navTraining" onclick="showTraining()">🎓 Training</div>
+  <div class="main-tab active" data-group="overview" id="navOverview" onclick="showOverview()">🏠 Today</div>
+  <div class="main-tab off-group" data-group="pay" id="navMerch" onclick="showMerch()">📊 Brand Ambassador Commission</div>
+  <div class="main-tab off-group" data-group="pay" id="navTL" onclick="showTL()">🏆 Team Leader Incentive</div>
+  <div class="main-tab off-group" data-group="pay" id="navDays" onclick="showDays()">🗓️ Days Worked</div>
+  <div class="main-tab off-group" data-group="pay" id="navRelief" onclick="showRelief()">🔁 Relief Coverage</div>
+  <div class="main-tab off-group" data-group="pay" id="navPayroll" onclick="showPayroll()">🔒 HR Payroll</div>
+  <div class="main-tab off-group" data-group="field" id="navVisits" onclick="showVisits()">📍 Visit Log</div>
+  <div class="main-tab off-group" data-group="field" id="navAudits" onclick="showAudits()">✅ Store Audits</div>
+  <div class="main-tab off-group" data-group="people" id="navEvals" onclick="showEvals()">📋 Evaluations</div>
+  <div class="main-tab off-group" data-group="people" id="navTraining" onclick="showTraining()">🎓 Training</div>
 </div>
 
 <!-- MONTH TABS -->
-<div class="month-tabs" id="monthTabs">
+<div class="month-tabs" id="monthTabs" style="display:none">
   <div class="month-tab" data-m="202601" onclick="switchMonth('202601',this)">JAN <span class="mtag"></span></div>
   <div class="month-tab" data-m="202602" onclick="switchMonth('202602',this)">FEB <span class="mtag"></span></div>
   <div class="month-tab" data-m="202603" onclick="switchMonth('202603',this)">MAR <span class="mtag"></span></div>
@@ -269,8 +328,69 @@ tbody tr.clickable{cursor:pointer}
   <div class="month-tab" data-m="202612" onclick="switchMonth('202612',this)">DEC <span class="mtag"></span></div>
 </div>
 
+<!-- OVERVIEW — the landing view. Everything here is a summary of another tab
+     and links to it; loadOverview() fills it, refreshing every 2 minutes while
+     it's open. -->
+<div id="overviewSection">
+  <div class="ov">
+    <div class="ov-head">
+      <div class="ov-title" id="ov-date">Today</div>
+      <div class="ov-meta" id="ov-updated">Loading…</div>
+      <button class="ov-refresh" onclick="loadOverview()">⟳ Refresh</button>
+    </div>
+    <div class="ov-kpis">
+      <div class="ov-kpi" onclick="showVisits()">
+        <div class="lbl">Checked in today</div>
+        <div class="val" id="ovk-in">—</div>
+        <div class="sub" id="ovk-in-sub">&nbsp;</div>
+        <div class="ov-bar" id="ovk-in-bar"><div style="width:0"></div></div>
+      </div>
+      <div class="ov-kpi" onclick="showVisits()">
+        <div class="lbl">Visits today</div>
+        <div class="val" id="ovk-visits">—</div>
+        <div class="sub" id="ovk-visits-sub">&nbsp;</div>
+        <div class="go">Visit Log →</div>
+      </div>
+      <div class="ov-kpi" onclick="showAudits()">
+        <div class="lbl">Store audits this week</div>
+        <div class="val" id="ovk-aud">—</div>
+        <div class="sub" id="ovk-aud-sub">&nbsp;</div>
+        <div class="ov-bar" id="ovk-aud-bar"><div style="width:0"></div></div>
+      </div>
+      <div class="ov-kpi" onclick="showMerch()">
+        <div class="lbl" id="ovk-month-lbl">Month to date</div>
+        <div class="val" id="ovk-month">—</div>
+        <div class="sub" id="ovk-month-sub">&nbsp;</div>
+        <div class="go">Commission →</div>
+      </div>
+    </div>
+    <div class="ov-cols">
+      <div>
+        <div class="ov-card">
+          <div class="ov-card-h">Team leaders today <span class="link" onclick="showAudits()">Store audits →</span></div>
+          <div class="ov-card-b" id="ov-tls"><div class="ov-empty">Loading…</div></div>
+        </div>
+        <div class="ov-card">
+          <div class="ov-card-h"><span id="ov-out-h">Not checked in yet</span> <span class="link" onclick="showVisits()">Visit Log →</span></div>
+          <div class="ov-card-b" id="ov-out"><div class="ov-empty">Loading…</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="ov-card">
+          <div class="ov-card-h">Waiting on someone</div>
+          <div class="ov-card-b" id="ov-wait"><div class="ov-empty">Loading…</div></div>
+        </div>
+        <div class="ov-card">
+          <div class="ov-card-h">Leave today &amp; coming up</div>
+          <div class="ov-card-b" id="ov-leave"><div class="ov-empty">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MERCHANDISER COMMISSION -->
-<div id="merchSection">
+<div id="merchSection" style="display:none">
   <div class="layout">
     <aside class="sidebar">
       <div class="sidebar-section">All Brand Ambassadors</div>
@@ -278,7 +398,7 @@ tbody tr.clickable{cursor:pointer}
         <span class="merch-name" style="color:#fff;font-weight:700">All Stores</span>
         <span class="badge bx" id="badge-ALL">—</span>
       </div>
-      <div class="sidebar-section" style="margin-top:6px">By Rep</div>
+      <div class="sidebar-section" style="margin-top:6px">By Brand Ambassador</div>
       <div id="sidebarList"></div>
     </aside>
 
@@ -346,7 +466,7 @@ tbody tr.clickable{cursor:pointer}
 </div>
 
 <!-- HR PAYROLL -->
-<div id="payrollSection" style="display:none;flex-direction:column;overflow:auto;height:calc(100vh - 100px)">
+<div id="payrollSection" style="display:none;flex-direction:column;overflow:auto;height:calc(100vh - 170px)">
   <div id="payrollContent" style="padding:0">Loading payroll data...</div>
 </div>
 
@@ -481,14 +601,14 @@ tbody tr.clickable{cursor:pointer}
 <!-- RELIEF COVERAGE — its own page (coverage log, pay runs, relief team), embedded.
      src is set on first open so it doesn't load until someone clicks the tab. -->
 <div id="reliefSection" style="display:none">
-  <iframe id="reliefFrame" title="Relief Coverage" style="display:block;width:100%;height:calc(100vh - 100px);border:0;background:#f3f5f4"></iframe>
+  <iframe id="reliefFrame" title="Relief Coverage" style="display:block;width:100%;height:calc(100vh - 134px);border:0;background:#f3f5f4"></iframe>
 </div>
 
 <!-- DAYS WORKED — every area: days worked per pay fortnight, extra/relief days,
      and the TLs' Wednesday payroll submissions. View is /shared/days-worked.js. -->
 <!-- TRAINING — who has completed the training course; /training/course.html?view=log, embedded. -->
 <div id="trainingSection" style="display:none">
-  <iframe id="trainingFrame" title="Training log" style="display:block;width:100%;height:calc(100vh - 100px);border:0;background:#F2F4F8"></iframe>
+  <iframe id="trainingFrame" title="Training log" style="display:block;width:100%;height:calc(100vh - 134px);border:0;background:#F2F4F8"></iframe>
 </div>
 
 <div id="daysSection" style="display:none">
@@ -651,7 +771,7 @@ function storeCommission(target, actual){
 const TL_RATE_80 = 250;           // J$ per store at >=80%
 const TL_RATE_100 = 1000;         // J$ per store at >=100% (2026-09-28: raised from 500)
 
-let activeTab = 'merch';
+let activeTab = 'overview';
 let storeRows=[], filteredRows=[], selectedMerch='ALL', currentPeriod=(()=>{
   const now = new Date();
   const y = now.getFullYear();
@@ -1794,7 +1914,7 @@ const AUDIT_CRITERIA = [
   ['pos_materials','POS & promotional display','pos_notes']
 ];
 let auditRows = [];
-let auditTimer = null;
+let auditTimer = null, overviewTimer = null;
 
 // The same average the TL sees on submit: mean of the scored criteria, out of 5.
 function auditPct(r){
@@ -1915,7 +2035,9 @@ function closeAuditDetail(){ document.getElementById('audit-detail-modal').class
 function setMainTab(tab){
   activeTab = tab;
   clearInterval(auditTimer); auditTimer = null;
-  ['navMerch','navTL','navPayroll','navVisits','navAudits','navEvals','navRelief','navDays','navTraining'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  clearInterval(overviewTimer); overviewTimer = null;
+  document.getElementById('overviewSection').style.display = tab==='overview' ? 'block' : 'none';
+  ['navOverview','navMerch','navTL','navPayroll','navVisits','navAudits','navEvals','navRelief','navDays','navTraining'].forEach(id=>document.getElementById(id).classList.remove('active'));
   document.getElementById('daysSection').style.display = tab==='days' ? 'block' : 'none';
   document.getElementById('trainingSection').style.display = tab==='training' ? 'block' : 'none';
   document.getElementById('auditsSection').style.display = tab==='audits' ? 'block' : 'none';
@@ -1925,7 +2047,27 @@ function setMainTab(tab){
   document.getElementById('visitsSection').style.display = tab==='visits' ? 'block' : 'none';
   document.getElementById('evalsSection').style.display = tab==='evals' ? 'block' : 'none';
   document.getElementById('reliefSection').style.display = tab==='relief' ? 'block' : 'none';
-  document.getElementById('monthTabs').style.display = (tab==='relief' || tab==='days' || tab==='training') ? 'none' : ''; // relief / days / training have their own filters
+  // The month bar only drives these four. Audits (week/quarter), evaluations,
+  // relief, days worked and training ignore it, so it isn't shown there.
+  document.getElementById('monthTabs').style.display = MONTH_TABS.has(tab) ? '' : 'none';
+  // Acumatica / Refresh Actuals / Upload CSV and the sync status only act on
+  // commission actuals, so they live with the Commission tab.
+  document.getElementById('commissionTools').style.display = tab==='merch' ? 'flex' : 'none';
+  syncGroupNav(tab);
+}
+// Section → tabs. A section remembers the last tab opened in it.
+const TAB_GROUP = { overview:'overview', merch:'pay', tl:'pay', days:'pay', relief:'pay', payroll:'pay', visits:'field', audits:'field', evals:'people', training:'people' };
+const MONTH_TABS = new Set(['merch','tl','payroll','visits']);
+const GROUP_LAST = { overview:'overview', pay:'merch', field:'visits', people:'evals' };
+function syncGroupNav(tab){
+  const g = TAB_GROUP[tab];
+  GROUP_LAST[g] = tab;
+  document.querySelectorAll('.group-tab').forEach(el => el.classList.toggle('active', el.dataset.group===g));
+  document.querySelectorAll('.main-tab').forEach(el => el.classList.toggle('off-group', el.dataset.group!==g));
+}
+function showGroup(g){
+  const show = { overview:showOverview, merch:showMerch, tl:showTL, days:showDays, relief:showRelief, payroll:showPayroll, visits:showVisits, audits:showAudits, evals:showEvals, training:showTraining };
+  show[GROUP_LAST[g]]();
 }
 function showTraining(){ setMainTab('training'); document.getElementById('navTraining').classList.add('active'); document.getElementById('headerSub').textContent='TRAINING COURSE · COMPLETION LOG'; const f=document.getElementById('trainingFrame'); if(!f.getAttribute('src')) f.src='/training/course.html?view=log'; }
 let _daysView=null;
@@ -1939,6 +2081,187 @@ function showDays(){
   });
   _daysView.load(false);
 }
+function showOverview(){
+  setMainTab('overview'); document.getElementById('navOverview').classList.add('active');
+  document.getElementById('headerSub').textContent = "TODAY · FIELD ACTIVITY & WHAT'S WAITING";
+  loadOverview(); renderOverviewMonth();
+  overviewTimer = setInterval(() => { if(!document.hidden) loadOverview(); }, 120000);
+}
+
+// ── OVERVIEW ──
+// Who's expected to check in: active Brand Ambassadors and TL + BAs. Relief BAs
+// only work when covering, so their visits count but they're never "missing".
+const OV_EXPECTED_ROLES = new Set(['merchandiser','tl_merch']);
+const OV_LEAVE_ROLES = new Set(['merchandiser','tl_merch','relief_merchandiser','team_leader']);
+let ovLoading = null;
+const ovDay = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-JM', { weekday:'short', day:'numeric', month:'short', timeZone:'UTC' });
+const ovBar = (el, frac, cls) => { el.className = 'ov-bar' + (cls ? ' ' + cls : ''); el.firstElementChild.style.width = Math.max(0, Math.min(1, frac || 0)) * 100 + '%'; };
+const ovTone = f => f >= 1 ? 'good' : f >= 0.6 ? 'warn' : 'bad';
+const ovBarHtml = (frac, cls) => `<div class="ov-bar ${cls||''}"><div style="width:${Math.max(0, Math.min(1, frac || 0)) * 100}%"></div></div>`;
+
+// Each source loads on its own: one failing shows an error in its own card,
+// never a blank or zeroed dashboard (gotcha 15).
+function loadOverview(){
+  if(ovLoading) return ovLoading;
+  // Pay-cycle dates come from /shared/days-worked.js (DFL_DAYS.cycle). Until a
+  // version with it is deployed, the payroll row is left out rather than guessed.
+  const C = window.DFL_DAYS && DFL_DAYS.cycle;
+  const today = C ? C.today() : new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);   // Jamaica, UTC-5
+  const fs = C ? C.fortnightStart(today) : null;
+  document.getElementById('ov-date').textContent = 'Today · ' + ovDay(today);
+  const rpc = (fn, args) => sb.rpc(fn, args).then(({ data, error }) => { if(error) throw new Error(error.message); return data; });
+  const q = p => p.then(({ data, error }) => { if(error) throw new Error(error.message); return data || []; });
+  ovLoading = Promise.allSettled([
+    supa(`merch_visit_log?visit_date=eq.${today}&select=id,user_id,user_name,outcome,visit_type&order=id`),
+    rpc('get_tl_kpi', {}),
+    q(sb.from('leave_requests').select('requester_id,requester_name,requester_role,leave_type,status,from_date,to_date')
+        .in('status', ['approved','pending']).gte('to_date', today).order('from_date').order('id')),
+    q(sb.from('merchandiser_evaluations').select('id,employee_signed,supervisor_signed,manager_signed')),
+    C ? rpc('get_days_worked', { p_from: fs, p_to: today }) : Promise.resolve(null)
+  ]).then(([visits, kpi, leave, evals, days]) => {
+    renderOverview({ today, fs, visits, kpi, leave, evals, days });
+    document.getElementById('ov-updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-JM', { hour:'numeric', minute:'2-digit' }) + ' · refreshes every 2 minutes';
+  }).finally(() => { ovLoading = null; });
+  return ovLoading;
+}
+
+function renderOverview({ today, fs, visits, kpi, leave, evals, days }){
+  const C = window.DFL_DAYS && DFL_DAYS.cycle;
+  const staff = Object.values(repByName);
+  const byId = {}; staff.forEach(r => { byId[r.id] = r; });
+  const expected = staff.filter(r => OV_EXPECTED_ROLES.has(r.role));
+  const vRows = visits.status === 'fulfilled' ? (visits.value || []) : null;
+  const lRows = leave.status === 'fulfilled' ? leave.value.filter(l => byId[l.requester_id] && OV_LEAVE_ROLES.has(byId[l.requester_id].role)) : null;
+  const onLeaveToday = new Map();   // rep id -> leave row (approved or pending), covering today
+  (lRows || []).forEach(l => { if(l.from_date <= today && l.to_date >= today && !onLeaveToday.has(l.requester_id)) onLeaveToday.set(l.requester_id, l); });
+  const checkedIn = new Set((vRows || []).map(v => v.user_id).filter(Boolean));
+  const kpiList = kpi.status === 'fulfilled' ? (kpi.value || []) : null;
+  const tlName = id => (byId[id] && byId[id].name) || (kpiList || []).find(k => k.tl_rep_id === id)?.tl_name || 'No team leader';
+
+  // ── KPI: checked in ──
+  const awayToday = expected.filter(r => onLeaveToday.get(r.id)?.status === 'approved' && !checkedIn.has(r.id));
+  const due = expected.length - awayToday.length;
+  const inCount = expected.filter(r => checkedIn.has(r.id)).length;
+  if(vRows){
+    document.getElementById('ovk-in').innerHTML = `${inCount}<small> / ${due}</small>`;
+    document.getElementById('ovk-in-sub').textContent = 'Brand Ambassadors' + (awayToday.length ? ` · ${awayToday.length} on leave` : '');
+    ovBar(document.getElementById('ovk-in-bar'), due ? inCount / due : 0, due ? ovTone(inCount / due) : '');
+    const issues = vRows.filter(v => v.outcome === 'issue').length, relief = vRows.filter(v => v.visit_type === 'relief').length;
+    document.getElementById('ovk-visits').textContent = vRows.length;
+    document.getElementById('ovk-visits-sub').textContent = `${issues} issue${issues===1?'':'s'} flagged · ${relief} relief`;
+  } else {
+    document.getElementById('ovk-in').textContent = '—'; document.getElementById('ovk-visits').textContent = '—';
+    document.getElementById('ovk-in-sub').textContent = document.getElementById('ovk-visits-sub').textContent = 'Visit log failed to load';
+  }
+
+  // ── KPI: audits this week ──
+  if(kpiList && kpiList.length){
+    const done = kpiList.reduce((s, k) => s + (k.week_done || 0), 0), target = kpiList.reduce((s, k) => s + (k.week_target || 0), 0);
+    const won = kpiList.filter(k => k.week_done >= k.week_target).length;
+    document.getElementById('ovk-aud').innerHTML = `${done}<small> / ${target}</small>`;
+    document.getElementById('ovk-aud-sub').textContent = `${won} of ${kpiList.length} team leaders have won the week`;
+    ovBar(document.getElementById('ovk-aud-bar'), target ? done / target : 0, target ? ovTone(done / target) : '');
+  } else {
+    document.getElementById('ovk-aud').textContent = '—';
+    document.getElementById('ovk-aud-sub').textContent = kpiList ? 'No team leaders' : 'Scorecard failed to load';
+  }
+
+  // ── Team leaders today: audits this week + their team's check-ins ──
+  const teams = {};   // team lead id -> expected BAs
+  expected.forEach(r => { const k = r.team_lead_id || 'none'; (teams[k] = teams[k] || []).push(r); });
+  const tlIds = [...new Set([...(kpiList || []).map(k => k.tl_rep_id), ...Object.keys(teams).filter(k => k !== 'none')])];
+  const tlEl = document.getElementById('ov-tls');
+  if(!tlIds.length){ tlEl.innerHTML = '<div class="ov-empty">No team leaders.</div>'; }
+  else tlEl.innerHTML = (kpiList ? '' : '<div class="ov-err">Audit scorecard failed to load — check-ins only.</div>') + tlIds
+    .map(id => ({ id, k: (kpiList || []).find(x => x.tl_rep_id === id), team: (teams[id] || []).filter(r => r.id !== id) }))
+    .sort((a, b) => tlName(a.id).localeCompare(tlName(b.id)))
+    .map(({ id, k, team }) => {
+      const teamDue = team.filter(r => !(onLeaveToday.get(r.id)?.status === 'approved' && !checkedIn.has(r.id)));
+      const tIn = teamDue.filter(r => checkedIn.has(r.id)).length;
+      const area = (k && k.area) || (byId[id] && byId[id].area) || '';
+      const aud = k ? `${k.week_done}/${k.week_target} audits` : 'no audit target';
+      return `<div class="ov-row">
+        <div class="name">${escH(tlName(id))}<span class="note">${escH(area)}${area?' · ':''}${aud}</span></div>
+        <div class="mini" title="Audits this week">${k ? ovBarHtml(k.week_target ? k.week_done / k.week_target : 0, k.week_target ? ovTone(k.week_done / k.week_target) : '') : ''}</div>
+        <div class="num" title="Team checked in today">${vRows ? `${tIn}/${teamDue.length} in` : '—'}</div>
+      </div>`;
+    }).join('');
+
+  // ── Not checked in yet, by team ──
+  const outEl = document.getElementById('ov-out');
+  if(!vRows){ outEl.innerHTML = '<div class="ov-err">Visit log failed to load.</div>'; }
+  else {
+    const missing = expected.filter(r => !checkedIn.has(r.id) && onLeaveToday.get(r.id)?.status !== 'approved');
+    document.getElementById('ov-out-h').textContent = `Not checked in yet (${missing.length})`;
+    const groups = {};
+    missing.forEach(r => { const k = r.team_lead_id || (r.role === 'tl_merch' ? r.id : 'none'); (groups[k] = groups[k] || []).push(r); });
+    const keys = Object.keys(groups).sort((a, b) => (a === 'none') - (b === 'none') || tlName(a).localeCompare(tlName(b)));
+    outEl.innerHTML = (!missing.length ? '<div class="ov-empty">Everyone expected today has logged a visit. 🎉</div>' : keys.map(k =>
+      `<div class="ov-team"><div class="ov-team-h">${k === 'none' ? 'No team leader' : escH(tlName(k)) + "'s team"} · ${groups[k].length}</div>
+       <div class="ov-chips">${groups[k].sort((a, b) => a.name.localeCompare(b.name)).map(r =>
+         `<span class="ov-chip"${onLeaveToday.has(r.id) ? ' title="Leave requested for today, not yet approved"' : ''}>${escH(r.name)}${onLeaveToday.has(r.id) ? ' · leave pending' : ''}</span>`).join('')}</div></div>`).join(''))
+      + (awayToday.length ? `<div class="ov-team"><div class="ov-team-h">On approved leave · ${awayToday.length}</div><div class="ov-chips">${awayToday.map(r => `<span class="ov-chip leave">${escH(r.name)}</span>`).join('')}</div></div>` : '');
+  }
+
+  // ── Waiting on someone ──
+  const wait = [];
+  if(!C){ /* no pay-cycle helpers on this deploy — skip the payroll row */ }
+  else if(days.status === 'fulfilled'){
+    const pw = C.payWeek(fs), dueOn = C.dueWed(fs);
+    const subs = (days.value && days.value.submissions || []).filter(s => s.week_start === pw);
+    const sentBy = new Set(subs.map(s => s.tl_rep_id));
+    // Everyone who submits: the TL scorecard's TLs plus anyone else who leads a team (a manager, e.g.).
+    const owed = tlIds;
+    const notSent = owed.filter(id => !sentBy.has(id));
+    const late = today > dueOn;
+    wait.push(`<div class="ov-row clickable" onclick="showDays()">
+      <div class="name">TL payroll submissions<span class="note">Fortnight from ${ovDay(fs)} · due ${ovDay(dueOn)}${notSent.length ? ' · waiting on ' + escH(notSent.map(tlName).join(', ')) : ''}</span></div>
+      ${notSent.length ? `<span class="pill ${late ? 'pill-red' : 'pill-amber'}">${late ? 'LATE' : 'DUE'}</span>` : '<span class="pill pill-green">ALL IN</span>'}
+      <div class="num">${owed.length - notSent.length}/${owed.length}</div></div>`);
+  } else wait.push(`<div class="ov-err">TL payroll submissions failed to load: ${escH(days.reason && days.reason.message || '')}</div>`);
+  if(evals.status === 'fulfilled'){
+    const pend = evals.value.filter(r => !evalIsComplete(r)).length;
+    wait.push(`<div class="ov-row clickable" onclick="showEvals()">
+      <div class="name">Evaluations awaiting sign-off<span class="note">Employee and supervisor or manager still to sign</span></div>
+      ${pend ? '<span class="pill pill-amber">OPEN</span>' : '<span class="pill pill-green">NONE</span>'}<div class="num">${pend}</div></div>`);
+  } else wait.push('<div class="ov-err">Evaluations failed to load.</div>');
+  if(lRows){
+    const pend = lRows.filter(l => l.status === 'pending');
+    wait.push(`<div class="ov-row">
+      <div class="name">Leave requests to approve<span class="note">${pend.length ? escH(pend.slice(0, 4).map(l => l.requester_name).join(', ')) + (pend.length > 4 ? ` +${pend.length - 4} more` : '') + ' · approved by their team leader in the field app' : 'Nothing pending'}</span></div>
+      ${pend.length ? '<span class="pill pill-amber">PENDING</span>' : '<span class="pill pill-green">NONE</span>'}<div class="num">${pend.length}</div></div>`);
+  }
+  document.getElementById('ov-wait').innerHTML = wait.join('');
+
+  // ── Leave today & next 14 days (approved, plus pending marked) ──
+  const leaveEl = document.getElementById('ov-leave');
+  if(!lRows){ leaveEl.innerHTML = '<div class="ov-err">Leave failed to load.</div>'; return; }
+  const horizon = new Date(today + 'T12:00:00Z'); horizon.setUTCDate(horizon.getUTCDate() + 14);
+  const until = horizon.toISOString().slice(0, 10);
+  const soon = lRows.filter(l => l.from_date <= until);
+  leaveEl.innerHTML = !soon.length ? '<div class="ov-empty">No field leave in the next two weeks.</div>' : soon.map(l => {
+    const now = l.from_date <= today;
+    const tl = byId[l.requester_id] && byId[l.requester_id].team_lead_id;
+    return `<div class="ov-row">
+      <div class="name">${escH(l.requester_name || (byId[l.requester_id] || {}).name || '—')}<span class="note">${escH(l.leave_type || 'Leave')}${tl ? ' · ' + escH(tlName(tl)) + "'s team" : ''}</span></div>
+      ${l.status === 'pending' ? '<span class="pill pill-amber">PENDING</span>' : now ? '<span class="pill pill-green">AWAY NOW</span>' : ''}
+      <div class="num">${l.from_date === l.to_date ? ovDay(l.from_date) : ovDay(l.from_date) + ' – ' + ovDay(l.to_date)}</div></div>`;
+  }).join('');
+}
+
+// Month tile: the commission rows already loaded for the month bar's month.
+function renderOverviewMonth(){
+  const lbl = document.getElementById('ovk-month-lbl'); if(!lbl) return;
+  lbl.textContent = (MONTHS[currentPeriod] || 'Month') + ' to date';
+  if(!storeRows.length){ document.getElementById('ovk-month').textContent = '—'; document.getElementById('ovk-month-sub').textContent = 'Loading commission…'; return; }
+  const tt = storeRows.reduce((s, r) => s + r.target, 0), ta = storeRows.reduce((s, r) => s + r.actual, 0);
+  const comm = storeRows.reduce((s, r) => s + r.commission, 0);
+  // r.status comes from statusOf(), so this follows the Commission tab's 80% rule.
+  const qual = storeRows.filter(r => (r.status === '100' || r.status === '80') && r.actual > 0).length;
+  document.getElementById('ovk-month').textContent = tt > 0 && ta > 0 ? fmtPct(ta / tt) : '—';
+  document.getElementById('ovk-month-sub').textContent = `${fmtM(ta)} of ${fmtM(tt)} · ${fmtComm(comm)} commission · ${qual} stores ≥80%`;
+}
+
 function showMerch(){ setMainTab('merch'); document.getElementById('navMerch').classList.add('active'); document.getElementById('headerSub').textContent='2026 · BRAND AMBASSADOR COMMISSION TRACKER'; if(!storeRows.length) loadData(); }
 function showTL(){ setMainTab('tl'); document.getElementById('navTL').classList.add('active'); document.getElementById('headerSub').textContent='2026 · TEAM LEADER INCENTIVE'; renderTLSection(); }
 function showPayroll(){ setMainTab('payroll'); document.getElementById('navPayroll').classList.add('active'); document.getElementById('headerSub').textContent='2026 · HR PAYROLL · CONFIDENTIAL'; renderPayroll(); }
@@ -1949,7 +2272,14 @@ function showRelief(){ setMainTab('relief'); document.getElementById('navRelief'
 
 // ── BOOT ──
 // Wait for DOMContentLoaded: the shared client (`sb`) is loaded by the scripts below this one, and supaReps() needs it.
-document.addEventListener('DOMContentLoaded', () => { loadStaticRefs().then(loadData); });
+// Overview first (it needs the roster from loadStaticRefs), then the commission
+// rows its month tile reads.
+document.addEventListener('DOMContentLoaded', () => {
+  loadStaticRefs()
+    .then(() => { showOverview(); return loadData(); })
+    .then(renderOverviewMonth)
+    .catch(e => { toast('Load failed: ' + e.message, 'error'); document.getElementById('ov-updated').textContent = 'Load failed: ' + e.message; });
+});
 </script>
 
 <!-- Auth. The guard no-ops when framed, so embedding in management/index.html is unaffected. -->
