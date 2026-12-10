@@ -1142,6 +1142,11 @@ function fzScore(q,...f){
   const nq=fzNorm(q);if(!nq.t)return 1;
   const F=f.map(fzNorm).filter(x=>x.c),all=nq.w,keep=all.filter(w=>!FZSTOP.has(w)),tok=keep.length?keep:all,qc=tok.join('');
   if(!F.length||!qc)return 0;
+  /* Just initials ("d y", "d&y"): they must be consecutive words, in order, so "D & Y Supermarket" and "Dairy Yard" match
+     but "Wellday" and "Domino ... Yellow" do not. */
+  if(tok.every(w=>w.length<3)){const ok=F.some(x=>{const ws=x.w.filter(w=>!FZSTOP.has(w));for(let i=0;i+tok.length<=ws.length;i++)if(tok.every((w,k)=>ws[i+k].startsWith(w)))return true;return false;}),
+      exact=F.some(x=>{const ws=x.w.filter(w=>!FZSTOP.has(w));for(let i=0;i+tok.length<=ws.length;i++)if(tok.every((w,k)=>ws[i+k]===w))return true;return false;});
+    return exact?110:ok?(F.some(x=>x.w[0]&&x.w[0].startsWith(tok[0]))?100:90):0;}
   /* One or two letters ("d", "y") only count as the START of a word, so "d y" finds "D & Y Supermarket" but not "Wellday".
      Longer words match anywhere inside a word. Short bits must all sit in the same field (name, rep, product...). */
   const hit=(w,x)=>w.length<3?x.w.some(y=>y.startsWith(w)):x.c.includes(w);
@@ -1158,6 +1163,7 @@ function fzScore(q,...f){
     for(const x of F)for(const s of x.starts){let i=s,ok=true;for(const ch of qc){const k=x.c.indexOf(ch,i);if(k<0){ok=false;break;}i=k+1;}if(ok&&i-s<=lim)return s===0?50:40;}}
   return 0;}
 const qmatch=(q,...f)=>fzScore(q,...f)>0;
+const fzInitials=q=>{const w=fzNorm(q).w.filter(x=>!FZSTOP.has(x));return w.length>0&&w.every(x=>x.length<3);};
 function lineChart(id,series,o={}){
   // series: [{name,color,dash,pts:[v|null],labels?}] same length; o.fmt, o.labels (x labels), o.h
   const W=720,H=o.h||230,L=46,R=14,T=12,B=26,n=series[0].pts.length;
@@ -2470,12 +2476,15 @@ const omDays=(dt)=>dt?daysBetween(String(dt).slice(0,10),D.max):null;
 const omStRank={'Credit Hold':0,'Back Order':1,'Open':2,'On Hold':3,'Shipping':4};
 
 function omOrders(){
-  const u=UI.ord,cs=new Set(scopeCats()),m=new Map();
-  D.lines.filter(l=>cs.has(l.c)&&qmatch(u.q,l.ord,l.cn,l.sku,l.d,l.rep,l.area)).forEach(l=>(m.get(l.ord)||m.set(l.ord,[]).get(l.ord)).push(l));
-  return[...m.entries()].map(([o,ls])=>{
+  const u=UI.ord,cs=new Set(scopeCats()),m=new Map(),q=u.q,ini=q&&fzInitials(q);
+  /* How well a line fits the search: the customer name counts most, then the order number, rep and area, then the product.
+     Letters like "d y" only look at names, never at products. */
+  const rel=l=>{if(!q)return 1;let s=fzScore(q,l.cn);if(s)return s;s=fzScore(q,l.ord,l.rep,l.area)*.9;if(s)return s;if(ini)return 0;s=fzScore(q,l.sku,l.d);return s>=60?s*.6:0;};
+  D.lines.filter(l=>cs.has(l.c)).forEach(l=>{const r=rel(l);if(r>0)(m.get(l.ord)||m.set(l.ord,[]).get(l.ord)).push({l,r});});
+  return[...m.entries()].map(([o,a])=>{const ls=a.map(x=>x.l),score=Math.max(...a.map(x=>x.r));
     const h=ls[0],priced=ls.filter(l=>!l.nocost&&!l.zero),below=priced.some(l=>l.p<l.uc),low=!below&&priced.some(openFlag),ready=ls.every(l=>l.q>0&&l.oh>=l.q);
     const base=priced.reduce((a,l)=>a+l.val,0),gpJ=priced.reduce((a,l)=>a+l.q*(l.p-l.uc),0);
-    return{o,ls,h,st:h.st,rep:h.rep||'No rep',area:h.area&&h.area!=='–'?h.area:'',val:ls.reduce((a,l)=>a+l.val,0),below,low,ready,age:omDays(h.dt),gpJ,gpp:base>0?gpJ/base:null,
+    return{o,ls,h,st:h.st,score,rep:h.rep||'No rep',area:h.area&&h.area!=='–'?h.area:'',val:ls.reduce((a,l)=>a+l.val,0),below,low,ready,age:omDays(h.dt),gpJ,gpp:base>0?gpJ/base:null,
       flag:below?3:low?2:h.st==='Credit Hold'?1.5:ready&&h.st==='Back Order'?1:0};});
 }
 const omFlag=(o)=>o.below?omPill('red','BELOW COST'):o.low?omPill('amber',`UNDER ${Math.round(S.t.gp*100)}% GP`):o.st==='Credit Hold'?omPill('amber','ON CREDIT HOLD'):o.ready&&o.st==='Back Order'?omPill('green','CAN SHIP NOW'):'';
@@ -2498,7 +2507,7 @@ function vOrders(){
     body=`<div class="xscroll">${hdr}${vis.length?vis.map(row).join(''):'<div class="xr"><span>No products match.</span></div>'}</div>${skMore(key,sorted.length,'products')}`;
   }else{
     const th=omTh('ordO',DEFS);
-    const sorted=sortRows(sel,'ordO',DEFS,(x,k)=>({o:x.o,st:omStRank[x.st]??9,n:lc(x.h.cn),w:x.ls.length,val:x.val,age:x.age,flag:x.flag})[k]),key='ordO',vis=UI.all[key]?sorted:sorted.slice(0,25);
+    const sorted0=sortRows(sel,'ordO',DEFS,(x,k)=>({o:x.o,st:omStRank[x.st]??9,n:lc(x.h.cn),w:x.ls.length,val:x.val,age:x.age,flag:x.flag})[k]),sorted=u.q?sorted0.map((x,i)=>[x,i]).sort((a,b)=>(Math.round(b[0].score/10)-Math.round(a[0].score/10))||a[1]-b[1]).map(x=>x[0]):sorted0,key='ordO',vis=UI.all[key]?sorted:sorted.slice(0,25);
     const hdr=`<div class="xr xr2o h">${th('o','Order')}${th('st','Status','c')}${th('n','Customer')}${th('w','What is on it')}${th('val','Value','n',1)}${th('age','Waiting','n',1)}${th('flag','Heads-up','c')}</div>`;
     const row=o=>`<div class="xr xr2o" role="button" tabindex="0" data-open="ord|${esc(o.o)}"><span class="nm"><b>${esc(o.o)}</b></span><span class="c">${omPill(ordStCol[o.st]||'grey',((ORD_ST.find(x=>x[0]===o.st)||[0,o.st])[1]).toUpperCase())}</span><span class="nm"><b>${esc(tc(o.h.cn))}</b><small>${esc(o.rep)}${o.area?' · '+esc(o.area):''}</small></span><span class="nm"><b>${esc(shortName(o.ls[0].d))}</b><small>${o.ls.length===1?'1 line':`+ ${o.ls.length-1} more line${o.ls.length===2?'':'s'}`}</small></span><span class="n"><b>${J(o.val)}</b></span><span class="n">${o.age==null||o.st==='Shipping'?'–':`<b class="${o.age>=7?'dn':''}">${o.age}d</b>`}</span><span class="c">${omFlag(o)}</span></div>`;
     body=`<div class="xscroll">${hdr}${vis.length?vis.map(row).join(''):'<div class="xr"><span>No orders match. Try another status, or clear the search.</span></div>'}</div>${skMore(key,sorted.length,'orders')}`;
@@ -2509,7 +2518,7 @@ function vOrders(){
    ${xbar(search('ord_q',u.q,'Search customer, product or order'),xseg('ui.ord.st',[['all','All open',base.length],...ORD_ST.map(([k,l])=>[k,l,cnt(k)])],u.st))}
    <div class="xbar two">${ddS('orep','Rep','ui.ord.rep',reps.map(r=>[r,r==='All'?'All reps':r]),u.rep)}${ddS('oarea','Area','ui.ord.area',areas.map(r=>[r,r==='All'?'All areas':r]),u.area)}${ddS('oview','View','ui.ord.view',[['ord','By order'],['sku','By product']],u.view)}</div>
    <div class="xbox">${omBanner(OR_COL,'OR','Open orders',esc(sub),[['Orders',String(nOrd)],['Value',J(omSum(sel))],['Waiting on stock',J(omSum(bo)),`${bo.length} back order${bo.length===1?'':'s'}`],['Needs a look',String(look.length),'below cost or low GP',look.length?'dn':'']])}
-   ${body}<p class="xnote" style="padding:10px 20px">Waiting is days since the order was placed. Below cost or under ${Math.round(S.t.gp*100)}% GP means a price needs a look before it ships. Can ship now means stock covers every line on a back order. <button type="button" class="btn sm" data-csv="ord">Download CSV</button></p></div></div>${extraModal()}`;
+   ${body}<p class="xnote" style="padding:10px 20px">${u.q?'Best matches are listed first. ':''}Waiting is days since the order was placed. Below cost or under ${Math.round(S.t.gp*100)}% GP means a price needs a look before it ships. Can ship now means stock covers every line on a back order. <button type="button" class="btn sm" data-csv="ord">Download CSV</button></p></div></div>${extraModal()}`;
 }
 
 /* ---------- one order ---------- */
