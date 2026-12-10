@@ -1014,7 +1014,7 @@ function prep(R){
   d.skuBy=new Map(R.sku.map(s=>[s.sku,s]));d.rs=R.rs||[];
   /* Only active customers and active products are listed anywhere on the dashboard. Money totals (cmd_month, cmd_sku_month) still
      include everything that was sold, so they match Acumatica. skuAll keeps every product for the GP bridge, which adds up to those totals. */
-  d.skuAll=R.sku;d.inactC=new Set((R.inact||[]).map(r=>r.cid));
+  d.skuAll=R.sku;d.custAll=R.cust;d.inactC=new Set((R.inact||[]).map(r=>r.cid));
   const skOk=sku=>{const s=d.skuBy.get(sku);return !s||!s.status||s.status==='Active';};
   d.sku=R.sku.filter(s=>!s.status||s.status==='Active');d.cust=R.cust.filter(r=>!d.inactC.has(r.cid));
   d.slip=R.slip.filter(r=>!d.inactC.has(r.cid)&&skOk(r.sku));d.retl=R.retl.filter(r=>!d.inactC.has(r.cid)&&skOk(r.sku));
@@ -1884,21 +1884,23 @@ function storeStatus(a,b,per){if(b<=0)return a>0?['n','New']:['l','No sales'];if
 function vStores(){
   const u=UI.sto,cats=scopeCats(),cs=new Set(cats),f=STP[u.per]||STP.y,floor={y:250000,q:100000,m:25000}[u.per]||25000;
   const m=new Map();
-  D.cust.filter(r=>cs.has(r.c)).forEach(r=>{const x=m.get(r.cid)||m.set(r.cid,{cid:r.cid,n:tc(r.cn),rep:r.rep,area:r.area||'Unassigned',seg:r.seg,a:0,b:0,t:0,ht:0,gp:0,rev:0,last:null,tc:r.c,tcv:-1}).get(r.cid),a=N(r[f[0]]),b=N(r[f[1]]);
+  D.custAll.filter(r=>cs.has(r.c)).forEach(r=>{const x=m.get(r.cid)||m.set(r.cid,{cid:r.cid,n:tc(r.cn),rep:r.rep,area:r.area||'Unassigned',seg:r.seg,ina:D.inactC.has(r.cid),a:0,b:0,t:0,ht:0,gp:0,rev:0,last:null,tc:r.c,tcv:-1}).get(r.cid),a=N(r[f[0]]),b=N(r[f[1]]);
     x.a+=a;x.b+=b;if(r[f[5]]!=null){x.t+=N(r[f[5]]);x.ht=1;}x.gp+=N(r[f[3]]);x.rev+=N(r[f[4]]);if(r.last_sale&&(!x.last||r.last_sale>x.last))x.last=r.last_sale;if(a+b>x.tcv){x.tcv=a+b;x.tc=r.c;}});
   let rows=[...m.values()].filter(r=>Math.max(r.a,r.b)>=floor);
   if(u.seg==='kc')rows=rows.filter(r=>r.seg==='Key'||r.seg==='Chain');else if(u.seg!=='all')rows=rows.filter(r=>r.seg===u.seg);
   const areas=['All',...new Set(rows.map(r=>r.area))].sort(),reps=['All',...new Set(rows.map(r=>r.rep).filter(Boolean))].sort();
   if(u.area!=='All')rows=rows.filter(r=>r.area===u.area);if(u.rep!=='All')rows=rows.filter(r=>r.rep===u.rep);
   rows=rows.filter(r=>qmatch(u.q,r.n,r.cid,r.rep,r.area)).map(r=>{const[k,t]=storeStatus(r.a,r.b,u.per);const hasT=r.ht&&r.t>0;return{...r,sk:k,st:t,d:r.a-r.b,pc:r.b>0?r.a/r.b-1:null,hasT,gap:hasT?r.a-r.t:null,tp:hasT?r.a/r.t:null,gpp:div(r.gp,r.rev)};});
-  const cnt={a:rows.length,n:rows.filter(r=>r.sk==='n').length,g:rows.filter(r=>r.sk==='g').length,d:rows.filter(r=>r.sk==='d').length,l:rows.filter(r=>r.sk==='l').length};
-  const shown=rows.filter(r=>u.st==='all'||r.sk===u.st);
+  /* stores that are no longer active in Acumatica are kept only so they can be seen as Lost; they never show under All, New, Growing or Declining */
+  rows=rows.filter(r=>!r.ina||r.sk==='l');
+  const cnt={a:rows.filter(r=>!r.ina).length,n:rows.filter(r=>r.sk==='n').length,g:rows.filter(r=>r.sk==='g').length,d:rows.filter(r=>r.sk==='d').length,l:rows.filter(r=>r.sk==='l').length};
+  const shown=rows.filter(r=>u.st==='all'?!r.ina:r.sk===u.st);
   const anyT=shown.some(r=>r.hasT),DEFS={k:anyT?'gap':'d',d:u.st==='g'||u.st==='n'?-1:1},RK={l:0,d:1,s:2,g:3,n:4};
   const sorted=sortRows(shown,'sto',DEFS,(x,key)=>({n:lc(x.n),area:lc(x.area),st:RK[x.sk],a:x.a,t:x.hasT?x.t:(msortOf('sto',DEFS).d>0?1e15:-1e15),gap:x.gap==null?(msortOf('sto',DEFS).d>0?1e15:-1e15):x.gap,d:x.d,pc:x.pc==null?(x.sk==='n'?1e9:-1e9):x.pc,gp:x.gpp,last:x.last||''})[key]);
   const tot=shown.reduce((x,r)=>x+r.a,0),wt=shown.filter(r=>r.hasT),tA=wt.reduce((x,r)=>x+r.a,0),tT=wt.reduce((x,r)=>x+r.t,0),bad=shown.filter(r=>r.sk==='d'||r.sk==='l').length,key='stores',vis=UI.all[key]?sorted:sorted.slice(0,25);
   const th=(k,l,cls,num)=>`<span class="${cls||''}">${xth('sto',k,l,DEFS,num)}</span>`;
   const hdr=`<div class="xr xr2s h">${th('n','Store')}${th('area','Area')}${th('st','Status','c')}${th('a','Actual','n',1)}${th('t','Target','n',1)}${th('gap','Gap','n',1)}${th('gp','Margin','n',1)}${th('last','Last order','n',1)}</div>`;
-  const row=r=>`<div class="xr xr2s" role="button" tabindex="0" data-open="sc|${esc(r.cid)}"><span class="nm"><b>${esc(r.n)}</b><small>${esc(r.rep||'')}${r.seg==='Key'||r.seg==='Chain'?' · '+r.seg:''}</small></span><span class="ar"><span class="alnk" data-open="ar|area|${esc(r.area)}">${esc(tc(r.area))}</span></span><span class="c">${xpill(r.sk,r.st)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.hasT?`<b>${J(r.t)}</b>`:'–'}</span><span class="n">${r.hasT?`<b class="${cl(r.gap)}">${SJ(r.gap)}</b><small>${Math.round(r.tp*100)}% of target</small>`:'–'}</span><span class="n">${xgp(r.gpp)}</span><span class="n">${dAgo(r.last)}</span></div>`;
+  const row=r=>`<div class="xr xr2s" role="button" tabindex="0" data-open="sc|${esc(r.cid)}"><span class="nm"><b>${esc(r.n)}</b><small>${esc(r.rep||'')}${r.seg==='Key'||r.seg==='Chain'?' · '+r.seg:''}${r.ina?' · no longer active':''}</small></span><span class="ar"><span class="alnk" data-open="ar|area|${esc(r.area)}">${esc(tc(r.area))}</span></span><span class="c">${xpill(r.sk,r.st)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.hasT?`<b>${J(r.t)}</b>`:'–'}</span><span class="n">${r.hasT?`<b class="${cl(r.gap)}">${SJ(r.gap)}</b><small>${Math.round(r.tp*100)}% of target</small>`:'–'}</span><span class="n">${xgp(r.gpp)}</span><span class="n">${dAgo(r.last)}</span></div>`;
   const sub=[u.area==='All'?'All areas':tc(u.area),u.rep==='All'?'All reps':u.rep].join(' · ');
   const body=`<div class="xbox"><div class="xvh" style="--cc:#3B4FB0"><span class="vi">ST</span><div><h3>All stores</h3><p>${esc(sub)}</p></div><div class="xr2 xl"><span><small>Actual</small><b>${J(tot)}</b></span>${wt.length?`<span><small>Target</small><b>${J(tT)}</b></span><span><small>Gap</small><b class="${cl(tA-tT)}">${SJ(tA-tT)}</b></span>`:`<span><small>Stores</small><b>${shown.length}</b></span>`}<span><small>Declining or lost</small><b>${bad} <em>of ${shown.length}</em></b></span></div></div><div class="xscroll">${hdr}${vis.map(row).join('')}</div>${sorted.length>25?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${sorted.length} stores`}</button></div>`:''}</div>`;
   return`<div class="hcard sal xpage" style="--acc:${COL.purple}"><header><div class="ht">${hic(COL.purple,'users')}<div><h2>Stores</h2><p>Every store for ${esc(scopeName())}. ${STN[u.per]||''} ${anyT?'':'No target is set for this period. '}Tap a store for the full picture.</p></div></div></header>
@@ -1910,14 +1912,14 @@ function vStores(){
 function prodStatus(a,b,isNew){if(isNew)return['n','New'];if(b<=0)return a>0?['n','New']:['l','No sales'];if(a<=0)return['l','Lost'];const p=a/b-1;return p>=.05?['g','Growing']:p<=-.05?['d','Declining']:['s','Steady'];}
 function vProd(){
   const u=UI.prod,cs=new Set(scopeCats()),lm=D.lastYm,ytdM=u.mode==='ytd',floor=ytdM?S.t.declMin*.5:S.t.declMin/12;
-  let rows=D.sku.filter(s=>cs.has(s.c)).map(s=>{const m1=skuMon(s,lm),m0=[1,2,3].map(k=>skuMon(s,ymAdd(lm,-k))),prior=m0.reduce((a,r)=>a+N(r&&r.rev),0)/3,ly=N(s.ly_rev),ytd=N(s.ytd_rev);
+  let rows=D.skuAll.filter(s=>cs.has(s.c)).map(s=>{const m1=skuMon(s,lm),m0=[1,2,3].map(k=>skuMon(s,ymAdd(lm,-k))),prior=m0.reduce((a,r)=>a+N(r&&r.rev),0)/3,ly=N(s.ly_rev),ytd=N(s.ytd_rev);
     const a=ytdM?ytd:N(m1&&m1.rev),b=ytdM?ly:prior,gp=ytdM?N(s.ytd_gp):N(m1&&m1.gp),qty=ytdM?N(s.ytd_qty):N(m1&&m1.qty);
-    const[k,t]=prodStatus(a,b,!!s.first_sale&&(ytdM?ly<=0:prior<=0));return{s,a,b,k,t,d:a-b,pc:b>0?a/b-1:null,gpp:a>0?gp/a:null,qty};})
-    .filter(r=>Math.max(r.a,r.b)>=floor&&qmatch(u.q,r.s.sku,r.s.d,r.s.c));
-  const cnt={a:rows.length,n:rows.filter(r=>r.k==='n').length,g:rows.filter(r=>r.k==='g').length,d:rows.filter(r=>r.k==='d').length,l:rows.filter(r=>r.k==='l').length};
-  const shown=rows.filter(r=>u.st==='all'||r.k===u.st);
+    const[k,t]=prodStatus(a,b,!!s.first_sale&&(ytdM?ly<=0:prior<=0));return{s,a,b,k,t,d:a-b,pc:b>0?a/b-1:null,gpp:a>0?gp/a:null,qty,ina:!isAct(s)};})
+    .filter(r=>Math.max(r.a,r.b)>=floor&&qmatch(u.q,r.s.sku,r.s.d,r.s.c)&&(!r.ina||r.k==='l')); // inactive products only show as Lost
+  const cnt={a:rows.filter(r=>!r.ina).length,n:rows.filter(r=>r.k==='n').length,g:rows.filter(r=>r.k==='g').length,d:rows.filter(r=>r.k==='d').length,l:rows.filter(r=>r.k==='l').length};
+  const shown=rows.filter(r=>u.st==='all'?!r.ina:r.k===u.st);
   const hdr=`<div class="xr xr2p h"><span>Product</span><span class="c">Status</span><span class="n">Sales</span><span class="n">Cases</span><span class="n">Margin</span><span class="n">${ytdM?'vs last year':'vs normal'}</span><span class="n">${ytdM?'Last year':'Normal month'}</span></div>`;
-  const row=r=>`<div class="xr xr2p" role="button" tabindex="0" data-open="pd|${esc(r.s.sku)}"><span class="nm"><b>${esc(shortName(r.s.d))}</b><small>${esc(r.s.sku)}</small></span><span class="c">${xpill(r.k,r.t)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.qty?q1(r.qty):'–'}</span><span class="n">${xgp(r.gpp)}</span><span class="n"><b class="${r.k==='n'?'blue':cl(r.d)}">${r.k==='n'?'New':r.k==='l'?'No sales':SP(r.pc)}</b></span><span class="n">${r.b?J(r.b):'–'}</span></div>`;
+  const row=r=>`<div class="xr xr2p" role="button" tabindex="0" data-open="pd|${esc(r.s.sku)}"><span class="nm"><b>${esc(shortName(r.s.d))}</b><small>${esc(r.s.sku)}${r.ina?' · no longer active':''}</small></span><span class="c">${xpill(r.k,r.t)}</span><span class="n"><b>${r.a?J(r.a):'–'}</b></span><span class="n">${r.qty?q1(r.qty):'–'}</span><span class="n">${xgp(r.gpp)}</span><span class="n"><b class="${r.k==='n'?'blue':cl(r.d)}">${r.k==='n'?'New':r.k==='l'?'No sales':SP(r.pc)}</b></span><span class="n">${r.b?J(r.b):'–'}</span></div>`;
   const body=scopeCats().map(c=>{const l=shown.filter(r=>r.s.c===c).sort((a,b)=>u.st==='g'||u.st==='n'?b.d-a.d:a.d-b.d);if(!l.length)return'';const key='pc:'+c,show=UI.all[key]?l:l.slice(0,8),t=l.reduce((x,r)=>x+r.a,0);
     return`<div class="xbox"><div class="xvh" style="--cc:${catCol(c)}"><span class="vi">${esc(c.slice(0,2))}</span><div><h3>${esc(c)}</h3><p>${esc(cmOf(c))}</p></div><div class="xr2"><span><small>Sales ${ytdM?'this year':'last month'}</small><b>${J(t)}</b></span><span><small>Products</small><b>${l.length}</b></span><span><small>Declining</small><b>${l.filter(r=>r.k==='d').length}</b></span></div></div><div class="xscroll">${hdr}${show.map(row).join('')}</div>${l.length>8?`<div class="xftr"><button type="button" class="xlink" data-all="${key}">${UI.all[key]?'Show fewer':`Show all ${l.length} products in ${esc(c)}`}</button></div>`:''}</div>`;}).join('');
   return`<div class="hcard sal xpage" style="--acc:${COL.teal}"><header><div class="ht">${hic(COL.teal,'stock')}<div><h2>Products</h2><p>Every product with real sales for ${esc(scopeName())}, grouped by category. ${ytdM?'This year against last year to date.':`${ymLabL(lm)} against the average of the 3 months before it.`}</p></div></div></header>
@@ -1943,7 +1945,7 @@ const pcs=p=>Math.abs(Math.round(p*100))+'%';
 const dAgoL=d=>{if(!d)return'–';const n=daysBetween(String(d).slice(0,10),D.max);return n<=0?'today':n+'d ago';};
 const STR={l:0,d:1,s:2,g:3,n:4};
 function stCalc(cid,cat){
-  const cats=new Set(cat?[cat]:scopeCats()),rows=D.cust.filter(r=>r.cid===cid&&cats.has(r.c));
+  const cats=new Set(cat?[cat]:scopeCats()),rows=D.custAll.filter(r=>r.cid===cid&&cats.has(r.c));
   if(!rows.length)return null;
   const f={cid,cat:cat||'',n:tc(rows[0].cn),rep:rows[0].rep||'',area:rows[0].area||'',seg:rows[0].seg||'',ytd:0,lytd:0,gp:0,gpl:0,mtd:0,lmtd:0,gpm:0,gplm:0,tm:0,ty:0,htm:0,hty:0,last:null};
   rows.forEach(r=>{f.ytd+=N(r.ytd);f.lytd+=N(r.lytd);f.gp+=N(r.gp_ytd);f.gpl+=N(r.gp_lytd);f.mtd+=N(r.mtd);f.lmtd+=N(r.ly_mtd);f.gpm+=N(r.gp_mtd);f.gplm+=N(r.gp_ly_mtd);if(r.tgt_mtd!=null){f.tm+=N(r.tgt_mtd);f.htm=1;}if(r.tgt_ytd!=null){f.ty+=N(r.tgt_ytd);f.hty=1;}if(r.last_sale&&(!f.last||r.last_sale>f.last))f.last=r.last_sale;});
