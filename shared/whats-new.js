@@ -53,6 +53,63 @@
 // ============================================================
 
 window.DFL_UPDATES = [
+  // ── Week of 11 Dec 2026 ──
+  {
+    id: '2026-12-11-rep-home-refresh',
+    date: '2026-12-11',
+    apps: ['sales'],
+    title: 'A fresh look for your home screen',
+    items: [
+      'Your category progress now sits inside the top card. Tap it to open or close.',
+      'My Orders now shows each order as a row with its status, so problems stand out. Tap Show more to see the rest.',
+      'There is a new My AR tile on the home screen.',
+    ],
+  },
+  {
+    id: '2026-12-11-customer-screen-tidy',
+    date: '2026-12-11',
+    apps: ['sales'],
+    title: 'Customer screen tidied up',
+    items: [
+      'Open a customer and you will see Call and Directions buttons under their name.',
+      'What they owe and what is past due now shows inside This Month. Tap it to see the overdue invoices.',
+      'Suggested order is higher up, and Hot list, Key SKUs, Categories, Order history, Merch visits and Customer details are now rows you tap to open.',
+    ],
+  },
+  {
+    id: '2026-12-11-days-worked-next-week',
+    date: '2026-12-11',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Days Worked: submit next week early',
+    items: [
+      'In Days Worked & Payroll, the week picker now has Next week as well as This week and Last week.',
+      'Use it to send in relief and extra days ahead of time. This week is still picked first.',
+    ],
+  },
+  {
+    id: '2026-12-11-days-worked-remove',
+    date: '2026-12-11',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Days Worked: take someone off your list',
+    items: [
+      'Each person in Days Worked & Payroll now has a Remove from my list link, for someone who left, moved team or should not be there.',
+      'Anything already submitted or paid for them stays. A manager can put them back on a team.',
+    ],
+  },
+  {
+    id: '2026-12-11-tl-fixes',
+    date: '2026-12-11',
+    apps: ['merch'],
+    roles: ['tl'],
+    title: 'Fixes and improvements',
+    items: [
+      'Fixed: when starting a store audit, searching for one of your own stores (like "oles" for Ole’ Supermarket) now finds it every time.',
+      'Fixed: if you are covering a rep, the Back Order box in their sales screen now opens their back orders, and you can decide them.',
+      'If a Days Worked submission fails, the message now says why in plain words.',
+    ],
+  },
   // ── Customer AR, 7 Dec 2026 ──
   {
     id: '2026-12-07-customer-ar',
