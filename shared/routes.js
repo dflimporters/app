@@ -128,7 +128,8 @@ const DFL_PAGE_ROLES = {
   // get_my_commission()); this list only decides who can open the page, so anyone else gets a "not set up" note.
   '/my-commission.html':    ['admin', 'manager', 'rep', 'rep_management'],
   // A rep's own back orders (Close it / Re-enter it). Data is limited in Postgres by rep_my_backorders(); support and managers can open one rep's list with ?rep=Name.
-  '/my-backorders.html':    ['admin', 'manager', 'rep', 'rep_management', 'sales_support'],
+  // team_leader / tl_merch get it only while covering a rep (rep_cover): the Back Order box in the cover view opens it with ?rep=<covered rep>.
+  '/my-backorders.html':    ['admin', 'manager', 'rep', 'rep_management', 'sales_support', 'team_leader', 'tl_merch'],
   '/calendar.html':         ['admin', 'manager', 'rep', 'rep_management'],
   '/debrief.html':          ['admin', 'manager', 'rep', 'rep_management'],
   '/customer.html':         ['admin', 'manager', 'rep', 'rep_management'],
