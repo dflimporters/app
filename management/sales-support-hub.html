@@ -3545,17 +3545,27 @@ async function loadParts(parts) {
   const res = await Promise.all(parts.map(p => hubRpc('ss_hub_data', { p_part: p, p_support: SUP })));
   res.forEach((r, i) => { if (r.error) throw r.error; DATA[parts[i]] = r.data; LOADED_AT[parts[i]] = Date.now(); });
 }
+// the database returns at most 1,000 rows per request whatever .limit() says, so read a big table page by page (Alecia's ticks came back after a refresh once there were over 1,000)
+async function readAll(table, orderCol) {
+  const out = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const r = await sb.from(table).select('*').order(orderCol, { ascending: true }).range(from, from + 999);
+    if (r.error) return { data: null, error: r.error };
+    out.push(...(r.data || [])); if (!r.data || r.data.length < 1000) break;
+  }
+  return { data: out, error: null };
+}
 async function loadNotes() {
   const [a, b] = await Promise.all([
     sb.from('ss_hub_notes').select('*').order('at', { ascending: false }).limit(2000),
-    sb.from('ss_hub_ticks').select('*').limit(5000)]);
+    readAll('ss_hub_ticks', 'k')]);
   if (a.error || b.error) throw (a.error || b.error);
   HUBD.notes.length = 0; (a.data || []).forEach(n => HUBD.notes.push(n));
   Object.keys(HUBD.ticks).forEach(k => delete HUBD.ticks[k]); (b.data || []).forEach(t => HUBD.ticks[t.k] = t);
   [...(a.data || []), ...(b.data || [])].forEach(x => { if (x.by && x.by_name) HUBD.names[x.by] = x.by_name; });
   // what Acumatica did with each decided back order, and whether the automatic update is on (off / test / live). Not fatal.
   try {
-    const [ac, md] = await Promise.all([sb.from('ss_backorder_acu').select('*').limit(3000), sb.rpc('ss_backorder_mode')]);
+    const [ac, md] = await Promise.all([readAll('ss_backorder_acu', 'nbr'), sb.rpc('ss_backorder_mode')]);
     if (!ac.error) { HUBD.acu = {}; (ac.data || []).forEach(r => HUBD.acu[r.nbr] = r); }
     if (!md.error) HUBD.acuMode = md.data || 'off';
   } catch (e) { console.warn('acu state failed', e); }
