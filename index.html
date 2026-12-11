@@ -1242,6 +1242,12 @@ function drawDeliveryReport(data){
     <div class="foot">Figures in JMD.<br>${fmtISODate(data.date)} · Updated ${lastRefresh()}</div>`;
 }
 
+// While covering someone's territory (or a manager "viewing as" a rep) the Back Order box must open THAT rep's list, not the
+// signed-in person's own (a cover user has none). The database decides who may open whose list (rep_my_backorders).
+function openBackOrders(){
+  const other=(COVER_ONLY||VIEWAS)?shownRepName():"";
+  window.location.href="/my-backorders.html"+(other?"?rep="+encodeURIComponent(other):"");
+}
 function obox(label,ct,val,cls,bucket,forceTap){
   // forceTap: Delivery Reports should still open on a zero-shipment day — the
   // date picker inside it lets a rep page back to a day that did have activity.
@@ -1250,7 +1256,7 @@ function obox(label,ct,val,cls,bucket,forceTap){
   // Support Hub uses) rather than the plain item list, and stays tappable at zero.
   const isBack = bucket==="back";
   const tappable = forceTap || isBack || ct>0;
-  return `<div class="obox ${cls} ${tappable?'tap':''}" ${tappable?`onclick="${isBack?"window.location.href='/my-backorders.html'":`openOrders('${bucket}','${label}')`}"`:''}>
+  return `<div class="obox ${cls} ${tappable?'tap':''}" ${tappable?`onclick="${isBack?"openBackOrders()":`openOrders('${bucket}','${label}')`}"`:''}>
     <div class="oct">${ct||0}</div>
     <div class="olbl">${label}${tappable?' ›':''}</div>
     <div class="oval">${val?Jk(val):"$0"}</div>
