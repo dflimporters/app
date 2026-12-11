@@ -1099,6 +1099,11 @@ function prep(R){
   d.lines=R.open.map(r=>{const c=foldC(r.item_class),p=N(r.unit_price),uc=N(r.unit_cost),q=N(r.open_qty);
     return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson,r.customer_id),area:r.sales_area||'–',dt:r.order_date,
       val:q*p,gp:q*(p-uc),gpp:p>0?(p-uc)/p:null,zero:p<=0,nocost:uc<=0,seg:d.keySeg.get(r.customer_id)||''};}).filter(l=>d.catSet.has(l.c));
+  /* The rep, store and category targets for the month come from older caches that spread each budget over the shared working-days calendar
+     (December: 22 days). The dashboard's own count (cmd_meta, December: 17 days) is the one to use, so re-spread the full-month budget here. */
+  const wtM=N(R.meta.wd_total),weM=N(R.meta.wd_elapsed),frM=wtM?Math.min(1,weM/wtM):null;
+  const pace=r=>{if(frM==null)return r;const bm=N(r.budget_full)*frM;return{...r,budget_mtd:bm,gap_mtd:N(r.actual_mtd)-bm};};
+  R.crep=(R.crep||[]).map(pace);R.ccust=(R.ccust||[]).map(pace);R.csum=(R.csum||[]).map(r=>frM==null?r:{...pace(r),pct_month_elapsed:frM*100});
   const fold=r=>({...r,c:foldC(r.item_class),rep:normRep(r.salesperson,r.customer_id)});
   d.hasCat=!!(R.crep&&R.crep.length);
   d.cr=(R.crep||[]).map(fold).filter(r=>d.catSet.has(r.c));d.cc=(R.ccust||[]).map(fold).filter(r=>d.catSet.has(r.c));
