@@ -424,6 +424,10 @@ async function loadAll(){
         rest('cat_sku_not_yet_cache','select=inventory_id,item_class,customer_id,customer_name,area,tier,ytd_avg_rev,ytd_avg_cases,last_purchase_date'+f),
         rest('cat_summary_cache','select=item_class,budget_full,budget_mtd,actual_mtd,pct_to_budget,gap_mtd,pct_month_elapsed,pace_gap_pct,pace_status'+f)]);
     }catch(e){R.crep=R.ccust=R.cny=R.csum=null;}
+    /* the cat_* caches spread each month target over the shared calendar's days (22 in December); re-spread it over this dashboard's own working days (17) */
+    {const wtM=Number(R.meta.wd_total),weM=Number(R.meta.wd_elapsed),frM=wtM?Math.min(1,weM/wtM):null;
+     const pace=r=>{if(frM==null)return r;const bm=Number(r.budget_full||0)*frM,am=Number(r.actual_mtd||0);return{...r,budget_mtd:bm,gap_mtd:am-bm};};
+     if(R.crep)R.crep=R.crep.map(pace);if(R.ccust)R.ccust=R.ccust.map(pace);if(R.csum&&frM!=null)R.csum=R.csum.map(r=>({...pace(r),pct_month_elapsed:frM*100}));}
     D=prep(R);indexDim();QI=null;
   }catch(e){ERR=e;D=null;}
   LOADING=false;render();
