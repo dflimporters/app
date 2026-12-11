@@ -25,7 +25,7 @@ const LINKS: Record<string, string> = {
   'hub:sales.reps': 'Sales › Reps: each rep against target, with a brief for each rep (customers, products, new buyers)',
   'hub:sales.stores': 'Sales › Stores: every store with this year vs last year, growing / declining / lost / new',
   'hub:sales.prod': 'Sales › Products: every product with this year vs last year and margin change',
-  'hub:sales.pnt': 'Sales › Penetration: how widely each product is bought across the category stores (By product / By store)',
+  'hub:sales.pnt': 'Sales › Penetration: how widely each product is bought across the category stores (By product / By store / By rep)',
   'hub:stock.all': 'Stock › All products: every product with stock, cover, status and margin',
   'hub:stock.low': 'Stock › Reorder: out of stock, running low, and back orders',
   'hub:stock.slow': 'Stock › Excess stock: slow movers, over-stocked and dormant stock',
@@ -62,9 +62,10 @@ ORDERS › OPEN ORDERS
 Everything not yet invoiced: Open, Back Order, Shipping, On Hold, Credit Hold. Filter chips by status. Flags orders with lines priced below cost or under the GP floor, and orders waiting on stock. Click an order for its lines, what to do, and Send to rep.
 
 SALES (four inner tabs)
-- Reps: one row per current rep: status (on target / slightly behind / behind), Achieved % of the month target, Actual, Target (or last year when switched), Gap, Margin, Customers. Click a rep for a pop-up with Overview, Stores, Products (with a Period dropdown) and a brief. Status colours depend on achieved % against how much of the month has elapsed.
+- Reps: one row per current rep: status (on target / slightly behind / behind, judged against where they should be by now), Achieved this month (a bar and % of the full month target, with a thin marker for how far through the month we are), Actual, Target (the full month target; on Everyone / All categories it is the rep's whole target across every category, same as the Rep Tracker), Gap (sales minus the full target, i.e. what is still to sell), Margin, Customers. Click a rep for a pop-up with Overview, Stores, Products (with a Period dropdown) and a brief. Status colours depend on achieved % against how much of the month has elapsed.
 - Stores: every active store with this year vs last year; chips for New, Growing, Declining, Lost (Lost = bought last year but not this year, inactive customers show only here). Click a store for its pop-up: products it dropped, products it could buy (peers list), and the rep.
 - Products: every product with this year vs last year and margin change. Chips New, Growing, Declining, Lost. Click for the product pop-up with the stores that stopped or never bought it.
+- Penetration has three views: By product, By store and By rep. "By rep" shows, for each current rep, how many of their stores buy the category (stores buying out of the rep's stores, penetration %, change on last year, stores that stopped, Range, and Room to grow). A Product picker switches it to one product, so every rep's row shows how many of their stores buy that product. Chips: All, Below average, Dropped stores, Strongest. Click a rep to open their pop-up.
 - Penetration: "By product" shows, for each product, how many of the category's stores buy it, and which stores stopped, have not yet bought, still buy, or are new. "By store" shows the same per store with a **Range** column: how many of the common products (those bought by at least 25% of the category's stores, minimum 5) that store buys. Stores can be reassigned to a different rep from the By-store pop-up.
 
 STOCK (three inner tabs)
