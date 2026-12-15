@@ -1124,7 +1124,7 @@ async function loadAll(){
     }catch(e){R.crep=R.ccust=R.cny=R.csum=null;}
     D=prep(R);indexDim();QI=null;
   }catch(e){ERR=e;D=null;}
-  LOADING=false;render();
+  LOADING=false;if(typeof LASTLOAD!=='undefined')LASTLOAD=Date.now();render();
 }
 
 /* ===== derived data ===== */
@@ -3213,6 +3213,8 @@ function render(){
   const dw=d=>{const x=new Date(d+'T12:00:00');return`${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()]}`;};
   const rt=(()=>{const d=new Date(D.meta.refreshed_at);return isNaN(d)?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Jamaica'}).replace(' ','').toLowerCase();})();
   $('#pgS').textContent=`${dw(D.max)} · sales to ${dw(D.max)} · history refreshed ${rt}, orders live`;
+  { /* say so plainly if the history has not been rebuilt for a while */ const ag=(Date.now()-new Date(D.meta.refreshed_at).getTime())/36e5,jh=+new Date().toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'America/Jamaica'}),jd=new Date().toLocaleString('en-US',{weekday:'short',timeZone:'America/Jamaica'});
+    const work=jh>=7&&jh<20&&jd!=='Sun'; if(ag>2&&(work||ag>20))$('#pgS').innerHTML+=` · <b style="color:#b91c1c">figures may be out of date, last rebuilt ${ag>=24?Math.floor(ag/24)+' day(s)':Math.floor(ag)+' hours'} ago</b>`; }
   const wt=N(D.meta.wd_total),we=N(D.meta.wd_elapsed);
   $('#asof').innerHTML=`<span>Day ${we} of ${wt} working days, ${Math.max(0,wt-we)} left</span><span class="dot"></span><span>${new Date(D.curY,D.curM,0).getDate()} calendar days in ${['January','February','March','April','May','June','July','August','September','October','November','December'][D.curM-1]}</span>`;
   const mgrs=['All',...D.mgrs,...(D.cats.some(c=>cmOf(c)==='No manager')?['No manager']:[])],inMgr=D.cats.filter(c=>S.mgr==='All'||cmOf(c)===S.mgr);
@@ -3291,10 +3293,13 @@ function csvOut(w){
   else if(w==='slip'){const ls=D.slip.filter(r=>cs.has(r.c)&&daysBetween(String(r.dt).slice(0,10),D.max)<UI.slip.days);dlCsv('slipped-through.csv',[['Date','Invoice','Customer','Rep','Area','Category','SKU','Product','Qty','Price','Cost','Sales','GP']].concat(ls.map(r=>[String(r.dt).slice(0,10),r.ref,r.cn,r.rep,r.area,r.c,r.sku,r.d,r.qty,r.price,r.cost,r.rev,r.gp])));}
   else if(w==='slow'){const X=computeExc();dlCsv('slow-movers.csv',[['SKU','Product','Category','Status','On hand','Stock value','Last sold','Sales LY','Sales YTD']].concat(X.slow.map(x=>[x.s.sku,x.s.d,x.s.c,x.s.status,x.s.oh,Math.round(x.i.val),x.s.last_sale||'',Math.round(N(x.s.ly_rev)),Math.round(N(x.s.ytd_rev))])));}
 }
-(function boot(){const h=(location.hash||'').slice(1).split('/');if(h[0]==='today'||SEGS[h[0]]){S.tab=h[0];if(h[1]&&SEGS[h[0]]&&SEGS[h[0]].some(x=>x[0]===h[1]))S.seg[h[0]]=h[1];}const go=()=>{loadAll();setInterval(()=>{if(D&&!LOADING)refreshOpen();},300000);};
+(function boot(){const h=(location.hash||'').slice(1).split('/');if(h[0]==='today'||SEGS[h[0]]){S.tab=h[0];if(h[1]&&SEGS[h[0]]&&SEGS[h[0]].some(x=>x[0]===h[1]))S.seg[h[0]]=h[1];}const go=()=>{loadAll();setInterval(()=>{if(D&&!LOADING){refreshOpen();staleReload();}},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&!LOADING)staleReload();});};
   /* the portal guard fires dfl-auth-ready once the person is signed in and allowed on this page */
   if(window.DFL_PROFILE)go();else document.addEventListener('dfl-auth-ready',go,{once:true});
   if(window.self!==window.top)sb.auth.getSession().then(()=>{if(!window.DFL_PROFILE)go();}); /* framed: the guard stands down */})();
+/* reload the whole history when the page has been open for 20+ minutes, unless someone is in the middle of a pop-up */
+let LASTLOAD=Date.now();
+function staleReload(){if(Date.now()-LASTLOAD<20*60000||UI.modal||document.hidden)return;LASTLOAD=Date.now();loadAll();}
 async function refreshOpen(){ // keep open orders current without reloading the history
   try{const rows=await rest('rpc/cmd_open_orders',`select=${OPEN_COLS}`);D.open=rows;
     D.lines=rows.map(r=>{const c=foldC(r.item_class),p=N(r.unit_price),uc=N(r.unit_cost),q=N(r.open_qty);return{ord:r.order_nbr,st:r.order_status,cid:r.customer_id,cn:r.customer_name,sku:r.inventory_id,d:r.line_description,c,q,p,uc,oh:N(r.qty_on_hand),rep:normRep(r.salesperson,r.customer_id),area:r.sales_area||'–',dt:r.order_date,val:q*p,gp:q*(p-uc),gpp:p>0?(p-uc)/p:null,zero:p<=0,nocost:uc<=0,seg:D.keySeg.get(r.customer_id)||''};}).filter(l=>D.catSet.has(l.c));render();}catch(e){}
