@@ -1107,7 +1107,7 @@ async function loadAll(){
       job('retl','cmd_ret_line','select=*'),rest('cmd_rep_sku','select=*').then(rows=>{R.rs=rows;step(`Loading ${++n} of ${tot}…`);}).catch(()=>{R.rs=[];step(`Loading ${++n} of ${tot}…`);}),job('budget','cmd_budget','select=*'),job('mtd','cmd_mtd','select=*'),
       rest('rpc/cmd_open_orders',`select=${OPEN_COLS}`).then(rows=>{R.open=rows;step(`Loading ${++n} of ${tot}…`);})
     ]);
-    R.keyc=await rest('customers','select=customer_id,segment&segment=in.(Key,Chain)');
+    R.keyc=await rest('customers','select=customer_id,segment&segment=in.(Key,Chain)').catch(()=>[]);
     R.dept=await rest('rpc/cmd_departed_reps','select=name').catch(()=>[]); // salespeople who have left
     R.reas=await rest('rpc/cmd_rep_reassign','select=cid,rep').catch(()=>[]); // who those stores belong to now
     R.give=await rest('cmd_give','select=*').catch(()=>[]); // giveaway accounts by type and category
@@ -3231,7 +3231,7 @@ function render(){
 }
 function errHtml(){
   const e=ERR||{};
-  if(e.status==='noaccess')return`<div class="card" style="max-width:720px;margin:30px auto"><h2>This dashboard is not open to your account yet</h2><p class="lead">It is limited to one person while it is being checked. It will be opened to the category managers once it has been tested.</p></div>`;const missing=e.status==='empty'||/PGRST20[25]|relation "[^"]*cmd_[a-z_]*" does not exist|schema cache/i.test(e.body||'');
+  if(e.status==='noaccess')return`<div class="card" style="max-width:720px;margin:30px auto"><h2>This dashboard is not open to your account yet</h2><p class="lead">It is open to the category managers and the people they work with. If you should have access, ask Scott to add you.</p></div>`;const missing=e.status==='empty'||/PGRST20[25]|relation "[^"]*cmd_[a-z_]*" does not exist|schema cache/i.test(e.body||'');
   return`<div class="card" style="max-width:720px;margin:30px auto"><h2>${missing?'The category caches are not set up yet':'Could not load the data'}</h2>
   <p class="lead">${missing?'This dashboard reads the cmd_* cache tables. They are created by the category_manager_dashboard migration and filled by <code>select cmd_refresh();</code>.':`The data service answered with an error (${esc(e.message||e.status||'unknown')}). This is usually temporary.`}</p>
   <p><button type="button" class="btn pri" data-reload="1">Try again</button></p></div>`;
