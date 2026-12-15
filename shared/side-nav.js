@@ -132,6 +132,8 @@
         { label: 'Sales Support Hub', href: '/management/sales-support-hub.html', icon: '🎧', ssHub: true },
         // approverOnly: Scott only for now (sales_explorer_data checks the same).
         { label: 'Sales Explorer', href: '/management/sales-explorer.html', icon: '🔎', approverOnly: true },
+        // approverOnly: Scott only. The page is admin-only and its data is gated by can_view_cmd().
+        { label: 'Category Manager Dashboard', href: '/category-manager-dashboard.html', icon: '🗂️', approverOnly: true },
         { label: 'Dashboards', href: '/management/', icon: '📊' },
         // approverOnly: Scott only (27 Nov 2026). The page itself also checks is_price_approver() and sends anyone else home.
         { label: 'Budget Explorer', href: '/budget-explorer.html', icon: '💰', approverOnly: true },
