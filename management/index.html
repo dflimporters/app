@@ -93,6 +93,7 @@
     <button class="tab-btn" onclick="showPanel('panel-3', this)">Rep Performance Dashboard</button>
     <button class="tab-btn" onclick="showPanel('panel-6', this)">Stock Outage Tracker</button>
     <button class="tab-btn" onclick="showPanel('panel-7', this)">Fleet Management</button>
+    <button class="tab-btn" id="tab-cmd" style="display:none" onclick="showPanel('panel-8', this)">Category Manager Dashboard</button>
     <!-- ADD MORE TABS HERE -->
   </div>
 
@@ -122,6 +123,11 @@
       <iframe src="/management/fleet.html" title="Fleet Management"></iframe>
     </div>
 
+    <!-- Category Manager Dashboard: shown only to admins (the page and its data are admin-only) -->
+    <div class="panel" id="panel-8">
+      <iframe data-src="/category-manager-dashboard.html" title="Category Manager Dashboard"></iframe>
+    </div>
+
     <!-- ADD MORE PANELS HERE — copy the block above -->
 
   </div>
@@ -145,7 +151,15 @@
   // the real auth guard against DFL_PAGE_ROLES in /shared/routes.js, and the
   // embedded pages each enforce it too.
 
+  document.addEventListener('dfl-auth-ready', function (e) {
+    if (e.detail && e.detail.profile && e.detail.profile.role === 'admin') {
+      document.getElementById('tab-cmd').style.display = '';
+    }
+  });
+
   function showPanel(id, btn) {
+    var f = document.getElementById(id).querySelector('iframe[data-src]');
+    if (f && !f.src) f.src = f.getAttribute('data-src');
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(id).classList.add('active');
