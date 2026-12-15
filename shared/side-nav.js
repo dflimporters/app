@@ -68,6 +68,8 @@
   // Set by approverCheck() near the bottom. Declared up here because boot()
   // renders before that part of the file runs (a later `let` would throw).
   let isPriceApprover = false;
+  // Category Manager Dashboard: true for anyone the database lets in (can_view_cmd), set by cmdCheck().
+  let isCmdViewer = false;
   // Same idea for HR Leave, set by hrCheck().
   let isHr = false;
 
@@ -132,8 +134,8 @@
         { label: 'Sales Support Hub', href: '/management/sales-support-hub.html', icon: '🎧', ssHub: true },
         // approverOnly: Scott only for now (sales_explorer_data checks the same).
         { label: 'Sales Explorer', href: '/management/sales-explorer.html', icon: '🔎', approverOnly: true },
-        // approverOnly: Scott only. The page is admin-only and its data is gated by can_view_cmd().
-        { label: 'Category Manager Dashboard', href: '/category-manager-dashboard.html', icon: '🗂️', approverOnly: true },
+        // cmdHub: Scott and the category managers. can_view_cmd() decides in the database and limits each person to their own categories.
+        { label: 'Category Manager Dashboard', href: '/category-manager-dashboard.html', icon: '🗂️', cmdHub: true },
         { label: 'Dashboards', href: '/management/', icon: '📊' },
         // approverOnly: Scott only (27 Nov 2026). The page itself also checks is_price_approver() and sends anyone else home.
         { label: 'Budget Explorer', href: '/budget-explorer.html', icon: '💰', approverOnly: true },
@@ -679,6 +681,7 @@
   // shows exactly what the guard would let through, by construction.
   function visible(item, role) {
     if (item.approverOnly && !isPriceApprover) return false;
+    if (item.cmdHub && !isPriceApprover && !isCmdViewer) return false;
     if (item.chainHub && !isPriceApprover && !((window.DFL_PROFILE || {}).full_name === 'Andrea Skelton')) return false;
     if (item.keyHub && !isPriceApprover && !((window.DFL_PROFILE || {}).full_name === 'Shallet Marsh')) return false;
     if (item.ssHub && !isPriceApprover && (window.DFL_PROFILE || {}).full_name !== 'Joel Dallas' && ['Alecia', 'Jenelle', 'Althia'].indexOf(String((window.DFL_PROFILE || {}).full_name || '').split(' ')[0]) === -1) return false;
@@ -970,6 +973,7 @@
     injectCss();
     render(e.detail.profile);
     approverCheck(e.detail.profile);
+    cmdCheck(e.detail.profile);
     hrCheck(e.detail.profile);
   });
 
@@ -994,6 +998,17 @@
     sb.rpc('is_price_approver').then(function (res) {
       if (res && res.data === true && !isPriceApprover) {
         isPriceApprover = true;
+        render(profile);
+      }
+    }, function () {});
+  }
+
+  // Category Manager Dashboard link: asked once for the roles the page admits. A "no" (or a failure) just leaves it hidden.
+  function cmdCheck(profile) {
+    if (!profile || ['admin', 'manager', 'rep_management', 'rep'].indexOf(profile.role) === -1 || typeof sb === 'undefined' || !sb.rpc) return;
+    sb.rpc('can_view_cmd').then(function (res) {
+      if (res && res.data === true && !isCmdViewer) {
+        isCmdViewer = true;
         render(profile);
       }
     }, function () {});

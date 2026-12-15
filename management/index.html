@@ -123,7 +123,7 @@
       <iframe src="/management/fleet.html" title="Fleet Management"></iframe>
     </div>
 
-    <!-- Category Manager Dashboard: shown only to admins (the page and its data are admin-only) -->
+    <!-- Category Manager Dashboard: the tab shows only for people can_view_cmd() lets in -->
     <div class="panel" id="panel-8">
       <iframe data-src="/category-manager-dashboard.html" title="Category Manager Dashboard"></iframe>
     </div>
@@ -151,10 +151,12 @@
   // the real auth guard against DFL_PAGE_ROLES in /shared/routes.js, and the
   // embedded pages each enforce it too.
 
-  document.addEventListener('dfl-auth-ready', function (e) {
-    if (e.detail && e.detail.profile && e.detail.profile.role === 'admin') {
-      document.getElementById('tab-cmd').style.display = '';
-    }
+  // The Category Manager Dashboard tab shows for anyone the database lets in (can_view_cmd); each person only gets their own categories.
+  document.addEventListener('dfl-auth-ready', function () {
+    if (typeof sb === 'undefined' || !sb.rpc) return;
+    sb.rpc('can_view_cmd').then(function (res) {
+      if (res && res.data === true) document.getElementById('tab-cmd').style.display = '';
+    }, function () {});
   });
 
   function showPanel(id, btn) {
