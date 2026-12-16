@@ -1096,6 +1096,7 @@ body.askon .mback{padding-right:min(430px,100vw)}
  .modal .xboxi,.modal .xscroll,.modal .ltab{max-width:100%;overflow-x:auto}
  .modal table.ltab{display:block}
 }
+.ccf2 em.amb{color:#C47A1A}.ccf2 em.up{color:var(--green)}.ccf2 em.dn{color:var(--red)}
 
 </style></head><body>
 <div class="ldr" id="ldr"><div><div class="spin"></div><p id="ldrMsg">Loading…</p></div></div>
@@ -1807,8 +1808,8 @@ function extraModal(){const k=String(UI.modal||'').split('|');let a=null;
 /* Category card body: the dial with the month so far (pace) under the big number, and a bar each for the month elapsed, where it is against the target, and where it is heading. Year in sales and cases below. */
 /* Year-to-date target: the budgets of the finished months plus this month's budget for the days elapsed (the same pacing as the dial). */
 function ytdTarget(c,p){const b=D.bud.get(c)||{};let t=0;for(let m=1;m<D.curM;m++)t+=b[m]||0;t+=(b[D.curM]||0)*(p.wt?p.we/p.wt:0);let full=0;for(let m=1;m<=12;m++)full+=b[m]||0;return{t,full};}
-function ytdTargetHtml(c,rev,p){const{t,full}=ytdTarget(c,p);if(!(t>0))return'';const r=rev/t,cls=r>=.97?'up':r>=.85?'':'dn';
-  return`<span title="Budget for the finished months plus this month's target for the days so far. Full-year target ${J(full)}."><small>Target to date</small><b>${J(t)}</b> <em class="${cls}">${P(r,0)}</em></span>`;}
+function ytdTargetHtml(c,rev,p){const{t,full}=ytdTarget(c,p);if(!(t>0))return'';const r=rev/t,cls=r>=.97?'up':r>=.85?'amb':'dn';
+  return`<span title="Budget for the finished months plus this month's target for the days so far. Full-year target ${J(full)}."><small>YTD target</small><b>${J(t)}</b> <em class="${cls}">${P(r,0)}</em></span>`;}
 function ccBody(c,k,col,mn){
   const bud=k.p.bud,so=k.p.mtd,done=bud?so/bud:null,pv=k.pv,pr=bud&&pv!=null?pv/bud:null;
   const bar=(w,colr)=>`<span class="pb2"><i style="width:${Math.max(0,Math.min(100,w)).toFixed(1)}%;background:${colr}"></i></span>`;
@@ -1817,7 +1818,7 @@ function ccBody(c,k,col,mn){
    <span class="rw"><span class="rt"><small>${mn} target</small><b class="tg">${bud?J(bud):'–'}</b></span>${bar(k.el*100,'#5E6E91')}</span>
    <span class="rw"><span class="rt"><small>MTD sales</small><b>${J(so)}</b></span>${bar(done==null?0:done*100,col)}</span>
    <span class="rw"><span class="rt"><small>Projected finish</small><b style="color:${col}">${pv==null?'–':J(pv)}</b></span>${bar(pr==null?0:pr*100,col)}</span></span></span>
-   <span class="ccf2"><span><small>Year to date</small><b>${J(y.rev)}</b> <em class="${cl(y.yoy)}">${y.yoy==null?'New':SP(y.yoy)}</em></span>${ytdTargetHtml(c,y.rev,k.p)}<span><small>Cases to ${MONTHS[D.curM-2<0?11:D.curM-2]}</small><b>${NF(q)}</b> <em class="${cl(qc)}">${qc==null?'New':SP(qc)}</em></span><span><small>GP</small><b>${P(y.gpp)}</b></span></span>`;
+   <span class="ccf2">${ytdTargetHtml(c,y.rev,k.p)}<span><small>YTD sales</small><b>${J(y.rev)}</b> <em class="${cl(y.yoy)}">${y.yoy==null?'New':SP(y.yoy)}</em></span><span><small>Cases to ${MONTHS[D.curM-2<0?11:D.curM-2]}</small><b>${NF(q)}</b> <em class="${cl(qc)}">${qc==null?'New':SP(qc)}</em></span><span><small>GP</small><b>${P(y.gpp)}</b></span></span>`;
 }
 function catGlance(items,tk){
   const mn=MONTHS[D.curM-1],cs=D.cats.filter(inScope),bs=BSTAT();
