@@ -271,6 +271,14 @@ label.l{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.9
 .seg.big button[data-set="storeT:key_other"][aria-pressed=true]{background:#5B6B8C;border-color:#5B6B8C}
 .seg.big button[data-set="storeT:key_damita"][aria-pressed=true]{background:#127F8C;border-color:#127F8C}
 @media (max-width:1100px){.kts{grid-template-columns:minmax(0,1fr)}}
+/* GP and returns */
+.ftiles.f3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.ftiles.f3{grid-template-columns:minmax(0,1fr)}}
+h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3);margin:10px 20px 4px}
+.chart{padding:0 20px 8px}
+.chart svg{width:100%;height:auto;display:block}
+.lgs{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:2px 0 4px}
+.lg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 
 @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.snapctl{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.content{padding-left:14px;padding-right:14px}}
@@ -334,9 +342,9 @@ const daysAgo = (d) => d ? Math.max(0, Math.round((new Date(todayKey() + 'T12:00
 
 /* ---------- state and data ---------- */
 let SHOULD = 86;
-const S = { tab: 'pulse', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
+const S = { tab: 'pulse', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
 const D = { pulse: null, reps: [], orders: [], stores: [], cats: [], areas: [], bo: [], support: [], supMap: {}, boByNbr: {}, loaded: false, error: null };
-const TABS = [['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['cats', 'Categories'], ['stores', 'Chain & Key']];
+const TABS = [['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
 const AREA_ORDER = ['South East', 'South Central', 'South West', 'North West', 'North East', 'Hospitality North', 'Hospitality South', 'Unassigned'];
 /* Chain / Key groups come from ask_kam_accounts, the same lists the Chain & Key dashboard and the Chain and Key hubs use:
    chain = Andrea Skelton (44), key = Shallet Marsh (35), key_damita = Damita Samuels-Foster (22) */
@@ -388,7 +396,8 @@ const ICO = {
   money: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
-  card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>'
+  card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  gp: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>'
 };
 const icon = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const AVC = ['#326BD3', '#7B4FD0', '#127F8C', '#C47A1A', '#D63B3B', '#1A8F4C', '#0D1B3E', '#B5487A'];
@@ -705,6 +714,237 @@ function vCats() {
     dt('cats', cols, list, { def: { id: 'ach', dir: 1 }, open: (c) => 'cat:' + c.cls, empty: 'No categories found.' }) + '</section>';
 }
 
+/* ---------- GP and returns ----------
+   Figures come from public.sales_hub_money (read-only, Scott only): straight from the invoice records, the same rules as the
+   rest of the company reporting (USD accounts out, credits already negative). The Category Manager hub leaves out credit memos
+   that have no product on them (bad goods, price adjustments), so its company GP runs a little higher; they are shown here on their own line. */
+const GP_FLOOR = 20;  /* lines under this GP % are flagged, the same line the Category Manager and Sales Support hubs use */
+const MONEY = {};
+async function rpc2(part, p) {
+  const r = await sb.rpc('sales_hub_money', { p_part: part, p: p || {} });
+  if (r.error) throw r.error;
+  return r.data;
+}
+function needMoney(part) {
+  if (MONEY[part]) return MONEY[part];
+  MONEY[part] = { loading: true };
+  rpc2(part).then((d) => { MONEY[part] = { data: d }; }, () => { MONEY[part] = { err: true }; }).then(() => { if (S.tab === 'gp') render(); });
+  return MONEY[part];
+}
+const gpp = (g, r) => (num(r) > 0 ? num(g) / num(r) * 100 : null);
+const pc1 = (v) => (v == null ? '-' : v.toFixed(1) + '%');
+const P = (v) => 'J$' + num(v).toLocaleString('en-US', { maximumFractionDigits: 2 });  /* a unit price: never rounded to the thousand */
+const MB = (v) => (Math.abs(num(v)) >= 1e9 ? 'J$' + (num(v) / 1e9).toFixed(2) + 'B' : M(v));
+const Ms = (v) => (num(v) < 0 ? '-' : '') + MB(Math.abs(num(v)));
+const growth = (a, b) => (num(b) > 0 ? (num(a) / num(b) - 1) * 100 : null);
+/* a change in percentage points, coloured: up is good unless badUp */
+function ptsHtml(d, badUp) {
+  if (d == null || !isFinite(d)) return '<span class="mut">-</span>';
+  const r = Math.round(d * 10) / 10, good = badUp ? r < 0 : r > 0, bad = badUp ? r > 0 : r < 0;
+  return `<span class="num" style="color:${r === 0 ? 'var(--ink3)' : good ? 'var(--green)' : bad ? 'var(--red)' : 'inherit'}">${r > 0 ? '+' : ''}${r.toFixed(1)} pts</span>`;
+}
+const gpCol = (g) => (g == null ? '' : g < GP_FLOOR ? 'r' : g < 25 ? 'a' : '');
+const gpPct = (g) => (g == null ? '<span class="mut">-</span>' : `<b class="num"${g < GP_FLOOR ? ' style="color:var(--red)"' : g < 25 ? ' style="color:var(--amber)"' : ''}>${g.toFixed(1)}%</b>`);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* two or three lines across the months of a year, as a plain SVG */
+function lineChart(series, unit) {
+  const W = 760, H = 230, L = 46, R = 14, T = 14, B = 28, all = [];
+  series.forEach((s) => s.v.forEach((x) => { if (x != null && isFinite(x)) all.push(x); }));
+  if (!all.length) return '';
+  let lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); const pad = (hi - lo) * 0.18 || 1; lo = Math.max(0, lo - pad); hi += pad;
+  const X = (i) => L + i * (W - L - R) / 11, Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E3E8F1"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#6B7896">${v.toFixed(1)}${unit}</text>`; }
+  MON.forEach((m, i) => { g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6B7896">${m}</text>`; });
+  series.forEach((s) => {
+    let d = '', pen = false; s.v.forEach((x, i) => { if (x == null || !isFinite(x)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${s.w || 2.5}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (!s.dash) s.v.forEach((x, i) => { if (x != null && isFinite(x)) g += `<circle cx="${X(i)}" cy="${Y(x)}" r="3.6" fill="${s.col}"><title>${s.name}, ${MON[i]}: ${x.toFixed(1)}${unit}</title></circle>`; });
+  });
+  const key = series.map((s) => `<span class="lg"><i style="background:${s.col}${s.dash ? ';opacity:.55' : ''}"></i>${s.name}</span>`).join('');
+  return `<div class="chart"><div class="lgs">${key}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly chart, this year against last year">${g}</svg></div>`;
+}
+const subSeg = (key, list) => `<div class="filters"><div class="seg">${list.map((o) => `<button type="button" data-set="${key}:${o[0]}" aria-pressed="${S[key] === o[0]}">${o[1]}${o[2] != null ? ' <span class="mut">' + (typeof o[2] === 'number' ? o[2].toLocaleString() : o[2]) + '</span>' : ''}</button>`).join('')}</div></div>`;
+const tilesRow = (cls4, html) => `<div style="padding:0 20px 4px"><div class="ftiles ${cls4}">${html}</div></div>`;
+const gpNote = (t) => `<p class="dnote" style="padding:0 20px 14px;margin:0">${t}</p>`;
+
+function vGP() {
+  const v = S.gpV;
+  const seg = '<div class="filters"><div class="seg big">' + [['margin', 'Margin'], ['returns', 'Returns'], ['give', 'Giveaways']].map((o) => `<button type="button" data-set="gpV:${o[0]}" aria-pressed="${v === o[0]}">${o[1]}</button>`).join('') + '</div></div>';
+  const m = needMoney(v === 'returns' ? 'returns' : 'margin');
+  const body = m.err ? '<div class="err" style="margin:0 20px 20px">Could not work this out. Press Refresh to try again.</div>'
+    : !m.data ? `<div class="empty" style="margin:0 20px 20px">Working out the ${v === 'returns' ? 'returns' : 'margin'} from the invoice records&hellip; this takes a few seconds.</div>`
+    : v === 'margin' ? gpMargin(m.data) : v === 'returns' ? gpReturns(m.data) : gpGive(m.data);
+  const asAt = m.data && m.data.as_at ? fmtDay(m.data.as_at) : 'today';
+  return `<section class="card"><header><div><h2>GP and returns</h2><p>1 Jan to ${asAt} against the same days last year. All invoices, credit memos and debit memos from the invoice records, USD accounts left out. Click a heading to sort, or a row to open it.</p></div></header>${seg}${body}</section>`;
+}
+
+function gpMargin(d) {
+  const c = d.co, g = gpp(c.gp, c.rev), lg = gpp(c.lgp, c.lrev), mg = gpp(c.mgp, c.mrev), lmg = gpp(c.lmgp, c.lmrev), sl = d.slip || {};
+  const tiles =
+    tile('trend', '#326BD3', 'Gross profit this year', MB(c.gp), `<b>${pc1(g)}</b> of sales &middot; ${ptsHtml(g - lg)} on last year (${pc1(lg)})`) +
+    tile('money', '#127F8C', 'Sales this year', MB(c.rev), `${growth(c.rev, c.lrev) == null ? '' : (growth(c.rev, c.lrev) >= 0 ? '+' : '') + growth(c.rev, c.lrev).toFixed(1) + '% on'} last year (${MB(c.lrev)})`) +
+    tile('card', '#7B4FD0', 'GP this month', M(c.mgp), `<b>${pc1(mg)}</b> &middot; same month last year ${pc1(lmg)}`) +
+    tile('bo', COL.r, 'Sold below cost', M(c.below_loss), `${num(c.below_n).toLocaleString()} invoice lines this year`, '', 'Invoice lines where the customer paid less than the item cost. J$0 free goods are not counted.') +
+    tile('gp', '#C47A1A', 'Credits with no product', M(Math.abs(num(c.np_rev))), `bad goods and price adjustments &middot; last year ${M(Math.abs(num(c.lnp_rev)))}`, '', 'Credit memos that name no product. They carry no cost, so the whole amount comes off GP. They are inside the GP figures here. The Category Manager hub leaves them out.') +
+    tile('orders', COL.r, 'Open orders under ' + GP_FLOOR + '%', num(d.risk_n), `${M(d.risk_loss)} below cost &middot; ${M(d.risk_short)} short of ${GP_FLOOR}%`);
+  const cur = new Date(String(d.as_at).slice(0, 10) + 'T12:00:00').getMonth(), mo = d.months || [];
+  const at = (k) => Array.from({ length: 12 }, (_, i) => { const r = mo[i]; return r ? k(r, i) : null; });
+  const chart = lineChart([
+    { name: 'This year', col: '#326BD3', v: at((r, i) => (i <= cur && num(r.rev) > 0 ? gpp(r.gp, r.rev) : null)) },
+    { name: 'This year without credits that have no product', col: '#326BD3', dash: '5 4', w: 2, v: at((r, i) => (i <= cur && num(r.rev) > 0 ? gpp(num(r.gp) - num(r.np_rev), num(r.rev) - num(r.np_rev)) : null)) },
+    { name: 'Last year', col: '#9AA6BF', v: at((r) => (num(r.lrev) > 0 ? gpp(r.lgp, r.lrev) : null)) }], '%');
+  const catRows = (d.cats || []).map((x) => ({ c: x.c, rev: num(x.rev), gp: num(x.gp), lrev: num(x.lrev), lgp: num(x.lgp), loss: num(x.loss) }));
+  const repRows = (d.reps || []).map((x) => ({ rep: x.rep, rev: num(x.rev), gp: num(x.gp), lrev: num(x.lrev), lgp: num(x.lgp), mrev: num(x.mrev), mgp: num(x.mgp) }));
+  const lists = [['cats', 'By category', catRows.length], ['reps', 'By rep', repRows.length], ['falling', 'Customers losing margin', (d.falling || []).length], ['below', 'Sold below cost', num(sl.below_n)], ['low', 'Under ' + GP_FLOOR + '%', num(sl.low_n)], ['risk', 'Open orders at risk', num(d.risk_n)]];
+  const gpCols = (extra) => [
+    { id: 'rev', label: 'Sales', w: 11, al: 'r', num: 1, val: (r) => r.rev, html: (r) => `<span class="num">${Ms(r.rev)}</span>` },
+    { id: 'gp', label: 'GP', w: 11, al: 'r', num: 1, val: (r) => r.gp, html: (r) => `<span class="num">${Ms(r.gp)}</span>` },
+    { id: 'gpp', label: 'GP %', w: 8, al: 'r', num: 1, val: (r) => { const x = gpp(r.gp, r.rev); return x == null ? -999 : x; }, html: (r) => gpPct(gpp(r.gp, r.rev)) },
+    { id: 'dl', label: 'vs last year', w: 11, al: 'r', num: 1, val: (r) => { const a = gpp(r.gp, r.rev), b = gpp(r.lgp, r.lrev); return a == null || b == null ? -999 : a - b; }, html: (r) => ptsHtml(gpp(r.gp, r.rev) == null || gpp(r.lgp, r.lrev) == null ? null : gpp(r.gp, r.rev) - gpp(r.lgp, r.lrev)) }].concat(extra);
+  let tbl = '';
+  if (S.gpM === 'cats') {
+    const cols = [{ id: 'c', label: 'Category', w: 26, val: (r) => r.c, html: (r) => r.c === 'No product' ? '<b>No product</b> <span class="mut">credits and adjustments</span>' : `<b>${esc(r.c)}</b>` }]
+      .concat(gpCols([{ id: 'loss', label: 'Sold below cost', w: 13, al: 'r', num: 1, val: (r) => r.loss, html: (r) => r.loss ? `<span class="num" style="color:var(--red)">${M(r.loss)}</span>` : '<span class="mut">-</span>' }]));
+    tbl = dt('gpcats', cols, catRows, { def: { id: 'gp', dir: -1 }, attr: (r) => (D.cats.some((x) => x.cls === r.c) ? `data-open="cat:${esc(r.c)}"` : ''), minw: 640 });
+  } else if (S.gpM === 'reps') {
+    const cols = [{ id: 'rep', label: 'Rep', w: 24, val: (r) => r.rep, html: (r) => `<b>${esc(r.rep)}</b>` }]
+      .concat(gpCols([{ id: 'mgp', label: 'GP % this month', w: 12, al: 'r', num: 1, val: (r) => { const x = gpp(r.mgp, r.mrev); return x == null ? -999 : x; }, html: (r) => gpPct(gpp(r.mgp, r.mrev)) }]));
+    tbl = dt('gpreps', cols, repRows, { def: { id: 'gp', dir: -1 }, attr: (r) => (D.reps.some((x) => x.name === r.rep) ? `data-open="rep:${esc(r.rep)}"` : ''), minw: 640 });
+  } else if (S.gpM === 'falling') {
+    const cols = [
+      { id: 'n', label: 'Customer', w: 30, val: (r) => r.name, html: (r) => `<b>${esc(tc(r.name))}</b>` },
+      { id: 'rev', label: 'Sales this year', w: 14, al: 'r', num: 1, val: (r) => r.rev, html: (r) => `<span class="num">${M(r.rev)}</span>` },
+      { id: 'g', label: 'GP % now', w: 11, al: 'r', num: 1, val: (r) => gpp(r.gp, r.rev), html: (r) => gpPct(gpp(r.gp, r.rev)) },
+      { id: 'lg', label: 'GP % last year', w: 13, al: 'r', num: 1, val: (r) => gpp(r.lgp, r.lrev), html: (r) => gpPct(gpp(r.lgp, r.lrev)) },
+      { id: 'd', label: 'Change', w: 12, al: 'r', num: 1, val: (r) => gpp(r.gp, r.rev) - gpp(r.lgp, r.lrev), html: (r) => ptsHtml(gpp(r.gp, r.rev) - gpp(r.lgp, r.lrev)) },
+      { id: 'imp', label: 'GP lost to the drop', w: 14, al: 'r', num: 1, val: (r) => -r.imp, html: (r) => `<span class="num" style="color:var(--red)">${M(Math.abs(r.imp))}</span>` }];
+    tbl = dt('gpfall', cols, (d.falling || []).map((x) => ({ id: x.id, name: x.name, rev: num(x.rev), gp: num(x.gp), lrev: num(x.lrev), lgp: num(x.lgp), imp: num(x.imp) })), { def: { id: 'imp', dir: -1 }, open: (r) => 'cust:' + r.id, minw: 640 });
+  } else if (S.gpM === 'below' || S.gpM === 'low') {
+    const rows = (S.gpM === 'below' ? sl.below : sl.low) || [];
+    const cols = [
+      { id: 'dt', label: 'Date', w: 8, val: (r) => r.dt, html: (r) => esc(fmtShort(r.dt)) },
+      { id: 'cn', label: 'Customer', w: 22, val: (r) => r.cn, html: (r) => `<b>${esc(tc(r.cn))}</b><small class="mut" style="display:block">${esc(first(r.rep || ''))}</small>` },
+      { id: 'd', label: 'Product', w: 26, val: (r) => r.d || '', html: (r) => esc(r.d || r.sku) },
+      { id: 'q', label: 'Qty', w: 6, al: 'r', num: 1, val: (r) => r.qty, html: (r) => `<span class="num">${num(r.qty).toLocaleString()}</span>` },
+      { id: 'p', label: 'Price', w: 8, al: 'r', num: 1, val: (r) => r.price, html: (r) => `<span class="num">${P(r.price)}</span>` },
+      { id: 'k', label: 'Cost', w: 8, al: 'r', num: 1, val: (r) => r.cost, html: (r) => `<span class="num">${P(r.cost)}</span>` },
+      { id: 'gp', label: S.gpM === 'below' ? 'Lost' : 'GP', w: 9, al: 'r', num: 1, val: (r) => r.gp, html: (r) => `<span class="num" style="color:var(--${r.gp < 0 ? 'red' : 'amber'})">${Ms(r.gp)}</span>` },
+      { id: 'gpp', label: 'GP %', w: 7, al: 'r', num: 1, val: (r) => gpp(r.gp, r.rev) == null ? -999 : gpp(r.gp, r.rev), html: (r) => gpPct(gpp(r.gp, r.rev)) }];
+    tbl = dt('gp' + S.gpM, cols, rows, { def: { id: 'gp', dir: S.gpM === 'below' ? 1 : -1 }, open: (r) => 'cust:' + r.cid, minw: 760, empty: 'None.' }) +
+      gpNote(`Invoice lines raised since ${esc(fmtShort(sl.from))}, from the Category Manager hub. ${S.gpM === 'below' ? `Biggest ${rows.length} of ${num(sl.below_n)} shown, ${M(sl.below_loss)} lost in all.` : `Biggest ${rows.length} of ${num(sl.low_n)} shown, ranked by how far they fall short of ${GP_FLOOR}%.`} Free goods at J$0 are left out.`);
+  } else {
+    const cols = [
+      { id: 'nbr', label: 'Order', w: 8, val: (r) => r.nbr, html: (r) => `<b>${esc(r.nbr)}</b>` },
+      { id: 'cust', label: 'Customer', w: 23, val: (r) => r.cust, html: (r) => `<b>${esc(tc(r.cust))}</b><small class="mut" style="display:block">${esc(r.rep ? first(r.rep) : 'no rep on record')}${r.st ? ' &middot; ' + esc(r.st) : ''}</small>` },
+      { id: 'v', label: 'Open value', w: 11, al: 'r', num: 1, val: (r) => r.val, html: (r) => `<span class="num">${M(r.val)}</span>` },
+      { id: 'dy', label: 'Days open', w: 8, al: 'r', num: 1, val: (r) => r.days, html: (r) => `<span class="num">${num(r.days)}</span>` },
+      { id: 'w', label: 'Weakest line', w: 28, val: (r) => (r.worst && r.worst.d) || '', html: (r) => r.worst ? `${esc(r.worst.d || r.worst.sku)}<small class="mut" style="display:block">${P(r.worst.price)} against cost ${P(r.worst.cost)}</small>` : '' },
+      { id: 'wp', label: 'GP %', w: 7, al: 'r', num: 1, val: (r) => r.worst ? num(r.worst.gpp) : 0, html: (r) => r.worst ? gpPct(num(r.worst.gpp) * 100) : '' },
+      { id: 'sh', label: 'Short of ' + GP_FLOOR + '%', w: 11, al: 'r', num: 1, val: (r) => num(r.loss) + num(r.short), html: (r) => `<span class="num" style="color:var(--red)">${M(num(r.loss) + num(r.short))}</span>` }];
+    tbl = dt('gprisk', cols, d.risk || [], { def: { id: 'sh', dir: -1 }, open: (r) => 'order:' + r.nbr, minw: 760, empty: 'No open order is priced under ' + GP_FLOOR + '%.' }) +
+      gpNote(`Open orders with a line priced under ${GP_FLOOR}% GP, J$0 free goods left out. These can still be fixed before they ship. ${num(d.risk_n)} order${num(d.risk_n) === 1 ? '' : 's'}, ${M(d.risk_loss)} below cost.`);
+  }
+  const note = S.gpM === 'cats' ? gpNote('Categories are the item class on each invoice line. &ldquo;No product&rdquo; is the credit memos and adjustments that name no product, so the rows add up to the company total.')
+    : S.gpM === 'reps' ? gpNote('Each invoice counts for the salesperson on it (Kimberly Brown is shown as Oniel Carby, Shallet&rsquo;s route accounts as Shallet Marsh). Reps under J$500K of sales are left out.')
+    : S.gpM === 'falling' ? gpNote('Customers with J$500K of sales in both periods whose GP % has fallen 3 points or more. The last column is the GP lost by selling at the new rate. A big credit memo with no product can cause the drop: open the customer to see.') : '';
+  return tilesRow('', tiles) + `<h3 class="sub">GP % by month</h3>` + chart + subSeg('gpM', lists) + tbl + note;
+}
+
+function gpReturns(d) {
+  const c = d.co, rate = c.gross > 0 ? c.cr / c.gross * 100 : null, lrate = c.lgross > 0 ? c.lcr / c.lgross * 100 : null, mrate = c.mgross > 0 ? c.mcr / c.mgross * 100 : null;
+  const top = (d.reasons || [])[0], topC = (d.custs || [])[0];
+  const tiles =
+    tile('card', COL.r, 'Returns this year', M(c.cr), `<b>${pc1(rate)}</b> of sales &middot; ${ptsHtml(rate == null || lrate == null ? null : rate - lrate, true)} on last year`, '', 'Credit memos that name a product, against all invoiced sales.') +
+    tile('trend', '#C47A1A', 'Returns this month', M(c.mcr), `<b>${pc1(mrate)}</b> of ${M(c.mgross)} invoiced`) +
+    tile('money', '#7B4FD0', 'Same period last year', M(c.lcr), `${pc1(lrate)} of ${MB(c.lgross)}`) +
+    tile('gp', '#127F8C', 'Credits with no product', M(c.np), `bad goods and price adjustments &middot; last year ${M(c.lnp)}`, '', 'Credit memos that name no product. Not product returns, but they come off GP all the same.') +
+    tile('bo', COL.r, 'Biggest reason', top ? esc(tc(top.code)) : 'none', top ? `${M(top.amt)} since ${esc(fmtShort(d.from))}` : '') +
+    tile('stores', '#326BD3', 'Biggest customer', topC ? esc(tc(topC.name)) : 'none', topC ? `${M(topC.cr)} returned this year` : '', '', '');
+  const cur = new Date(String(d.as_at).slice(0, 10) + 'T12:00:00').getMonth(), mo = d.months || [];
+  const at = (k) => Array.from({ length: 12 }, (_, i) => { const r = mo[i]; return r ? k(r, i) : null; });
+  const chart = lineChart([
+    { name: 'This year', col: '#D63B3B', v: at((r, i) => (i <= cur && num(r.gross) > 0 ? num(r.cr) / num(r.gross) * 100 : null)) },
+    { name: 'Last year', col: '#9AA6BF', v: at((r) => (num(r.lgross) > 0 ? num(r.lcr) / num(r.lgross) * 100 : null)) }], '%');
+  const lists = [['reasons', 'Why they came back'], ['big', 'Big credits', (d.big || []).length], ['cats', 'By category'], ['custs', 'By customer'], ['reps', 'By rep'], ['np', 'No-product credits']];
+  const rateCols = (key) => [
+    { id: 'cr', label: 'Returned', w: 14, al: 'r', num: 1, val: (r) => num(r.cr), html: (r) => `<span class="num">${M(r.cr)}</span>` },
+    { id: 'lcr', label: 'Last year', w: 14, al: 'r', num: 1, val: (r) => num(r.lcr), html: (r) => `<span class="num">${M(r.lcr)}</span>` },
+    { id: 'gr', label: 'Sales', w: 14, al: 'r', num: 1, val: (r) => num(r.gross), html: (r) => `<span class="num">${M(r.gross)}</span>` },
+    { id: 'rt', label: 'Return rate', w: 12, al: 'r', num: 1, val: (r) => (num(r.gross) > 0 ? num(r.cr) / num(r.gross) * 100 : -1), html: (r) => (num(r.gross) > 0 ? `<b class="num"${num(r.cr) / num(r.gross) > 0.08 ? ' style="color:var(--red)"' : ''}>${(num(r.cr) / num(r.gross) * 100).toFixed(1)}%</b>` : '<span class="mut">-</span>') }];
+  let tbl = '', note = '';
+  if (S.gpR === 'reasons') {
+    const tot = (d.reasons || []).reduce((s, r) => s + num(r.amt), 0);
+    const cols = [
+      { id: 'code', label: 'Reason on the credit memo', w: 40, val: (r) => r.code, html: (r) => `<b>${esc(tc(r.code))}</b>` },
+      { id: 'n', label: 'Credit memos', w: 16, al: 'r', num: 1, val: (r) => num(r.n), html: (r) => `<span class="num">${num(r.n).toLocaleString()}</span>` },
+      { id: 'amt', label: 'Value', w: 18, al: 'r', num: 1, val: (r) => num(r.amt), html: (r) => `<span class="num">${M(r.amt)}</span>` },
+      { id: 'sh', label: 'Share', w: 26, al: 'r', num: 1, val: (r) => num(r.amt), html: (r) => `<span class="num">${tot ? Math.round(num(r.amt) / tot * 100) : 0}%</span>` }];
+    tbl = dt('gpreason', cols, d.reasons || [], { def: { id: 'amt', dir: -1 }, minw: 560 });
+    note = gpNote(`Credit memos from ${esc(fmtShort(d.from))} on, where Acumatica records a reason. Customer refused, rep requests and &ldquo;customer did not order&rdquo; are the ones the sales side can act on; trucker, wrong item and out of stock are ours.`);
+  } else if (S.gpR === 'big') {
+    const cols = [
+      { id: 'dt', label: 'Date', w: 9, val: (r) => r.dt, html: (r) => esc(fmtShort(r.dt)) },
+      { id: 'cn', label: 'Customer', w: 28, val: (r) => r.cn, html: (r) => `<b>${esc(tc(r.cn))}</b><small class="mut" style="display:block">${esc(first(r.rep || ''))}</small>` },
+      { id: 'ref', label: 'Credit memo', w: 12, val: (r) => r.ref, html: (r) => esc(r.ref) },
+      { id: 'amt', label: 'Credit', w: 12, al: 'r', num: 1, val: (r) => num(r.amt), html: (r) => `<span class="num" style="color:var(--red)">${M(r.amt)}</span>` },
+      { id: 'code', label: 'Reason', w: 39, val: (r) => r.code || '', html: (r) => (r.code ? esc(tc(r.code)) : '<span class="mut">none recorded</span>') }];
+    tbl = dt('gpbig', cols, d.big || [], { def: { id: 'amt', dir: -1 }, open: (r) => 'cust:' + r.cid, minw: 640 });
+    note = gpNote(`Credit memos of J$100K or more since ${esc(fmtShort(d.from))}. Click one to open the customer.`);
+  } else if (S.gpR === 'np') {
+    const cols = [
+      { id: 'n', label: 'Customer', w: 56, val: (r) => r.name, html: (r) => `<b>${esc(tc(r.name))}</b>` },
+      { id: 'amt', label: 'Credited, last 90 days', w: 28, al: 'r', num: 1, val: (r) => num(r.amt), html: (r) => `<span class="num" style="color:var(--red)">${M(r.amt)}</span>` },
+      { id: 'c', label: 'Credit lines', w: 16, al: 'r', num: 1, val: (r) => num(r.n), html: (r) => `<span class="num">${num(r.n)}</span>` }];
+    tbl = dt('gpnp', cols, d.np_recent || [], { def: { id: 'amt', dir: -1 }, open: (r) => 'cust:' + r.id, minw: 520 });
+    note = gpNote('Credit memos that name no product: bad goods and price adjustments. They carry no cost, so every dollar comes off GP. They are not product returns, so they are kept out of the return rate.');
+  } else {
+    const key = S.gpR;
+    const rows = d[key] || [];
+    const first1 = key === 'cats' ? { id: 'c', label: 'Category', w: 30, val: (r) => r.c, html: (r) => `<b>${esc(r.c)}</b>` }
+      : key === 'custs' ? { id: 'n', label: 'Customer', w: 34, val: (r) => r.name, html: (r) => `<b>${esc(tc(r.name))}</b>` }
+        : { id: 'rep', label: 'Rep', w: 30, val: (r) => r.rep, html: (r) => `<b>${esc(r.rep)}</b>` };
+    tbl = dt('gpr' + key, [first1].concat(rateCols()), rows, { def: { id: 'cr', dir: -1 }, minw: 600,
+      attr: (r) => key === 'custs' ? `data-open="cust:${esc(r.id)}"` : key === 'cats' ? (D.cats.some((x) => x.cls === r.c) ? `data-open="cat:${esc(r.c)}"` : '') : (D.reps.some((x) => x.name === r.rep) ? `data-open="rep:${esc(r.rep)}"` : '') });
+    note = gpNote(key === 'reps' ? 'Returns on each rep&rsquo;s own invoices. Reps under J$500K of sales are left out.' : key === 'custs' ? 'The 40 customers with the most returned this year.' : 'Product returns only. Credits with no product are kept out.');
+  }
+  return tilesRow('', tiles) + '<h3 class="sub">Return rate by month</h3>' + chart + subSeg('gpR', lists) + tbl + note;
+}
+
+function gpGive(d) {
+  const rows = (d.give || []).map((x) => ({ typ: x.typ, ytd: num(x.ytd), lytd: num(x.lytd), gp: num(x.gp), n: num(x.n) }));
+  const A = rows.reduce((s, r) => s + r.ytd, 0), LA = rows.reduce((s, r) => s + r.lytd, 0), G = rows.reduce((s, r) => s + r.gp, 0), co = d.co;
+  const tiles =
+    tile('card', '#7B4FD0', 'Given away this year', M(A), `${growth(A, LA) == null ? '' : (growth(A, LA) >= 0 ? '+' : '') + growth(A, LA).toFixed(0) + '% on'} last year (${M(LA)})`) +
+    tile('money', '#C47A1A', 'Cost to us', M(A - G), 'what the stock cost') +
+    tile('trend', '#127F8C', 'Share of all sales', co && co.rev ? (A / co.rev * 100).toFixed(2) + '%' : '-', 'of ' + (co ? MB(co.rev) : '-') + ' invoiced');
+  const cols = [
+    { id: 'typ', label: 'Type', w: 28, val: (r) => r.typ, html: (r) => `<b>${esc(r.typ)}</b>` },
+    { id: 'ytd', label: 'This year', w: 16, al: 'r', num: 1, val: (r) => r.ytd, html: (r) => `<span class="num">${M(r.ytd)}</span>` },
+    { id: 'l', label: 'Last year', w: 16, al: 'r', num: 1, val: (r) => r.lytd, html: (r) => `<span class="num">${M(r.lytd)}</span>` },
+    { id: 'ch', label: 'Change', w: 14, al: 'r', num: 1, val: (r) => (r.lytd ? r.ytd / r.lytd - 1 : 0), html: (r) => (r.lytd ? `<span class="num" style="color:var(--${r.ytd > r.lytd ? 'red' : 'green'})">${r.ytd > r.lytd ? '+' : ''}${Math.round((r.ytd / r.lytd - 1) * 100)}%</span>` : '<span class="mut">-</span>') },
+    { id: 'c', label: 'Cost to us', w: 14, al: 'r', num: 1, val: (r) => r.ytd - r.gp, html: (r) => `<span class="num">${M(r.ytd - r.gp)}</span>` },
+    { id: 'n', label: 'Invoices', w: 12, al: 'r', num: 1, val: (r) => r.n, html: (r) => `<span class="num">${r.n.toLocaleString()}</span>` }];
+  return tilesRow('f3', tiles) + dt('gpgive', cols, rows, { def: { id: 'ytd', dir: -1 }, minw: 560 }) +
+    gpNote('Invoices raised to the Promotion, Customer Appreciation, Sales Samples and Donations accounts, as the Category Manager hub counts them. They are kept out of the below-cost lists so the real price problems stand out. Acumatica does not record who received them, only a note on the invoice.');
+}
+
+/* margin section inside the customer, rep, product and order panels: opened first, filled in when the figures arrive */
+let GPTOK = 0;
+const gpBoxHTML = '<div id="gpBox"><h4>Margin</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div>';
+async function loadGPBox(part, p, build) {
+  const tok = ++GPTOK; let r; try { r = await rpc2(part, p); } catch (e) { r = null; }
+  const box = $('gpBox'); if (!box || tok !== GPTOK) return;
+  box.innerHTML = '<h4>Margin</h4>' + (r ? build(r) : '<div class="err">Could not work out the margin. Try again.</div>');
+}
+const gpFacts = (r) => {
+  const g = gpp(r.gp, r.rev), lg = gpp(r.lgp, r.lrev), rate = num(r.gross) > 0 ? num(r.cr) / num(r.gross) * 100 : null, mg = gpp(r.mgp, r.mrev);
+  return `<div class="facts">${fact('GP this year', Ms(r.gp), `${pc1(g)} of ${MB(r.rev)}${lg != null ? ' &middot; last year ' + pc1(lg) : ''}`, gpCol(g))}${fact('GP this month', Ms(r.mgp), mg == null ? 'no sales yet' : pc1(mg) + ' of ' + M(r.mrev), gpCol(mg))}` +
+    `${fact('Returned this year', M(r.cr), rate == null ? '' : `${pc1(rate)} of sales` + (num(r.lcr) ? ' &middot; last year ' + M(r.lcr) : ''), rate != null && rate >= 8 ? 'r' : '')}</div>`;
+};
+const gpLines = (rows) => '<div class="list">' + rows.map((x) => lik(esc(x.d || x.sku), `<b style="color:var(--${num(x.gp) < 0 ? 'red' : 'amber'})">${Ms(x.gp)}</b>`, `${esc(fmtShort(x.dt))} &middot; ${num(x.qty).toLocaleString()} at ${P(x.price)} against cost ${P(x.cost)}`, 'prod:' + x.sku)).join('') + '</div>';
+
 /* ---------- product and category panels ---------- */
 async function dProduct(id) {
   openPanel('Loading…', 'Product', '', '<div class="empty" style="margin:0">Looking up the product…</div>');
@@ -716,17 +956,23 @@ async function dProduct(id) {
   const deal = p.deal && p.deal.price != null ? num(p.deal.price) : null;
   const co = boq > stock ? `<div class="callout r"><b>Back orders exceed stock at 71.</b> ${boq} owed across ${num(bo.custs)} customer${num(bo.custs) === 1 ? '' : 's'} against ${stock} on hand. Check the next shipment before promising anything.</div>` : stock <= 0 ? '<div class="callout a"><b>Out of stock at 71.</b></div>' : '';
   const sold = (p.sold || []).map((s) => { const below = f25 != null && num(s.price) < f25;
-    return lik(esc(tc(s.cust)), `<b${below ? ' style="color:var(--red)"' : ''}>${J(s.price)}</b>`, `${fmtShort(s.d)} &middot; ${num(s.qty)} sold${below ? ' &middot; below your 25% GP floor' : ''}`, 'cust:' + s.cid); }).join('') || '<div class="li"><span>No recent sales</span></div>';
+    return lik(esc(tc(s.cust)), `<b${below ? ' style="color:var(--red)"' : ''}>${P(s.price)}</b>`, `${fmtShort(s.d)} &middot; ${num(s.qty)} sold${below ? ' &middot; below your 25% GP floor' : ''}`, 'cust:' + s.cid); }).join('') || '<div class="li"><span>No recent sales</span></div>';
   const wh = (p.wh || []).map((w) => li(esc(w.name || w.id), `<span class="num">${num(w.on_hand)}</span>`)).join('') || '<div class="li"><span>No stock in any warehouse</span></div>';
   const mtd = p.mtd || {}, gpm = num(mtd.rev) > 0 ? Math.round(num(mtd.gp) / num(mtd.rev) * 100) : null;
-  const note = `${p.name}: list ${J(list)}${deal != null ? ', deal sheet ' + J(deal) : ''}${f30 ? ', target ' + J(f30) : ''}${f25 ? ', lowest I approve ' + J(f25) : ''}. Stock at 71: ${stock}.`;
+  const note = `${p.name}: list ${P(list)}${deal != null ? ', deal sheet ' + P(deal) : ''}${f30 ? ', target ' + P(f30) : ''}${f25 ? ', lowest I approve ' + P(f25) : ''}. Stock at 71: ${stock}.`;
   openPanel(p.name, 'Product &middot; ' + esc(p.cls || ''), esc(p.id) + (p.key_item === 'Yes' ? ' &middot; key item' : ''),
     co + `<div class="facts">${fact('Stock at 71', stock.toLocaleString(), num(p.avail71) + ' available to ship', stock <= 0 ? 'r' : stock <= 100 ? 'a' : 'g')}${fact('On back order', boq, boq ? `${num(bo.orders)} order${num(bo.orders) === 1 ? '' : 's'}, oldest ${num(bo.oldest)} days` : 'nothing owed', boq ? 'a' : '')}` +
-    `${fact('List price', J(list), gp(list) != null ? 'GP ' + gp(list) + '%' : '')}${fact('Deal sheet', deal != null ? J(deal) : 'not on the sheet', deal != null && gp(deal) != null ? 'GP ' + gp(deal) + '%' : (p.deal ? esc(p.deal.sheet || '') : ''))}` +
-    `${fact('Target price (30% GP)', f30 ? J(f30) : 'no cost', '')}${fact('Lowest you approve (25% GP)', f25 ? J(f25) : 'no cost', 'below this is yours to decide')}</div>` +
-    `<h4>Last sold</h4><div class="list">${sold}</div>` +
+    `${fact('List price', P(list), gp(list) != null ? 'GP ' + gp(list) + '%' : '')}${fact('Deal sheet', deal != null ? P(deal) : 'not on the sheet', deal != null && gp(deal) != null ? 'GP ' + gp(deal) + '%' : (p.deal ? esc(p.deal.sheet || '') : ''))}` +
+    `${fact('Target price (30% GP)', f30 ? P(f30) : 'no cost', '')}${fact('Lowest you approve (25% GP)', f25 ? P(f25) : 'no cost', 'below this is yours to decide')}</div>` +
+    gpBoxHTML + `<h4>Last sold</h4><div class="list">${sold}</div>` +
     `<h4>This month and on order</h4><div class="facts">${fact('Sold this month', num(mtd.qty).toLocaleString(), mtd.rev ? K(mtd.rev) + (gpm != null ? ' &middot; GP ' + gpm + '%' : '') : 'none yet')}${fact('Open orders', num(op.qty).toLocaleString(), `${num(op.orders)} order${num(op.orders) === 1 ? '' : 's'} to ship`)}</div>` +
     `<h4>Stock by warehouse</h4><div class="list">${wh}</div><div class="acts">${noteBtn(note)}</div>`);
+  loadGPBox('gp_product', { sku: id }, (r) => {
+    const g = gpp(r.gp, r.rev), lg = gpp(r.lgp, r.lrev), ap = num(r.q_avg_price), ac = num(r.q_avg_cost), ag = ap > 0 && ac > 0 ? (ap - ac) / ap * 100 : null;
+    const co = ap > 0 && ac > 0 && ap < ac ? '<div class="callout r"><b>Selling below cost on average.</b> The average price in the last 90 days is under what the item costs.</div>' : (ag != null && ag < GP_FLOOR ? `<div class="callout a"><b>Average margin is under ${GP_FLOOR}%</b> over the last 90 days.</div>` : '');
+    return co + `<div class="facts">${fact('GP this year', M(r.gp), `${pc1(g)} of ${MB(r.rev)}${lg != null ? ' &middot; last year ' + pc1(lg) : ''}`, gpCol(g))}${fact('Last 90 days', ap ? P(ap) : '-', ap ? `average price &middot; cost ${P(ac)} &middot; GP ${ag == null ? '-' : ag.toFixed(1) + '%'}` : 'no sales', gpCol(ag))}` +
+      `${fact('Lowest price paid', r.q_low_price ? P(r.q_low_price) : '-', num(r.q_low_n) ? num(r.q_low_n) + ' lines under ' + GP_FLOOR + '% GP' : 'last 90 days', num(r.q_low_n) ? 'a' : '')}${fact('Returned this year', M(r.ret), num(r.ret_qty) ? num(r.ret_qty).toLocaleString() + ' units' : 'none')}</div>`;
+  });
 }
 async function dCat(name) {
   const c = D.cats.find((x) => x.cls === name); if (!c) return;
@@ -746,7 +992,7 @@ function render() {
   if (D.error) { $('strip').innerHTML = ''; $('view').innerHTML = `<div class="err">${esc(D.error)}</div>`; return; }
   if (!D.loaded) { $('view').innerHTML = '<div class="empty">Loading the latest figures…</div>'; return; }
   $('strip').innerHTML = t === 'pulse' ? stripHTML() : '';
-  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : vBO();
+  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : vBO();
 }
 
 /* ---------- side panel ---------- */
@@ -780,8 +1026,14 @@ async function dCust(id) {
     return li(esc(b.item), `${num(b.qty)} &middot; ${num(b.days)} days`, `${esc(b.nbr)} &middot; ${ss[0]} &middot; ${b.ans ? ANS[b.ans][0] : 'not answered'}${l ? ' &middot; support: ' + esc(l.sup) : ''}`); }).join('') || '<div class="li"><span>No back orders</span></div>';
   openPanel(tc(c.name), (c.chan ? c.chan.charAt(0).toUpperCase() + c.chan.slice(1) : (c.segment || 'Customer')), `${esc(c.rep || 'No rep on record')} &middot; ${esc(c.area || '')}`,
     co + `<div class="facts">${fact('Sales this month', K(sales), pct == null ? 'no target set' : `${pct}% of ${SHOULD}% pace`, pct == null ? '' : cls(pct))}${fact('Month target', tgt ? K(tgt) : 'none', c.rep || '')}${fact('Owes in total', J(a.total), 'incl. current')}${fact('Past its due date', J(over), '', over ? 'r' : '')}</div>` +
-    `<h4>What they owe</h4>${arList(c)}<h4>Open orders</h4><div class="list">${ords}</div><h4>Back orders</h4><div class="list">${bo}</div>` +
+    gpBoxHTML + `<h4>What they owe</h4>${arList(c)}<h4>Open orders</h4><div class="list">${ords}</div><h4>Back orders</h4><div class="list">${bo}</div>` +
     `<div class="acts">${noteBtn('Follow-up on ' + tc(c.name) + ': ' + (c.credit_hold ? 'credit hold, ' : '') + (over ? J(over) + ' past due. ' : '') + 'sales ' + K(sales) + (tgt ? ' of ' + K(tgt) + ' target.' : '.'))}</div>`);
+  loadGPBox('gp_customer', { id }, (r) => {
+    const cats = (r.cats || []).map((x) => li(esc(x.c), `<span class="num">${M(x.rev)}</span> &middot; ${gpPct(gpp(x.gp, x.rev))}`)).join('');
+    const g = gpp(r.gp, r.rev), co = g != null && g < GP_FLOOR ? `<div class="callout r"><b>Margin is under ${GP_FLOOR}% on this account.</b> ${num(r.low_n) ? 'Lines to look at are below.' : ''}</div>` : '';
+    return co + gpFacts(r) + (cats ? `<div class="list">${cats}</div>` : '') +
+      (num(r.low_n) ? `<p class="dsum" style="margin-top:12px"><b>${num(r.low_n)}</b> invoice line${num(r.low_n) === 1 ? '' : 's'} under ${GP_FLOOR}% in the last 90 days. Biggest ${(r.low || []).length}:</p>${gpLines(r.low || [])}` : '');
+  });
 }
 async function dOrder(nbr) {
   openPanel(nbr, 'Order', '', '<div class="empty" style="margin:0">Loading the order…</div>');
@@ -793,11 +1045,17 @@ async function dOrder(nbr) {
   const co = `<div class="callout ${{ credit: 'r', hold: 'a', open: 'n', shipping: 'g' }[st]}"><b>${OST[st][0]}.</b> ${why}</div>`;
   const reply = { credit: `Order ${o.nbr} (${tc(o.cust)}) is on credit hold: ${J(over)} past due. I need payment or a plan before it ships. Please speak to the customer today and tell me what they say.`, hold: `Order ${o.nbr} (${tc(o.cust)}) is on hold in Acumatica. Please confirm what you agreed with the customer and I will look at it.`, open: `Order ${o.nbr} (${tc(o.cust)}) is entered and waiting to go on a load.`, shipping: `Order ${o.nbr} (${tc(o.cust)}) has been shipped.` }[st];
   const lines = (o.lines || []).map((l) => { const ss = stockState(l.s71 == null ? null : num(l.s71), num(l.open));
-    return lik(`${esc(l.item)} &times; ${num(l.open) || num(l.qty)}`, num(l.price) ? J(num(l.open) * num(l.price)) : '<span class="pill n">Free item</span>', num(l.price) ? `@ ${J(l.price)} &middot; ${ss[0]}` : ss[0], 'prod:' + l.sku); }).join('');
+    return lik(`${esc(l.item)} &times; ${num(l.open) || num(l.qty)}`, num(l.price) ? J(num(l.open) * num(l.price)) : '<span class="pill n">Free item</span>', num(l.price) ? `@ ${P(l.price)} &middot; ${ss[0]}` : ss[0], 'prod:' + l.sku); }).join('');
   openPanel(String(o.nbr), 'Order &middot; ' + OST[st][0], `${esc(tc(o.cust))} &middot; ${esc(first(rep))} &middot; keyed ${esc(fmtShort(o.date))} &middot; ${esc(o.area)}`,
     co + `<div class="facts">${fact('Open value', J(openV), (o.lines || []).length + ' lines')}${fact('Days open', num(o.days), 'order total ' + J(o.total))}${fact('Customer owes', J(a.total), 'incl. current')}${fact('Past its due date', J(over), c.credit_hold ? 'on credit hold' : '', over ? 'r' : '')}</div>` +
-    `<h4>What the customer owes</h4>${arList(c)}<h4>Lines</h4><div class="list">${lines}</div>` +
+    gpBoxHTML + `<h4>What the customer owes</h4>${arList(c)}<h4>Lines</h4><div class="list">${lines}</div>` +
     `<div class="acts"><button class="btn" data-copy="${esc(reply)}">Copy reply to rep</button><button class="btn ghost" data-open="cust:${esc(o.cid)}">Open customer</button>${rep ? `<button class="btn ghost" data-snap="${esc(rep)}" data-pack="hold">Card for ${esc(first(rep))}</button>` : ''}</div>`);
+  loadGPBox('gp_order', { nbr }, (r) => {
+    const ls = r.lines || [], gv = num(r.gval), g = gv > 0 ? num(r.gp) / gv * 100 : null, bad = ls.filter((l) => l.gpp != null && num(l.gpp) * 100 < GP_FLOOR);
+    const co = bad.length ? `<div class="callout ${bad.some((l) => num(l.price) < num(l.cost)) ? 'r' : 'a'}"><b>${bad.length} line${bad.length === 1 ? '' : 's'} priced under ${GP_FLOOR}% GP.</b> ${bad.some((l) => num(l.price) < num(l.cost)) ? 'At least one is below cost. ' : ''}Check the price before it ships.</div>` : '';
+    return co + `<div class="facts">${fact('GP on this order', g == null ? '-' : g.toFixed(1) + '%', gv > 0 ? M(r.gp) + ' on ' + M(gv) + ' priced lines' : 'no priced lines', gpCol(g))}${fact('Lines under ' + GP_FLOOR + '%', bad.length, 'free goods at J$0 not counted', bad.length ? 'r' : '')}</div>` +
+      (bad.length ? '<div class="list">' + bad.map((l) => lik(esc(l.d || l.sku), `<b style="color:var(--${num(l.price) < num(l.cost) ? 'red' : 'amber'})">${(num(l.gpp) * 100).toFixed(1)}%</b>`, `${P(l.price)} against cost ${P(l.cost)} &middot; ${num(l.qty).toLocaleString()} to ship`, 'prod:' + l.sku)).join('') + '</div>' : '');
+  });
 }
 function dRep(name) {
   const r = D.reps.find((x) => x.name === name); if (!r) return;
@@ -807,8 +1065,13 @@ function dRep(name) {
   const d = daysAgo(r.last);
   openPanel(r.name, 'Rep &middot; support ' + esc(r.support), esc(r.area || ''),
     `<div class="facts">${fact('Achieved', r.ach + '%', 'should be ' + SHOULD + '% by today', cls(r.ach))}${fact('Sales / target', M(r.sales), 'of ' + M(r.target))}${fact('Still to sell', M(Math.max(r.target - r.sales, 0)), 'needs ' + M(need) + ' a working day')}${fact('Last order', d == null ? 'none' : d === 0 ? 'today' : d + 'd ago', '')}${fact('Open orders', M(r.open_v), 'awaiting shipment')}${fact('Back orders', M(r.bo_v), 'owed to customers')}</div>${hs}` +
-    `<div id="dropBox"><h4>Stopped ordering this month</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div><div class="acts"><button class="btn" data-snap="${esc(r.name)}" data-pack="call">Call list card for ${esc(r.short)}</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="tgt">Behind target</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="opp">Opportunities</button></div>`);
+    gpBoxHTML + `<div id="dropBox"><h4>Stopped ordering this month</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div><div class="acts"><button class="btn" data-snap="${esc(r.name)}" data-pack="call">Call list card for ${esc(r.short)}</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="tgt">Behind target</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="opp">Opportunities</button></div>`);
   loadDropped(r.name);
+  loadGPBox('gp_rep', { rep: r.name }, (x) => {
+    const weak = (x.weak || []).map((w) => lik(esc(tc(w.name)), gpPct(num(w.gpp) * 100), `${M(w.rev)} sales this year`, 'cust:' + w.id)).join('');
+    return gpFacts(x) + (num(x.low_n) ? `<p class="dsum" style="margin-top:12px"><b>${num(x.low_n)}</b> invoice line${num(x.low_n) === 1 ? '' : 's'} went out under ${GP_FLOOR}% in the last 90 days, ${M(x.low_loss)} short of ${GP_FLOOR}%.</p>` : '') +
+      (weak ? `<p class="dsum" style="margin-top:12px"><b>Lowest-margin accounts</b> (J$300K+ of sales this year)</p><div class="list">${weak}</div>` : '');
+  });
 }
 /* customers in the rep's book who bought in the last 3 full months but have not been invoiced this month */
 async function loadDropped(name) {
@@ -1058,7 +1321,7 @@ document.addEventListener('input', (e) => { const q = e.target.getAttribute && e
 $('snapTop').addEventListener('click', () => openSnapModal(S.snapRep || undefined));
 async function reload(manual) {
   const btn = $('refreshBtn'); btn.disabled = true;
-  try { await loadAll(); header(); renderTabs(); render(); if (manual) toast('Refreshed.'); }
+  try { if (manual) Object.keys(MONEY).forEach((k) => { delete MONEY[k]; }); await loadAll(); header(); renderTabs(); render(); if (manual) toast('Refreshed.'); }
   catch (e) { if (!D.loaded) { D.error = /42501|not allowed/.test(String((e && (e.message || e.code)) || '')) ? 'The Sales Centre is not open to you.' : 'Could not load the figures. Reload the page; if it keeps happening, tell Scott.'; render(); } else if (manual) toast('Could not refresh. Try again.'); }
   finally { btn.disabled = false; }
 }
