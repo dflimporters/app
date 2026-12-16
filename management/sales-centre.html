@@ -342,9 +342,9 @@ const daysAgo = (d) => d ? Math.max(0, Math.round((new Date(todayKey() + 'T12:00
 
 /* ---------- state and data ---------- */
 let SHOULD = 86;
-const S = { tab: 'pulse', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
+const S = { tab: 'today', todayF: 'all', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
 const D = { pulse: null, reps: [], orders: [], stores: [], cats: [], areas: [], bo: [], support: [], supMap: {}, boByNbr: {}, loaded: false, error: null };
-const TABS = [['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
+const TABS = [['today', 'Today'], ['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
 const AREA_ORDER = ['South East', 'South Central', 'South West', 'North West', 'North East', 'Hospitality North', 'Hospitality South', 'Unassigned'];
 /* Chain / Key groups come from ask_kam_accounts, the same lists the Chain & Key dashboard and the Chain and Key hubs use:
    chain = Andrea Skelton (44), key = Shallet Marsh (35), key_damita = Damita Samuels-Foster (22) */
@@ -397,6 +397,7 @@ const ICO = {
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
   card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  today: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   gp: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>'
 };
 const icon = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -728,7 +729,7 @@ async function rpc2(part, p) {
 function needMoney(part) {
   if (MONEY[part]) return MONEY[part];
   MONEY[part] = { loading: true };
-  rpc2(part).then((d) => { MONEY[part] = { data: d }; }, () => { MONEY[part] = { err: true }; }).then(() => { if (S.tab === 'gp') render(); });
+  rpc2(part).then((d) => { MONEY[part] = { data: d }; }, () => { MONEY[part] = { err: true }; }).then(() => { if (S.tab === 'gp' || S.tab === 'today') render(); });
   return MONEY[part];
 }
 const gpp = (g, r) => (num(r) > 0 ? num(g) / num(r) * 100 : null);
@@ -930,6 +931,66 @@ function gpGive(d) {
     gpNote('Invoices raised to the Promotion, Customer Appreciation, Sales Samples and Donations accounts, as the Category Manager hub counts them. They are kept out of the below-cost lists so the real price problems stand out. Acumatica does not record who received them, only a note on the invoice.');
 }
 
+/* ---------- Today: what needs a look across the company ----------
+   One ranked list. Each row is one thing to chase, with the J$ at stake. Orders, stock, reps, stores and support come from the live
+   figures already on the page; price checks, below-cost invoices and big returns arrive a moment later from sales_hub_money. */
+const TODAY_T = {
+  slipDays: 7,         /* invoices sold below cost in the last N days */
+  boDays: 4,           /* back order that stock now covers, owed at least N days */
+  holdDays: 3, holdMin: 250000,  /* held orders older than N days and worth at least this */
+  storeBehind: 25, storeGap: 500000,  /* stores this many points under pace, and at least this far under in J$ */
+  catBehind: 20, catGap: 3000000,
+  repBehind: 25, repGap: 1000000,
+  retDays: 14, retMin: 500000  /* credit memos in the last N days of at least this */
+};
+const TT = { fix: ['Price check', 'r'], slip: ['Below cost', 'r'], ret: ['Big return', 'r'], bo: ['Can ship now', 'g'], hold: ['Held order', 'a'], store: ['Store behind', 'a'], cat: ['Category behind', 'a'], rep: ['Rep behind', 'a'], sup: ['Support quiet', 'a'] };
+const TPRI = ['fix', 'slip', 'hold', 'ret', 'bo', 'sup', 'store', 'cat', 'rep'];  /* the order they are listed in: price problems first, then held money, returns, orders that can ship, then who is behind */
+function todayItems() {
+  const T = TODAY_T, items = [], mm = MONEY.margin && MONEY.margin.data, rr = MONEY.returns && MONEY.returns.data;
+  if (mm) {
+    (mm.risk || []).forEach((o) => { const at = num(o.loss) + num(o.short), w = o.worst;
+      items.push({ t: 'fix', imp: at, head: `Order ${o.nbr} &middot; ${esc(tc(o.cust))}`, why: w ? `${esc(w.d || w.sku)}: ${P(w.price)} against cost ${P(w.cost)} (${(num(w.gpp) * 100).toFixed(1)}% GP). Fix the price before it ships.` : 'Priced under ' + GP_FLOOR + '% GP.', open: 'order:' + o.nbr, sev: num(o.loss) > 0 ? 2 : 1 }); });
+    const byRef = {};
+    ((mm.slip || {}).below || []).filter((l) => daysAgo(l.dt) != null && daysAgo(l.dt) <= T.slipDays).forEach((l) => { const k = l.ref, x = byRef[k] || (byRef[k] = { ref: k, cid: l.cid, cn: l.cn, rep: l.rep, dt: l.dt, loss: 0, n: 0, d: l.d }); x.loss += -num(l.gp); x.n++; });
+    Object.keys(byRef).forEach((k) => { const x = byRef[k];
+      items.push({ t: 'slip', imp: x.loss, head: `Invoice ${esc(x.ref)} &middot; ${esc(tc(x.cn))}`, why: `${x.n} line${x.n === 1 ? '' : 's'} sold below cost on ${esc(fmtShort(x.dt))}${x.rep ? ', ' + esc(first(x.rep)) : ''}. First: ${esc(x.d || '')}.`, open: 'cust:' + x.cid, sev: 2 }); });
+  }
+  if (rr) (rr.big || []).filter((b) => daysAgo(b.dt) != null && daysAgo(b.dt) <= T.retDays && num(b.amt) >= T.retMin).forEach((b) => {
+    items.push({ t: 'ret', imp: num(b.amt), head: `Credit memo ${esc(b.ref)} &middot; ${esc(tc(b.cn))}`, why: `${esc(fmtShort(b.dt))}${b.code ? ' &middot; ' + esc(tc(b.code)) : ''}${b.rep ? ' &middot; ' + esc(first(b.rep)) : ''}`, open: 'cust:' + b.cid, sev: 1 }); });
+  const bo = {};
+  D.bo.filter((l) => l.flag && l.days >= T.boDays).forEach((l) => { const x = bo[l.nbr] || (bo[l.nbr] = { nbr: l.nbr, cust: l.cust, rep: l.rep, v: 0, n: 0, days: 0 }); x.v += l.v; x.n++; x.days = Math.max(x.days, l.days); });
+  Object.keys(bo).forEach((k) => { const x = bo[k];
+    items.push({ t: 'bo', imp: x.v, head: `Back order ${esc(x.nbr)} &middot; ${esc(x.cust)}`, why: `${x.n} line${x.n === 1 ? '' : 's'} now in stock at 71, owed ${x.days} days${x.rep ? ' &middot; ' + esc(first(x.rep)) : ''}.`, open: 'order:' + x.nbr, sev: 0 }); });
+  D.orders.filter((o) => isHeld(o) && o.days >= T.holdDays && o.v >= T.holdMin).forEach((o) => {
+    items.push({ t: 'hold', imp: o.v, head: `Order ${esc(o.nbr)} &middot; ${esc(o.cust)}`, why: `${o.st === 'credit' ? 'Credit hold' : 'On hold'} for ${o.days} days${o.rep ? ' &middot; ' + esc(first(o.rep)) : ''}.`, open: 'order:' + o.nbr, sev: o.days >= 7 ? 2 : 1 }); });
+  D.stores.filter((s) => s.ach != null && s.target > 0).forEach((s) => { const gap = s.target * SHOULD / 100 - s.sales;
+    if (s.ach <= SHOULD - T.storeBehind && gap >= T.storeGap) items.push({ t: 'store', imp: gap, head: esc(s.name), why: `${s.ach}% of target, should be ${SHOULD}% &middot; ${esc(GRP[s.grp] || '')}`, open: 'cust:' + s.id, sev: 1 }); });
+  D.cats.filter((c) => c.ach != null && c.ach <= 300 && c.target > 0).forEach((c) => { const gap = c.target * SHOULD / 100 - c.sales;
+    if (c.ach <= SHOULD - T.catBehind && gap >= T.catGap) items.push({ t: 'cat', imp: gap, head: esc(c.cls), why: `${c.ach}% of target, should be ${SHOULD}% &middot; ${c.cm ? esc(c.cm) : '<b>no category manager</b>'}`, open: 'cat:' + c.cls, sev: c.cm ? 1 : 2 }); });
+  D.reps.filter((r) => r.target > 0).forEach((r) => { const gap = r.target * SHOULD / 100 - r.sales;
+    if (r.ach <= SHOULD - T.repBehind && gap >= T.repGap) items.push({ t: 'rep', imp: gap, head: esc(r.name), why: `${r.ach}% of target, should be ${SHOULD}% &middot; support ${esc(r.support)}`, open: 'rep:' + r.name, sev: 1 }); });
+  D.support.filter((s) => s.acted === 0).forEach((s) => { const v = D.bo.filter((l) => l.sup === s.n).reduce((a, l) => a + l.v, 0);
+    items.push({ t: 'sup', imp: v, head: esc(s.full || s.n) + ' has not actioned anything today', why: `Last touch ${esc(lastTouchText(s.last))} &middot; ${s.bo_n} back orders and ${s.hold_n} held orders sit with their reps.`, open: 'support:' + s.n, sev: 1 }); });
+  return items;
+}
+function vToday() {
+  const mm = needMoney('margin'), rr = needMoney('returns'), items = todayItems(), f = S.todayF;
+  const cnt = (k) => items.filter((i) => k === 'all' || i.t === k).length;
+  const list = items.filter((i) => f === 'all' || i.t === f);
+  const loading = (mm.loading || rr.loading) ? '<p class="dnote" style="padding:0 20px 8px;margin:0">Still checking margin and returns&hellip; they will appear in the list in a moment.</p>' : (mm.err || rr.err) ? '<div class="err" style="margin:0 20px 12px">Could not check margin and returns. Press Refresh to try again.</div>' : '';
+  const kinds = Object.keys(TT).filter((k) => cnt(k) > 0);
+  const chipRow = '<div class="filters"><button type="button" class="f" data-set="todayF:all" aria-pressed="' + (f === 'all') + '">Everything ' + cnt('all') + '</button>' + kinds.map((k) => `<button type="button" class="f" data-set="todayF:${k}" aria-pressed="${f === k}">${TT[k][0]} ${cnt(k)}</button>`).join('') + '</div>';
+  const cols = [
+    { id: 't', label: 'What', w: 12, val: (r) => TPRI.indexOf(r.t) * 1e13 - r.imp, html: (r) => `<span class="pill ${TT[r.t][1]}">${TT[r.t][0]}</span>` },
+    { id: 'h', label: 'Where', w: 30, val: (r) => r.head.replace(/<[^>]*>/g, ''), html: (r) => `<b>${r.head}</b>` },
+    { id: 'w', label: 'Why it is here', w: 44, val: (r) => r.why, html: (r) => `<span class="mut" style="color:var(--ink2)">${r.why}</span>` },
+    { id: 'imp', label: 'J$ at stake', w: 14, al: 'r', num: 1, val: (r) => r.imp, html: (r) => `<b class="num">${r.imp ? M(r.imp) : '-'}</b>` }];
+  const tbl = dt('today', cols, list, { def: { id: 't', dir: 1 }, open: (r) => r.open, minw: 760, empty: 'Nothing in this group today.' });
+  const as = D.pulse ? fmtDay(D.pulse.as_at) : '';
+  return `<section class="card"><header><div><h2>Today</h2><p>${as}. Everything that needs a look across orders, stock, price, returns, reps and support, price problems first, then held orders, returns, back orders that can ship, and who is behind, biggest J$ first within each. Click a row to open it. A price check or a held order needs a decision; a store, category or rep behind needs a call. J$ at stake means different things by type: the order or invoice value at risk, the loss on the price, or how far behind pace.</p></div></header>${chipRow}${loading}${tbl}` +
+    `<p class="dnote" style="padding:12px 20px 16px;margin:0">Thresholds: sold below cost in the last ${TODAY_T.slipDays} days; back orders owed ${TODAY_T.boDays}+ days that stock now covers; held ${TODAY_T.holdDays}+ days and over ${M(TODAY_T.holdMin)}; stores ${TODAY_T.storeBehind}+ points under pace; categories ${TODAY_T.catBehind}+ points under; reps ${TODAY_T.repBehind}+ points under; credit memos of ${M(TODAY_T.retMin)} or more in the last ${TODAY_T.retDays} days.</p></section>`;
+}
+
 /* margin section inside the customer, rep, product and order panels: opened first, filled in when the figures arrive */
 let GPTOK = 0;
 const gpBoxHTML = '<div id="gpBox"><h4>Margin</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div>';
@@ -992,7 +1053,7 @@ function render() {
   if (D.error) { $('strip').innerHTML = ''; $('view').innerHTML = `<div class="err">${esc(D.error)}</div>`; return; }
   if (!D.loaded) { $('view').innerHTML = '<div class="empty">Loading the latest figures…</div>'; return; }
   $('strip').innerHTML = t === 'pulse' ? stripHTML() : '';
-  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : vBO();
+  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : t === 'today' ? vToday() : vBO();
 }
 
 /* ---------- side panel ---------- */
