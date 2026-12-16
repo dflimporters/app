@@ -135,7 +135,7 @@
         // approverOnly: Scott only for now (sales_explorer_data checks the same).
         { label: 'Sales Explorer', href: '/management/sales-explorer.html', icon: '🔎', approverOnly: true },
         // cmdHub: Scott and the category managers. can_view_cmd() decides in the database and limits each person to their own categories.
-        { label: 'Category Manager Dashboard', href: '/category-manager-dashboard.html', icon: '🗂️', cmdHub: true },
+        { label: 'Category Manager Hub', href: '/category-manager-dashboard.html', icon: '🗂️', cmdHub: true },
         { label: 'Dashboards', href: '/management/', icon: '📊' },
         // approverOnly: Scott only (27 Nov 2026). The page itself also checks is_price_approver() and sends anyone else home.
         { label: 'Budget Explorer', href: '/budget-explorer.html', icon: '💰', approverOnly: true },
