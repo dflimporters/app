@@ -272,8 +272,15 @@ label.l{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.9
 .seg.big button[data-set="storeT:key_damita"][aria-pressed=true]{background:#127F8C;border-color:#127F8C}
 @media (max-width:1100px){.kts{grid-template-columns:minmax(0,1fr)}}
 /* GP and returns */
+.ftiles.f5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.ftiles.f5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ftiles.f3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:640px){.ftiles.f3{grid-template-columns:minmax(0,1fr)}}
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.calc label{display:block;font-family:var(--head);font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3)}
+.calc input{display:block;width:100%;margin-top:4px;padding:8px 8px;font-size:14px;border:1px solid var(--line);border-radius:8px;font-family:inherit;box-sizing:border-box}
+.calc .cres{grid-column:1/-1;font-size:13px;line-height:1.6;color:var(--ink2);background:#F7F9FC;border-radius:10px;padding:10px 12px}
+@media (max-width:640px){.ftiles.f5{grid-template-columns:repeat(2,minmax(0,1fr))}.calc{grid-template-columns:repeat(2,minmax(0,1fr))}}
 h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3);margin:10px 20px 4px}
 .chart{padding:0 20px 8px}
 .chart svg{width:100%;height:auto;display:block}
@@ -342,9 +349,9 @@ const daysAgo = (d) => d ? Math.max(0, Math.round((new Date(todayKey() + 'T12:00
 
 /* ---------- state and data ---------- */
 let SHOULD = 86;
-const S = { tab: 'today', todayF: 'all', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
+const S = { tab: 'today', todayF: 'all', stV: 'reorder', stCover: '3', stSlow: '180', stWeeks: '6', stQ: '', stCat: 'all', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
 const D = { pulse: null, reps: [], orders: [], stores: [], cats: [], areas: [], bo: [], support: [], supMap: {}, boByNbr: {}, loaded: false, error: null };
-const TABS = [['today', 'Today'], ['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
+const TABS = [['today', 'Today'], ['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['stock', 'Stock'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
 const AREA_ORDER = ['South East', 'South Central', 'South West', 'North West', 'North East', 'Hospitality North', 'Hospitality South', 'Unassigned'];
 /* Chain / Key groups come from ask_kam_accounts, the same lists the Chain & Key dashboard and the Chain and Key hubs use:
    chain = Andrea Skelton (44), key = Shallet Marsh (35), key_damita = Damita Samuels-Foster (22) */
@@ -398,6 +405,7 @@ const ICO = {
   trend: '<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
   card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
   today: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  stock: '<path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/>',
   gp: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>'
 };
 const icon = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
@@ -722,16 +730,20 @@ function vCats() {
 const GP_FLOOR = 20;  /* lines under this GP % are flagged, the same line the Category Manager and Sales Support hubs use */
 const MONEY = {};
 async function rpc2(part, p) {
-  const r = await sb.rpc('sales_hub_money', { p_part: part, p: p || {} });
+  /* stock has its own function (sales_hub_stock); everything else is sales_hub_money */
+  const r = part === 'stock' ? await sb.rpc('sales_hub_stock', { p: p || {} }) : await sb.rpc('sales_hub_money', { p_part: part, p: p || {} });
   if (r.error) throw r.error;
   return r.data;
 }
-function needMoney(part) {
-  if (MONEY[part]) return MONEY[part];
-  MONEY[part] = { loading: true };
-  rpc2(part).then((d) => { MONEY[part] = { data: d }; }, () => { MONEY[part] = { err: true }; }).then(() => { if (S.tab === 'gp' || S.tab === 'today') render(); });
-  return MONEY[part];
+function needMoney(part, p, key) {
+  key = key || part;
+  if (MONEY[key]) return MONEY[key];
+  MONEY[key] = { loading: true };
+  rpc2(part, p).then((d) => { MONEY[key] = { data: d }; }, () => { MONEY[key] = { err: true }; }).then(() => { if (S.tab === 'gp' || S.tab === 'today' || S.tab === 'stock') render(); });
+  return MONEY[key];
 }
+/* stock figures depend on the three settings on the Stock tab */
+const needStock = () => needMoney('stock', { cover: S.stCover, slow: S.stSlow, weeks: S.stWeeks }, 'stock:' + S.stCover + ':' + S.stSlow + ':' + S.stWeeks);
 const gpp = (g, r) => (num(r) > 0 ? num(g) / num(r) * 100 : null);
 const pc1 = (v) => (v == null ? '-' : v.toFixed(1) + '%');
 const P = (v) => 'J$' + num(v).toLocaleString('en-US', { maximumFractionDigits: 2 });  /* a unit price: never rounded to the thousand */
@@ -943,8 +955,8 @@ const TODAY_T = {
   repBehind: 25, repGap: 1000000,
   retDays: 14, retMin: 500000  /* credit memos in the last N days of at least this */
 };
-const TT = { fix: ['Price check', 'r'], slip: ['Below cost', 'r'], ret: ['Big return', 'r'], bo: ['Can ship now', 'g'], hold: ['Held order', 'a'], store: ['Store behind', 'a'], cat: ['Category behind', 'a'], rep: ['Rep behind', 'a'], sup: ['Support quiet', 'a'] };
-const TPRI = ['fix', 'slip', 'hold', 'ret', 'bo', 'sup', 'store', 'cat', 'rep'];  /* the order they are listed in: price problems first, then held money, returns, orders that can ship, then who is behind */
+const TT = { fix: ['Price check', 'r'], slip: ['Below cost', 'r'], ret: ['Big return', 'r'], out: ['Out of stock', 'r'], bo: ['Can ship now', 'g'], hold: ['Held order', 'a'], store: ['Store behind', 'a'], cat: ['Category behind', 'a'], rep: ['Rep behind', 'a'], sup: ['Support quiet', 'a'] };
+const TPRI = ['fix', 'slip', 'hold', 'ret', 'out', 'bo', 'sup', 'store', 'cat', 'rep'];  /* the order they are listed in: price problems first, then held money, returns, orders that can ship, then who is behind */
 function todayItems() {
   const T = TODAY_T, items = [], mm = MONEY.margin && MONEY.margin.data, rr = MONEY.returns && MONEY.returns.data;
   if (mm) {
@@ -957,6 +969,9 @@ function todayItems() {
   }
   if (rr) (rr.big || []).filter((b) => daysAgo(b.dt) != null && daysAgo(b.dt) <= T.retDays && num(b.amt) >= T.retMin).forEach((b) => {
     items.push({ t: 'ret', imp: num(b.amt), head: `Credit memo ${esc(b.ref)} &middot; ${esc(tc(b.cn))}`, why: `${esc(fmtShort(b.dt))}${b.code ? ' &middot; ' + esc(tc(b.code)) : ''}${b.rep ? ' &middot; ' + esc(first(b.rep)) : ''}`, open: 'cust:' + b.cid, sev: 1 }); });
+  const sk = needStock().data;
+  if (sk) (sk.reorder || []).filter((r) => r.isout).slice(0, 10).forEach((r) => {
+    items.push({ t: 'out', imp: num(r.risk), head: esc(r.d || r.sku), why: `Out of stock, sells ${num(r.wk).toLocaleString()} cases a week${num(r.bo) > 0 ? ', ' + num(r.bo).toLocaleString() + ' cases on back order' : ''}${r.days != null ? ' &middot; last sold ' + r.days + 'd ago' : ''}.`, open: 'prod:' + r.sku, sev: 2 }); });
   const bo = {};
   D.bo.filter((l) => l.flag && l.days >= T.boDays).forEach((l) => { const x = bo[l.nbr] || (bo[l.nbr] = { nbr: l.nbr, cust: l.cust, rep: l.rep, v: 0, n: 0, days: 0 }); x.v += l.v; x.n++; x.days = Math.max(x.days, l.days); });
   Object.keys(bo).forEach((k) => { const x = bo[k];
@@ -974,10 +989,10 @@ function todayItems() {
   return items;
 }
 function vToday() {
-  const mm = needMoney('margin'), rr = needMoney('returns'), items = todayItems(), f = S.todayF;
+  const mm = needMoney('margin'), rr = needMoney('returns'), ss = needStock(), items = todayItems(), f = S.todayF;
   const cnt = (k) => items.filter((i) => k === 'all' || i.t === k).length;
   const list = items.filter((i) => f === 'all' || i.t === f);
-  const loading = (mm.loading || rr.loading) ? '<p class="dnote" style="padding:0 20px 8px;margin:0">Still checking margin and returns&hellip; they will appear in the list in a moment.</p>' : (mm.err || rr.err) ? '<div class="err" style="margin:0 20px 12px">Could not check margin and returns. Press Refresh to try again.</div>' : '';
+  const loading = (mm.loading || rr.loading || ss.loading) ? '<p class="dnote" style="padding:0 20px 8px;margin:0">Still checking margin, returns and stock&hellip; they will appear in the list in a moment.</p>' : (mm.err || rr.err || ss.err) ? '<div class="err" style="margin:0 20px 12px">Could not check margin, returns and stock. Press Refresh to try again.</div>' : '';
   const kinds = Object.keys(TT).filter((k) => cnt(k) > 0);
   const chipRow = '<div class="filters"><button type="button" class="f" data-set="todayF:all" aria-pressed="' + (f === 'all') + '">Everything ' + cnt('all') + '</button>' + kinds.map((k) => `<button type="button" class="f" data-set="todayF:${k}" aria-pressed="${f === k}">${TT[k][0]} ${cnt(k)}</button>`).join('') + '</div>';
   const cols = [
@@ -990,6 +1005,88 @@ function vToday() {
   return `<section class="card"><header><div><h2>Today</h2><p>${as}. Everything that needs a look across orders, stock, price, returns, reps and support, price problems first, then held orders, returns, back orders that can ship, and who is behind, biggest J$ first within each. Click a row to open it. A price check or a held order needs a decision; a store, category or rep behind needs a call. J$ at stake means different things by type: the order or invoice value at risk, the loss on the price, or how far behind pace.</p></div></header>${chipRow}${loading}${tbl}` +
     `<p class="dnote" style="padding:12px 20px 16px;margin:0">Thresholds: sold below cost in the last ${TODAY_T.slipDays} days; back orders owed ${TODAY_T.boDays}+ days that stock now covers; held ${TODAY_T.holdDays}+ days and over ${M(TODAY_T.holdMin)}; stores ${TODAY_T.storeBehind}+ points under pace; categories ${TODAY_T.catBehind}+ points under; reps ${TODAY_T.repBehind}+ points under; credit memos of ${M(TODAY_T.retMin)} or more in the last ${TODAY_T.retDays} days.</p></section>`;
 }
+
+/* ---------- Stock ----------
+   Reorder: products that sell but are out or running short. Excess: stock that is not moving or is far more than we need.
+   Same rules as the Category Manager hub (cases on hand across all warehouses, selling pace = last 13 weeks), from public.sales_hub_stock. */
+const COVER_OPTS = [['2', '2 weeks'], ['3', '3 weeks'], ['4', '4 weeks'], ['6', '6 weeks'], ['8', '8 weeks']];
+const SLOW_OPTS = [['90', '3 months'], ['180', '6 months'], ['270', '9 months'], ['365', '12 months']];
+const WEEKS_OPTS = [['4', '4 weeks'], ['6', '6 weeks'], ['8', '8 weeks'], ['10', '10 weeks'], ['12', '12 weeks']];
+const exAct = (r) => (r.slow ? (num(r.val) >= 2e6 && !r.act ? 'Clear or write off' : r.days == null || r.days >= 365 ? 'Delist or clear' : num(r.val) >= 1e6 ? 'Run a special' : 'Special or delist') : (num(r.val) >= 1e6 ? 'Run a special' : 'Hold off ordering'));
+function vStock() {
+  const m = needStock(), v = S.stV;
+  const seg = '<div class="filters"><div class="seg big">' + [['reorder', 'Reorder'], ['excess', 'Excess stock']].map((o) => `<button type="button" data-set="stV:${o[0]}" aria-pressed="${v === o[0]}">${o[1]}</button>`).join('') + '</div></div>';
+  const head = (inner) => `<section class="card"><header><div><h2>Stock</h2><p>Cases on hand across all warehouses, from the Category Manager hub&rsquo;s stock figures${m.data && m.data.meta ? ', refreshed ' + fmtTime(m.data.meta.refreshed_at) : ''}. The product pop-up shows the live split by warehouse. Click a heading to sort, or a product to open it.</p></div></header>${seg}${inner}</section>`;
+  if (m.err) return head('<div class="err" style="margin:0 20px 20px">Could not load the stock figures. Press Refresh to try again.</div>');
+  if (!m.data) return head('<div class="empty" style="margin:0 20px 20px">Working out the stock position&hellip;</div>');
+  const d = m.data, t = d.tot, months = Math.round(num(d.slow) / 30);
+  const tiles =
+    tile('stock', COL.r, 'Out of stock', num(t.out_n), `selling products with none on hand &middot; ${num(t.bo_out).toLocaleString()} cases on back order`) +
+    tile('bo', '#C47A1A', 'Running low', num(t.low_n), `under ${d.cover} weeks of cover`) +
+    tile('money', '#7B4FD0', 'Sales at risk a week', M(t.risk_wk), 'from the products out or running low') +
+    tile('card', '#5B6B8C', 'Stock not moving', M(t.slow_val), `${num(t.slow_n)} products, no sale in ${months}+ months`) +
+    tile('orders', '#127F8C', 'Over-stocked', M(t.ovr_val), `${num(t.ovr_n)} products over a year of cover`);
+  const rows = (v === 'reorder' ? d.reorder : d.excess) || [];
+  const cats = [...new Set(rows.map((r) => r.c).filter(Boolean))].sort(), q = S.stQ.trim().toLowerCase();
+  if (S.stCat !== 'all' && !cats.includes(S.stCat)) S.stCat = 'all';
+  const shown = rows.filter((r) => (S.stCat === 'all' || r.c === S.stCat) && (!q || String(r.d || '').toLowerCase().includes(q) || String(r.sku).includes(q)));
+  const ctl = `<div class="filters">${searchBox('stQ', 'Search product or code')}<span class="sp"></span>${selBox('stCat', [['all', 'All categories']].concat(cats.map((c) => [c, c])), 'Category')}<span class="sp"></span>` +
+    (v === 'reorder' ? `${selBox('stCover', COVER_OPTS, 'Low means under')}${selBox('stWeeks', WEEKS_OPTS, 'Order enough for')}` : selBox('stSlow', SLOW_OPTS, 'No sale for')) + '</div>';
+  const nm = (r) => `<b>${esc(r.d || r.sku)}</b><small class="mut" style="display:block">${esc(r.c || '')}${r.act === false ? ' &middot; inactive' : ''}</small>`;
+  let tbl;
+  if (v === 'reorder') {
+    const cols = [
+      { id: 'n', label: 'Product', w: 27, val: (r) => r.d || '', html: nm },
+      { id: 'st', label: 'Status', w: 11, al: 'c', val: (r) => (r.isout ? 0 : 1), html: (r) => (r.isout ? '<span class="pill r">Out of stock</span>' : '<span class="pill a">Running low</span>') },
+      { id: 'oh', label: 'On hand', w: 8, al: 'r', num: 1, val: (r) => num(r.oh), html: (r) => `<span class="num">${num(r.oh).toLocaleString()}</span>` },
+      { id: 'cv', label: 'Cover', w: 9, al: 'r', num: 1, val: (r) => (r.cover == null ? -1 : num(r.cover)), html: (r) => (r.cover == null ? '<span class="mut">-</span>' : `<b class="num" style="color:var(--${r.isout || num(r.cover) < 1.5 ? 'red' : 'amber'})">${num(r.cover).toFixed(1)} wks</b>`) },
+      { id: 'wk', label: 'Sells / week', w: 9, al: 'r', num: 1, val: (r) => num(r.wk), html: (r) => `<span class="num">${num(r.wk).toLocaleString()}</span>` },
+      { id: 'bo', label: 'Back orders', w: 9, al: 'r', num: 1, val: (r) => num(r.bo), html: (r) => (num(r.bo) > 0 ? `<b class="num" style="color:var(--red)">${num(r.bo).toLocaleString()}</b>` : '<span class="mut">-</span>') },
+      { id: 'rk', label: 'Sales at risk / wk', w: 12, al: 'r', num: 1, val: (r) => num(r.risk), html: (r) => `<b class="num">${M(r.risk)}</b>` },
+      { id: 'sg', label: 'Suggest ordering', w: 12, al: 'r', num: 1, val: (r) => num(r.sug), html: (r) => (num(r.sug) > 0 ? `<b class="num">${num(r.sug).toLocaleString()}</b> <small class="mut">cases</small>` : '<span class="mut">-</span>') },
+      { id: 'ls', label: 'Last sold', w: 8, al: 'r', num: 1, val: (r) => (r.days == null ? 9999 : num(r.days)), html: (r) => (r.days == null ? '<span class="mut">never</span>' : num(r.days) === 0 ? 'today' : r.days + 'd ago') }];
+    tbl = dt('stkre', cols, shown, { def: { id: 'rk', dir: -1 }, open: (r) => 'prod:' + r.sku, minw: 880, empty: 'Nothing to reorder here. Every selling product has enough cover.' }) +
+      gpNote(`Cover is on hand divided by the average weekly sales of the last 13 weeks. Suggested order is enough for ${d.weeks} weeks of sales plus back orders, less what is on hand. Incoming containers are not counted yet. Inactive products are left out. Biggest 300 by sales at risk; ${rows.length} in all.`);
+  } else {
+    const cols = [
+      { id: 'n', label: 'Product', w: 27, val: (r) => r.d || '', html: nm },
+      { id: 'st', label: 'Status', w: 14, al: 'c', val: (r) => (r.slow ? 0 : 1), html: (r) => (r.slow ? `<span class="pill a">${r.days == null ? 'Never sold' : 'No sale ' + (num(r.days) >= 60 ? Math.round(num(r.days) / 30) + ' mths' : r.days + 'd')}</span>` : '<span class="pill n">Over a year of cover</span>') },
+      { id: 'oh', label: 'On hand', w: 8, al: 'r', num: 1, val: (r) => num(r.oh), html: (r) => `<span class="num">${num(r.oh).toLocaleString()}</span>` },
+      { id: 'val', label: 'Stock value', w: 11, al: 'r', num: 1, val: (r) => num(r.val), html: (r) => `<b class="num">${r.val ? M(r.val) : '-'}</b>` },
+      { id: 'cv', label: 'Cover', w: 9, al: 'r', num: 1, val: (r) => (r.cover == null ? 99999 : num(r.cover)), html: (r) => (r.cover == null ? '<span class="mut">-</span>' : num(r.cover) > 260 ? '5 yrs+' : num(r.cover) >= 8.7 ? Math.round(num(r.cover) / 4.33) + ' mths' : num(r.cover).toFixed(1) + ' wks') },
+      { id: 'ls', label: 'Last sold', w: 9, al: 'r', num: 1, val: (r) => (r.days == null ? 99999 : num(r.days)), html: (r) => (r.days == null ? '<span class="mut">never</span>' : r.days + 'd ago') },
+      { id: 'yt', label: 'Sales this year', w: 11, al: 'r', num: 1, val: (r) => num(r.ytd), html: (r) => `<b class="num">${M(r.ytd)}</b>${num(r.ly) > 0 ? `<small class="num" style="display:block;color:var(--${num(r.ytd) >= num(r.ly) ? 'green' : 'red'})">${num(r.ytd) >= num(r.ly) ? '+' : ''}${Math.round((num(r.ytd) / num(r.ly) - 1) * 100)}%</small>` : '<small class="mut" style="display:block">new</small>'}` },
+      { id: 'sg', label: 'Suggest', w: 11, al: 'c', val: (r) => exAct(r), html: (r) => `<span class="pill ${num(r.val) >= 1e6 ? 'a' : 'n'}">${exAct(r)}</span>` }];
+    tbl = dt('stkex', cols, shown, { def: { id: 'val', dir: -1 }, open: (r) => 'prod:' + r.sku, minw: 880, empty: 'No excess stock found.' }) +
+      gpNote('Stock value uses average cost, or 70% of list price where cost is missing. Over-stocked means more than a year of cover at the current pace. Biggest 200 by value; ' + rows.length + ' shown here.');
+  }
+  return head(tilesRow('f5', tiles) + ctl + tbl);
+}
+
+/* price calculator inside the product pop-up: any two of cost, price and GP % give the third. 30% GP is the target, under 25% is yours to approve. */
+function calcHTML(cost, list) {
+  return `<h4>Price calculator</h4><div class="calc" data-cost="${cost > 0 ? cost : ''}" data-list="${list > 0 ? list : ''}">` +
+    `<label>Cost<input type="number" step="any" min="0" inputmode="decimal" data-calc="cost" value="${cost > 0 ? Math.round(cost * 100) / 100 : ''}"></label>` +
+    `<label>GP %<input type="number" step="any" inputmode="decimal" data-calc="gp" value="30"></label>` +
+    `<label>Price<input type="number" step="any" min="0" inputmode="decimal" data-calc="price" value="${cost > 0 ? Math.round(cost / 0.7 * 100) / 100 : ''}"></label>` +
+    `<label>Quantity<input type="number" step="any" min="0" inputmode="decimal" data-calc="qty" value=""></label><div class="cres" aria-live="polite"></div></div>`;
+}
+function calcUpdate(root, changed) {
+  const v = (k) => { const x = root.querySelector(`[data-calc="${k}"]`).value; return x === '' ? null : Number(x); }, set = (k, x) => { root.querySelector(`[data-calc="${k}"]`).value = x == null || !isFinite(x) ? '' : String(Math.round(x * 100) / 100); };
+  let cost = v('cost'), gp = v('gp'), price = v('price'), qty = v('qty');
+  if (changed === 'price') { if (cost > 0 && price > 0) { gp = (price - cost) / price * 100; set('gp', gp); } }
+  else if (changed === 'cost' || changed === 'gp') { if (cost > 0 && gp != null && gp < 100) { price = cost / (1 - gp / 100); set('price', price); } }
+  const list = Number(root.getAttribute('data-list')) || null, out = [];
+  if (cost > 0 && price > 0) {
+    const g = Math.round((price - cost) / price * 1000) / 10;
+    out.push(`<b>${P(price)}</b> a unit is <b style="color:var(--${g < GP_FLOOR ? 'red' : g < 25 ? 'amber' : 'green'})">${g.toFixed(1)}% GP</b>, ${P(price - cost)} a unit.`);
+    out.push(g >= 30 ? 'At or above the 30% target.' : g >= 25 ? 'Under the 30% target. A reason is needed.' : g >= GP_FLOOR ? 'Under 25%: yours to decide.' : `Under ${GP_FLOOR}%: below the line every hub flags.`);
+    if (list) out.push(`${price >= list ? ((price / list - 1) * 100).toFixed(1) + '% above' : ((1 - price / list) * 100).toFixed(1) + '% below'} list price (${P(list)}).`);
+    if (qty > 0) out.push(`${qty.toLocaleString()} units: sales <b>${J(qty * price)}</b>, GP <b>${J(qty * (price - cost))}</b>.`);
+  } else out.push('Enter a cost and a GP % or a price.');
+  root.querySelector('.cres').innerHTML = out.join('<br>');
+}
+document.addEventListener('input', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-calc'); if (k) calcUpdate(e.target.closest('.calc'), k); });
 
 /* margin section inside the customer, rep, product and order panels: opened first, filled in when the figures arrive */
 let GPTOK = 0;
@@ -1025,9 +1122,10 @@ async function dProduct(id) {
     co + `<div class="facts">${fact('Stock at 71', stock.toLocaleString(), num(p.avail71) + ' available to ship', stock <= 0 ? 'r' : stock <= 100 ? 'a' : 'g')}${fact('On back order', boq, boq ? `${num(bo.orders)} order${num(bo.orders) === 1 ? '' : 's'}, oldest ${num(bo.oldest)} days` : 'nothing owed', boq ? 'a' : '')}` +
     `${fact('List price', P(list), gp(list) != null ? 'GP ' + gp(list) + '%' : '')}${fact('Deal sheet', deal != null ? P(deal) : 'not on the sheet', deal != null && gp(deal) != null ? 'GP ' + gp(deal) + '%' : (p.deal ? esc(p.deal.sheet || '') : ''))}` +
     `${fact('Target price (30% GP)', f30 ? P(f30) : 'no cost', '')}${fact('Lowest you approve (25% GP)', f25 ? P(f25) : 'no cost', 'below this is yours to decide')}</div>` +
-    gpBoxHTML + `<h4>Last sold</h4><div class="list">${sold}</div>` +
+    calcHTML(cost, list) + gpBoxHTML + `<h4>Last sold</h4><div class="list">${sold}</div>` +
     `<h4>This month and on order</h4><div class="facts">${fact('Sold this month', num(mtd.qty).toLocaleString(), mtd.rev ? K(mtd.rev) + (gpm != null ? ' &middot; GP ' + gpm + '%' : '') : 'none yet')}${fact('Open orders', num(op.qty).toLocaleString(), `${num(op.orders)} order${num(op.orders) === 1 ? '' : 's'} to ship`)}</div>` +
     `<h4>Stock by warehouse</h4><div class="list">${wh}</div><div class="acts">${noteBtn(note)}</div>`);
+  { const cr = document.querySelector('.calc'); if (cr) calcUpdate(cr, 'cost'); }
   loadGPBox('gp_product', { sku: id }, (r) => {
     const g = gpp(r.gp, r.rev), lg = gpp(r.lgp, r.lrev), ap = num(r.q_avg_price), ac = num(r.q_avg_cost), ag = ap > 0 && ac > 0 ? (ap - ac) / ap * 100 : null;
     const co = ap > 0 && ac > 0 && ap < ac ? '<div class="callout r"><b>Selling below cost on average.</b> The average price in the last 90 days is under what the item costs.</div>' : (ag != null && ag < GP_FLOOR ? `<div class="callout a"><b>Average margin is under ${GP_FLOOR}%</b> over the last 90 days.</div>` : '');
@@ -1053,7 +1151,7 @@ function render() {
   if (D.error) { $('strip').innerHTML = ''; $('view').innerHTML = `<div class="err">${esc(D.error)}</div>`; return; }
   if (!D.loaded) { $('view').innerHTML = '<div class="empty">Loading the latest figures…</div>'; return; }
   $('strip').innerHTML = t === 'pulse' ? stripHTML() : '';
-  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : t === 'today' ? vToday() : vBO();
+  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : t === 'today' ? vToday() : t === 'stock' ? vStock() : vBO();
 }
 
 /* ---------- side panel ---------- */

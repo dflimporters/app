@@ -1,0 +1,6 @@
+-- DFL Sales Centre: stock (reorder and excess). Read-only, Scott only (is_price_approver), same gate as sales_hub_data.
+-- Reads the Category Manager hub's cmd_sku snapshot; same rules as that hub:
+--   out = active, nothing on hand, but selling (13-week sales or open orders); low = on hand under p.cover weeks of the 13-week pace;
+--   slow = stock on hand with no sale for p.slow days; over = more than 52 weeks of cover; suggested order = pace x p.weeks + back orders - on hand.
+-- On hand is the total across all warehouses. Stock value = on hand x average cost (70% of list where cost is missing).
+-- Applied to Supabase as migration "sales_hub_stock" on 2026-12-17 (the full function body is in that migration).
