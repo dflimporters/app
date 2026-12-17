@@ -451,6 +451,15 @@
     }
   }
 
+  // valid_until is a date-only string ("2027-01-31"). new Date() reads that as
+  // UTC midnight, which is the evening before in Jamaica (UTC-5): labels showed
+  // a day early and specials dropped off as expired on their last valid day.
+  // Build the date from its parts so it is local midnight instead.
+  function localDate(s) {
+    const [y, m, d] = String(s).slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
   // ── LOAD & RENDER ──
   async function loadItems() {
     const list = document.getElementById('itemsList');
@@ -465,9 +474,9 @@
 
   function updateSummary(items) {
     const today = new Date(); today.setHours(0,0,0,0);
-    document.getElementById('s-active').textContent = items.filter(i => i.active && (!i.valid_until || new Date(i.valid_until) >= today)).length;
+    document.getElementById('s-active').textContent = items.filter(i => i.active && (!i.valid_until || localDate(i.valid_until) >= today)).length;
     document.getElementById('s-hidden').textContent = items.filter(i => !i.active).length;
-    document.getElementById('s-expired').textContent = items.filter(i => i.valid_until && new Date(i.valid_until) < today).length;
+    document.getElementById('s-expired').textContent = items.filter(i => i.valid_until && localDate(i.valid_until) < today).length;
     document.getElementById('s-total').textContent = items.length;
     document.getElementById('summaryStrip').style.display = 'flex';
   }
@@ -483,7 +492,7 @@
     if (!items.length) { list.innerHTML = '<div class="empty-list">No items found.</div>'; return; }
     const today = new Date(); today.setHours(0,0,0,0);
     list.innerHTML = `<div class="items-list">${items.map(i => {
-      const isExpired = i.valid_until && new Date(i.valid_until) < today;
+      const isExpired = i.valid_until && localDate(i.valid_until) < today;
       const id = escH(i.id);
       return `<div class="item-row${isExpired ? ' expired' : ''}" id="row-${id}">
         <input type="checkbox" class="item-checkbox" data-id="${id}" onchange="onCheckChange()">
@@ -495,7 +504,7 @@
             <span class="badge badge-${i.active ? 'active' : 'inactive'}" id="badge-${id}">${i.active ? 'Active' : 'Hidden'}</span>
             ${isExpired ? `<span class="badge badge-expired">Expired</span>` : ''}
             ${i.category ? `<span>· ${escH(i.category)}</span>` : ''}
-            ${i.valid_until ? `<span>· Until ${new Date(i.valid_until).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>` : ''}
+            ${i.valid_until ? `<span>· Until ${localDate(i.valid_until).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>` : ''}
           </div>
         </div>
         <div class="item-actions">

@@ -320,11 +320,20 @@
   const isHttps = u => typeof u === 'string' && /^https:\/\//i.test(u);
   const safeHttps = u => isHttps(u) ? escH(u) : '';
 
+  // valid_until is a date-only string ("2027-01-31"). new Date() reads that as
+  // UTC midnight, which is the evening before in Jamaica (UTC-5): labels showed
+  // a day early and specials dropped off as expired on their last valid day.
+  // Build the date from its parts so it is local midnight instead.
+  function localDate(s) {
+    const [y, m, d] = String(s).slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
   // ── Expiry helpers ──────────────────────────────────────────────────────────
   function getExpiryStatus(valid_until) {
     if (!valid_until) return null;
     const today = new Date(); today.setHours(0,0,0,0);
-    const exp = new Date(valid_until); exp.setHours(0,0,0,0);
+    const exp = localDate(valid_until); exp.setHours(0,0,0,0);
     const daysLeft = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
     if (daysLeft < 0) return 'expired';
     if (daysLeft <= 7) return 'expiring';
@@ -335,7 +344,7 @@
     // Flyers are evergreen — never show an expiry date
     if (type === 'Flyer' || !valid_until) return '';
     const status = getExpiryStatus(valid_until);
-    const label = new Date(valid_until).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    const label = localDate(valid_until).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
     if (status === 'expired') return `<span class="badge-expired">Expired</span>`;
     if (status === 'expiring') return `<span class="badge-expiring">Expires ${label}</span>`;
     return `<div class="card-expiry">Until ${label}</div>`;
@@ -460,7 +469,7 @@
       meta += `<div class="modal-meta-row"><span class="modal-meta-label">Price</span><span class="modal-meta-value">${escH(i.price_notes)}</span></div>`;
     }
     if (i.type !== 'Flyer' && i.valid_until) {
-      const d = new Date(i.valid_until).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+      const d = localDate(i.valid_until).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
       meta += `<div class="modal-meta-row"><span class="modal-meta-label">Valid Until</span><span class="modal-meta-value">${d}</span></div>`;
     }
     if (i.category) {
