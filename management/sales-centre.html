@@ -286,6 +286,14 @@ h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8p
 .chart svg{width:100%;height:auto;display:block}
 .lgs{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:2px 0 4px}
 .lg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+/* Cash and AR */
+.agebar{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:6px 20px 10px;background:#E3E8F1}
+.agebar i{display:block;min-width:2px}
+.ageleg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0 20px 14px;font-size:12px;color:var(--ink2)}
+.ageleg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.ageleg b{display:block;font-family:var(--head);font-size:14px;color:var(--ink);margin:2px 0 0 15px}
+.ageleg em{font-style:normal;margin-left:15px;color:var(--ink3)}
+@media (max-width:860px){.ageleg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.snapctl{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.content{padding-left:14px;padding-right:14px}}
@@ -349,9 +357,9 @@ const daysAgo = (d) => d ? Math.max(0, Math.round((new Date(todayKey() + 'T12:00
 
 /* ---------- state and data ---------- */
 let SHOULD = 86;
-const S = { tab: 'today', todayF: 'all', stV: 'reorder', stCover: '3', stSlow: '180', stWeeks: '6', stQ: '', stCat: 'all', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
+const S = { tab: 'today', todayF: 'all', stV: 'reorder', stCover: '3', stSlow: '180', stWeeks: '6', stQ: '', stCat: 'all', cashV: 'cust', cashShow: 'all', cashRep: 'all', cashQ: '', repF: 'all', ordF: 'all', ordView: 'list', ordChan: 'all', ordArea: 'all', ordRep: 'all', storeT: 'chain', ordQ: '', boBy: 'line', boSup: 'all', boRep: 'all', boChan: 'all', boAge: 'all', boQ: '', boOpen: {}, gpV: 'margin', gpM: 'cats', gpR: 'reasons', sort: {}, snapRep: '', snapPack: 'bo', notes: {} };
 const D = { pulse: null, reps: [], orders: [], stores: [], cats: [], areas: [], bo: [], support: [], supMap: {}, boByNbr: {}, loaded: false, error: null };
-const TABS = [['today', 'Today'], ['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['stock', 'Stock'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
+const TABS = [['today', 'Today'], ['pulse', 'Pulse'], ['reps', 'Reps'], ['orders', 'Orders'], ['bo', 'Back orders'], ['stock', 'Stock'], ['cash', 'Cash & AR'], ['cats', 'Categories'], ['gp', 'GP & returns'], ['stores', 'Chain & Key']];
 const AREA_ORDER = ['South East', 'South Central', 'South West', 'North West', 'North East', 'Hospitality North', 'Hospitality South', 'Unassigned'];
 /* Chain / Key groups come from ask_kam_accounts, the same lists the Chain & Key dashboard and the Chain and Key hubs use:
    chain = Andrea Skelton (44), key = Shallet Marsh (35), key_damita = Damita Samuels-Foster (22) */
@@ -406,7 +414,8 @@ const ICO = {
   card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
   today: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   stock: '<path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/>',
-  gp: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>'
+  gp: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
+  cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>'
 };
 const icon = (k, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 const AVC = ['#326BD3', '#7B4FD0', '#127F8C', '#C47A1A', '#D63B3B', '#1A8F4C', '#0D1B3E', '#B5487A'];
@@ -730,8 +739,10 @@ function vCats() {
 const GP_FLOOR = 20;  /* lines under this GP % are flagged, the same line the Category Manager and Sales Support hubs use */
 const MONEY = {};
 async function rpc2(part, p) {
-  /* stock has its own function (sales_hub_stock); everything else is sales_hub_money */
-  const r = part === 'stock' ? await sb.rpc('sales_hub_stock', { p: p || {} }) : await sb.rpc('sales_hub_money', { p_part: part, p: p || {} });
+  /* stock has its own function (sales_hub_stock), cash and AR another (sales_hub_cash); everything else is sales_hub_money */
+  const r = part === 'stock' ? await sb.rpc('sales_hub_stock', { p: p || {} })
+    : (part === 'cash' || part === 'cash_customer') ? await sb.rpc('sales_hub_cash', { p_part: part, p: p || {} })
+    : await sb.rpc('sales_hub_money', { p_part: part, p: p || {} });
   if (r.error) throw r.error;
   return r.data;
 }
@@ -739,7 +750,7 @@ function needMoney(part, p, key) {
   key = key || part;
   if (MONEY[key]) return MONEY[key];
   MONEY[key] = { loading: true };
-  rpc2(part, p).then((d) => { MONEY[key] = { data: d }; }, () => { MONEY[key] = { err: true }; }).then(() => { if (S.tab === 'gp' || S.tab === 'today' || S.tab === 'stock') render(); });
+  rpc2(part, p).then((d) => { MONEY[key] = { data: d }; }, () => { MONEY[key] = { err: true }; }).then(() => { if (S.tab === 'gp' || S.tab === 'today' || S.tab === 'stock' || S.tab === 'cash') render(); });
   return MONEY[key];
 }
 /* stock figures depend on the three settings on the Stock tab */
@@ -953,10 +964,11 @@ const TODAY_T = {
   storeBehind: 25, storeGap: 500000,  /* stores this many points under pace, and at least this far under in J$ */
   catBehind: 20, catGap: 3000000,
   repBehind: 25, repGap: 1000000,
-  retDays: 14, retMin: 500000  /* credit memos in the last N days of at least this */
+  retDays: 14, retMin: 500000,  /* credit memos in the last N days of at least this */
+  arMin: 1000000, arTop: 10     /* customers with at least this much more than 60 days late; the biggest N */
 };
-const TT = { fix: ['Price check', 'r'], slip: ['Below cost', 'r'], ret: ['Big return', 'r'], out: ['Out of stock', 'r'], bo: ['Can ship now', 'g'], hold: ['Held order', 'a'], store: ['Store behind', 'a'], cat: ['Category behind', 'a'], rep: ['Rep behind', 'a'], sup: ['Support quiet', 'a'] };
-const TPRI = ['fix', 'slip', 'hold', 'ret', 'out', 'bo', 'sup', 'store', 'cat', 'rep'];  /* the order they are listed in: price problems first, then held money, returns, orders that can ship, then who is behind */
+const TT = { fix: ['Price check', 'r'], slip: ['Below cost', 'r'], ar: ['Overdue account', 'r'], ret: ['Big return', 'r'], out: ['Out of stock', 'r'], bo: ['Can ship now', 'g'], hold: ['Held order', 'a'], store: ['Store behind', 'a'], cat: ['Category behind', 'a'], rep: ['Rep behind', 'a'], sup: ['Support quiet', 'a'] };
+const TPRI = ['fix', 'slip', 'hold', 'ar', 'ret', 'out', 'bo', 'sup', 'store', 'cat', 'rep'];  /* the order they are listed in: price problems first, then held money, returns, orders that can ship, then who is behind */
 function todayItems() {
   const T = TODAY_T, items = [], mm = MONEY.margin && MONEY.margin.data, rr = MONEY.returns && MONEY.returns.data;
   if (mm) {
@@ -969,6 +981,10 @@ function todayItems() {
   }
   if (rr) (rr.big || []).filter((b) => daysAgo(b.dt) != null && daysAgo(b.dt) <= T.retDays && num(b.amt) >= T.retMin).forEach((b) => {
     items.push({ t: 'ret', imp: num(b.amt), head: `Credit memo ${esc(b.ref)} &middot; ${esc(tc(b.cn))}`, why: `${esc(fmtShort(b.dt))}${b.code ? ' &middot; ' + esc(tc(b.code)) : ''}${b.rep ? ' &middot; ' + esc(first(b.rep)) : ''}`, open: 'cust:' + b.cid, sev: 1 }); });
+  const cc = needCash().data;
+  if (cc) (cc.cust || []).filter((c) => num(c.o60) >= T.arMin).sort((a, b) => num(b.o60) - num(a.o60)).slice(0, T.arTop).forEach((c) => {
+    const lim = c.lim != null && num(c.lim) > 0 && num(c.owed) > num(c.lim);
+    items.push({ t: 'ar', imp: num(c.o60), head: esc(tc(c.name)), why: `${M(c.o60)} is more than 60 days late (${M(c.over)} overdue in all), oldest ${num(c.oldest)} days${c.rep ? ' &middot; ' + esc(first(c.rep)) : ''} &middot; ${c.lp_d ? 'last paid ' + esc(fmtShort(c.lp_d)) + ' (' + M(c.lp_amt) + ')' : 'no payment on record'} &middot; ${c.lc_d ? 'chased ' + esc(fmtShort(c.lc_d)) : 'never chased'}${lim ? ' &middot; over credit limit' : ''}.`, open: 'cust:' + c.id, sev: 2 }); });
   const sk = needStock().data;
   if (sk) (sk.reorder || []).filter((r) => r.isout).slice(0, 10).forEach((r) => {
     items.push({ t: 'out', imp: num(r.risk), head: esc(r.d || r.sku), why: `Out of stock, sells ${num(r.wk).toLocaleString()} cases a week${num(r.bo) > 0 ? ', ' + num(r.bo).toLocaleString() + ' cases on back order' : ''}${r.days != null ? ' &middot; last sold ' + r.days + 'd ago' : ''}.`, open: 'prod:' + r.sku, sev: 2 }); });
@@ -989,10 +1005,10 @@ function todayItems() {
   return items;
 }
 function vToday() {
-  const mm = needMoney('margin'), rr = needMoney('returns'), ss = needStock(), items = todayItems(), f = S.todayF;
+  const mm = needMoney('margin'), rr = needMoney('returns'), ss = needStock(), cs = needCash(), items = todayItems(), f = S.todayF;
   const cnt = (k) => items.filter((i) => k === 'all' || i.t === k).length;
   const list = items.filter((i) => f === 'all' || i.t === f);
-  const loading = (mm.loading || rr.loading || ss.loading) ? '<p class="dnote" style="padding:0 20px 8px;margin:0">Still checking margin, returns and stock&hellip; they will appear in the list in a moment.</p>' : (mm.err || rr.err || ss.err) ? '<div class="err" style="margin:0 20px 12px">Could not check margin, returns and stock. Press Refresh to try again.</div>' : '';
+  const loading = (mm.loading || rr.loading || ss.loading || cs.loading) ? '<p class="dnote" style="padding:0 20px 8px;margin:0">Still checking margin, returns, stock and overdue accounts&hellip; they will appear in the list in a moment.</p>' : (mm.err || rr.err || ss.err || cs.err) ? '<div class="err" style="margin:0 20px 12px">Could not check margin, returns, stock or overdue accounts. Press Refresh to try again.</div>' : '';
   const kinds = Object.keys(TT).filter((k) => cnt(k) > 0);
   const chipRow = '<div class="filters"><button type="button" class="f" data-set="todayF:all" aria-pressed="' + (f === 'all') + '">Everything ' + cnt('all') + '</button>' + kinds.map((k) => `<button type="button" class="f" data-set="todayF:${k}" aria-pressed="${f === k}">${TT[k][0]} ${cnt(k)}</button>`).join('') + '</div>';
   const cols = [
@@ -1002,8 +1018,8 @@ function vToday() {
     { id: 'imp', label: 'J$ at stake', w: 14, al: 'r', num: 1, val: (r) => r.imp, html: (r) => `<b class="num">${r.imp ? M(r.imp) : '-'}</b>` }];
   const tbl = dt('today', cols, list, { def: { id: 't', dir: 1 }, open: (r) => r.open, minw: 760, empty: 'Nothing in this group today.' });
   const as = D.pulse ? fmtDay(D.pulse.as_at) : '';
-  return `<section class="card"><header><div><h2>Today</h2><p>${as}. Everything that needs a look across orders, stock, price, returns, reps and support, price problems first, then held orders, returns, back orders that can ship, and who is behind, biggest J$ first within each. Click a row to open it. A price check or a held order needs a decision; a store, category or rep behind needs a call. J$ at stake means different things by type: the order or invoice value at risk, the loss on the price, or how far behind pace.</p></div></header>${chipRow}${loading}${tbl}` +
-    `<p class="dnote" style="padding:12px 20px 16px;margin:0">Thresholds: sold below cost in the last ${TODAY_T.slipDays} days; back orders owed ${TODAY_T.boDays}+ days that stock now covers; held ${TODAY_T.holdDays}+ days and over ${M(TODAY_T.holdMin)}; stores ${TODAY_T.storeBehind}+ points under pace; categories ${TODAY_T.catBehind}+ points under; reps ${TODAY_T.repBehind}+ points under; credit memos of ${M(TODAY_T.retMin)} or more in the last ${TODAY_T.retDays} days.</p></section>`;
+  return `<section class="card"><header><div><h2>Today</h2><p>${as}. Everything that needs a look across orders, stock, price, cash, returns, reps and support, price problems first, then held orders, overdue accounts, returns, back orders that can ship, and who is behind, biggest J$ first within each. Click a row to open it. A price check or a held order needs a decision; a store, category or rep behind needs a call. J$ at stake means different things by type: the order or invoice value at risk, the loss on the price, or how far behind pace.</p></div></header>${chipRow}${loading}${tbl}` +
+    `<p class="dnote" style="padding:12px 20px 16px;margin:0">Thresholds: sold below cost in the last ${TODAY_T.slipDays} days; back orders owed ${TODAY_T.boDays}+ days that stock now covers; held ${TODAY_T.holdDays}+ days and over ${M(TODAY_T.holdMin)}; the ${TODAY_T.arTop} biggest customers with ${M(TODAY_T.arMin)} or more over 60 days late; stores ${TODAY_T.storeBehind}+ points under pace; categories ${TODAY_T.catBehind}+ points under; reps ${TODAY_T.repBehind}+ points under; credit memos of ${M(TODAY_T.retMin)} or more in the last ${TODAY_T.retDays} days.</p></section>`;
 }
 
 /* ---------- Stock ----------
@@ -1061,6 +1077,121 @@ function vStock() {
       gpNote('Stock value uses average cost, or 70% of list price where cost is missing. Over-stocked means more than a year of cover at the current pace. Biggest 200 by value; ' + rows.length + ' shown here.');
   }
   return head(tilesRow('f5', tiles) + ctl + tbl);
+}
+
+/* ---------- Cash and AR ----------
+   From public.sales_hub_cash (read-only, Scott only): the daily Acumatica AR snapshot, payments, credit limits and the AR hub's call log.
+   Overdue means past the due date, up to a year late; older debt sits with AR and is shown on its own line. Cash received is JMD payments, net of voids.
+   USD invoices are in the AR totals at the snapshot rate; USD payments are not in the cash figures. */
+const needCash = () => needMoney('cash');
+async function cashData() {  /* for pop-ups: wait for the same figures the tab uses */
+  const m = needCash(); if (m.data) return m.data;
+  for (let i = 0; i < 150; i++) { await new Promise((r) => setTimeout(r, 200)); const x = MONEY.cash; if (x && x.data) return x.data; if (x && x.err) return null; }
+  return null;
+}
+const AGE = [['notdue', 'Not yet due', '#9AA6BF'], ['b1', '1 to 30 days late', '#E3B341'], ['b2', '31 to 60 days late', '#E8862A'], ['b3', '61 to 90 days late', '#D6573B'], ['b4', '91 days to a year', '#B02A2A'], ['old', 'Over a year late', '#5E1A1A']];
+function ageBar(t) {
+  const tot = AGE.reduce((s, a) => s + num(t[a[0]]), 0) || 1;
+  return `<div class="agebar" role="img" aria-label="Money owed, by how late it is">${AGE.map((a) => `<i style="width:${num(t[a[0]]) / tot * 100}%;background:${a[2]}" title="${a[1]}: ${M(t[a[0]])}"></i>`).join('')}</div>` +
+    `<div class="ageleg">${AGE.map((a) => `<span style="--c:${a[2]}">${a[1]}<b>${Ms(t[a[0]])}</b><em>${(num(t[a[0]]) / tot * 100).toFixed(0)}%</em></span>`).join('')}</div>`;
+}
+const mLabel = (d, i) => { const dd = new Date(String(d).slice(0, 10) + 'T12:00:00'); return MON[dd.getMonth()] + (i === 0 || dd.getMonth() === 0 ? ' ’' + String(dd.getFullYear()).slice(2) : ''); };
+/* one bar a month; the last bar is the month so far */
+function barChart(labels, vals, col) {
+  const W = 760, H = 220, L = 50, R = 10, T = 20, B = 26, mx = (Math.max.apply(null, vals) || 1) * 1.12, bw = (W - L - R) / vals.length, ph = H - T - B;
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const y = T + (1 - k / 4) * ph; g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E3E8F1"/><text x="${L - 7}" y="${y + 4}" text-anchor="end" font-size="11" fill="#6B7896">${Math.round(mx * k / 4 / 1e6)}M</text>`; }
+  vals.forEach((v, i) => { const h = Math.max(v, 0) / mx * ph, x = L + i * bw + bw * 0.16, w = bw * 0.68, y = T + ph - h, last = i === vals.length - 1;
+    g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${col}"${last ? ' opacity=".45"' : ''}><title>${labels[i]}${last ? ' so far' : ''}: ${M(v)}</title></rect>` +
+      `<text x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#3A4A6B">${Math.round(v / 1e6)}</text><text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6B7896">${labels[i]}</text>`; });
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cash received each month, in millions of dollars">${g}</svg></div>`;
+}
+/* owed and overdue on each weekly snapshot */
+function trendChart(rows) {
+  if (rows.length < 2) return '';
+  const W = 760, H = 220, L = 50, R = 16, T = 16, B = 28, mx = Math.max.apply(null, rows.map((r) => num(r[1]))) * 1.1 || 1, X = (i) => L + i * (W - L - R) / (rows.length - 1), Y = (v) => T + (1 - v / mx) * (H - T - B);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const y = T + (1 - k / 4) * (H - T - B); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E3E8F1"/><text x="${L - 7}" y="${y + 4}" text-anchor="end" font-size="11" fill="#6B7896">${Math.round(mx * k / 4 / 1e6)}M</text>`; }
+  rows.forEach((r, i) => { g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6B7896">${fmtShort(r[0])}</text>`; });
+  [[1, 'Owed in total', '#326BD3'], [2, 'Overdue', '#D6573B']].forEach((s) => {
+    g += `<path d="${rows.map((r, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(num(r[s[0]])).toFixed(1)).join('')}" fill="none" stroke="${s[2]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+      rows.map((r, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(num(r[s[0]])).toFixed(1)}" r="3.6" fill="${s[2]}"><title>${s[1]}, ${fmtShort(r[0])}: ${M(r[s[0]])}</title></circle>`).join(''); });
+  return `<div class="chart"><div class="lgs"><span class="lg"><i style="background:#326BD3"></i>Owed in total</span><span class="lg"><i style="background:#D6573B"></i>Overdue</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Owed and overdue, week by week">${g}</svg></div>`;
+}
+const OUTCOME = { paid: 'Paid', partial_payment: 'Part paid', promise: 'Promised', no_answer: 'No answer', disputed: 'Disputed', escalate: 'Escalated', left_message: 'Left message', wrong_number: 'Wrong number' };
+const outc = (o) => OUTCOME[o] || String(o || '').replace(/_/g, ' ');
+function vCash() {
+  const m = needCash(), v = S.cashV;
+  const head = (inner) => `<section class="card"><header><div><h2>Cash and AR</h2><p>${m.data ? 'Owed to us as at ' + fmtDay(m.data.as_at) + ' from the daily Acumatica snapshot; payments to ' + fmtDay(m.data.today) + '. ' : ''}Overdue means past the due date. Click a heading to sort, or a customer to open the account.</p></div></header>${inner}</section>`;
+  if (m.err) return head('<div class="err" style="margin:0 20px 20px">Could not load the cash figures. Press Refresh to try again.</div>');
+  if (!m.data) return head('<div class="empty" style="margin:0 20px 20px">Working out what is owed and what has come in&hellip; this takes a few seconds.</div>');
+  const d = m.data, t = d.tot, mt = d.mtd || {}, dp = d.dtp || {}, ol = d.over_limit || {}, ds = d.disputes || {};
+  const late60 = num(t.b3) + num(t.b4), ovPct = num(t.owed) > 0 ? num(t.ovr) / num(t.owed) * 100 : 0, credits = Math.abs(num(t.cm) + num(t.pay));
+  const gm = growth(mt.this_m, mt.last_m), dd = dp.d90 != null && dp.dprev != null ? num(dp.d90) - num(dp.dprev) : null;
+  const tiles1 =
+    tile('card', '#326BD3', 'Owed to us', MB(t.owed), `${M(t.notdue)} not yet due &middot; ${M(credits)} of credits and unapplied payments to set off`) +
+    tile('bo', COL.r, 'Overdue', MB(t.ovr), `<b>${ovPct.toFixed(0)}%</b> of what is owed &middot; ${num(t.n_over).toLocaleString()} customers`) +
+    tile('target', '#C47A1A', 'More than 60 days late', M(late60), `${M(t.b4)} of it over 90 days`) +
+    tile('money', '#1A8F4C', 'Collected this month', MB(mt.this_m), gm == null ? '' : `<b style="color:var(--${gm >= 0 ? 'green' : 'red'})">${gm >= 0 ? '+' : ''}${gm.toFixed(1)}%</b> on the same days last month (${M(mt.last_m)})`) +
+    tile('trend', '#127F8C', 'Days to pay', dp.d90 == null ? '-' : Math.round(num(dp.d90)) + ' days', dd == null ? 'payments in the last 90 days' : `payments in the last 90 days &middot; ${Math.round(Math.abs(dd)) === 0 ? 'same as' : Math.round(Math.abs(dd)) + (Math.round(Math.abs(dd)) === 1 ? ' day ' : ' days ') + (dd < 0 ? 'faster than' : 'slower than')} the 90 days before`);
+  const tiles2 =
+    tile('cats', '#5E1A1A', 'Over a year late', M(t.old), `${num(t.n_old).toLocaleString()} customers &middot; sits with AR, not counted in the overdue figures`) +
+    tile('orders', '#7B4FD0', 'Over their credit limit', num(ol.n).toLocaleString(), `customers, owing ${M(ol.owed)} between them`) +
+    tile('gp', '#5B6B8C', 'Disputed invoices', num(ds.n).toLocaleString(), `${M(ds.bal)} with a note in the AR hub`);
+  const seg = '<div class="filters"><div class="seg big">' + [['cust', 'Customers owing', (d.cust || []).length], ['reps', 'By rep'], ['trend', 'Trends'], ['old', 'Over a year late', num(t.n_old)]].map((o) => `<button type="button" data-set="cashV:${o[0]}" aria-pressed="${v === o[0]}">${o[1]}${o[2] != null ? ' <span class="mut">' + o[2].toLocaleString() + '</span>' : ''}</button>`).join('') + '</div></div>';
+  return head(tilesRow('f5', tiles1) + tilesRow('f3', tiles2) + ageBar(t) + seg + (v === 'reps' ? cashReps(d) : v === 'trend' ? cashTrend(d) : v === 'old' ? cashOld(d) : cashCust(d)));
+}
+function cashCust(d) {
+  const all = d.cust || [], t = d.tot, q = S.cashQ.trim().toLowerCase();
+  const rows = all.map((x) => ({ id: x.id, name: tc(x.name), rep: x.rep || 'No rep', owed: num(x.owed), over: num(x.over), o60: num(x.o60), oldest: num(x.oldest), lim: x.lim == null ? null : num(x.lim), ovlim: x.lim != null && num(x.lim) > 0 && num(x.owed) > num(x.lim) ? num(x.owed) - num(x.lim) : 0, lpd: x.lp_d, lpa: num(x.lp_amt), lcd: x.lc_d, lco: x.lc_o, dn: num(x.dn), old: num(x.old) }));
+  const reps = [...new Set(rows.map((r) => r.rep))].sort();
+  if (S.cashRep !== 'all' && !reps.includes(S.cashRep)) S.cashRep = 'all';
+  const f = S.cashShow, shown = rows.filter((r) => (S.cashRep === 'all' || r.rep === S.cashRep) && (!q || r.name.toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q)) && (f === 'all' ? r.over > 0 : f === 'o60' ? r.o60 > 0 : f === 'lim' ? r.ovlim > 0 : f === 'nochase' ? r.over > 0 && !r.lcd : r.dn > 0));
+  const ctl = `<div class="filters">${searchBox('cashQ', 'Search customer')}<span class="sp"></span>${selBox('cashRep', [['all', 'All reps']].concat(reps.map((r) => [r, r])), 'Rep')}${selBox('cashShow', [['all', 'All overdue'], ['o60', 'Over 60 days late'], ['lim', 'Over credit limit'], ['nochase', 'Never chased'], ['dis', 'Has a disputed invoice']], 'Show')}</div>`;
+  const cols = [
+    { id: 'n', label: 'Customer', w: 22, val: (r) => r.name, html: (r) => `<b>${esc(r.name)}</b><small class="mut" style="display:block">${esc(r.rep === 'No rep' ? r.rep : first(r.rep))}${r.dn ? ' &middot; <span style="color:var(--amber)">' + r.dn + ' disputed</span>' : ''}</small>` },
+    { id: 'ow', label: 'Owed', w: 10, al: 'r', num: 1, val: (r) => r.owed, html: (r) => `<span class="num">${M(r.owed)}</span>` },
+    { id: 'ov', label: 'Overdue', w: 10, al: 'r', num: 1, val: (r) => r.over, html: (r) => `<b class="num">${M(r.over)}</b>` },
+    { id: 'o6', label: 'Over 60 days', w: 10, al: 'r', num: 1, val: (r) => r.o60, html: (r) => (r.o60 ? `<b class="num" style="color:var(--red)">${M(r.o60)}</b>` : '<span class="mut">-</span>') },
+    { id: 'od', label: 'Oldest', w: 8, al: 'r', num: 1, val: (r) => r.oldest, html: (r) => (r.over ? `<span class="num">${r.oldest} days</span>` : '<span class="mut">-</span>') },
+    { id: 'cl', label: 'Credit limit', w: 13, al: 'r', num: 1, val: (r) => r.ovlim, html: (r) => (r.lim == null || !r.lim ? '<span class="mut">none set</span>' : `<span class="num">${M(r.lim)}</span>${r.ovlim ? `<small class="num" style="display:block;color:var(--red)">over by ${M(r.ovlim)}</small>` : ''}`) },
+    { id: 'lp', label: 'Last paid', w: 13, al: 'r', num: 1, val: (r) => (r.lpd ? String(r.lpd) : ''), html: (r) => (r.lpd ? `${esc(fmtShort(r.lpd))}<small class="num mut" style="display:block">${M(r.lpa)}</small>` : '<span class="mut">no payment</span>') },
+    { id: 'lc', label: 'Last chased', w: 14, al: 'r', val: (r) => (r.lcd ? String(r.lcd) : ''), html: (r) => (r.lcd ? `${esc(fmtShort(r.lcd))}<small class="mut" style="display:block">${esc(outc(r.lco))}</small>` : '<span class="mut">never</span>') }];
+  const tbl = dt('cashc', cols, shown, { def: { id: 'ov', dir: -1 }, open: (r) => 'cust:' + r.id, minw: 900, empty: 'No customers match.' });
+  return ctl + tbl + gpNote(`Biggest ${all.length} customers by overdue, out of ${num(t.n_over).toLocaleString()} with something overdue; ${shown.length} match what is selected. &ldquo;Last chased&rdquo; is the AR hub&rsquo;s call log, which had ${num(d.contacts_recent)} call${num(d.contacts_recent) === 1 ? '' : 's'} logged in the last 30 days, so a blank may mean a call that was never written down. Over 60 days late is counted from the due date.`);
+}
+function cashReps(d) {
+  const rows = (d.reps || []).map((x) => ({ rep: x.rep || 'No rep', owed: num(x.owed), over: num(x.over), o60: num(x.o60), n: num(x.n), tgt: num(x.tgt), act: num(x.act), ptgt: num(x.ptgt), pact: num(x.pact) }));
+  const pc = (a, b) => (b > 0 ? Math.round(a / b * 100) : null);
+  const cols = [
+    { id: 'r', label: 'Rep', w: 19, val: (r) => r.rep, html: (r) => `<b>${esc(r.rep)}</b>` },
+    { id: 'ow', label: 'Owed', w: 10, al: 'r', num: 1, val: (r) => r.owed, html: (r) => `<span class="num">${M(r.owed)}</span>` },
+    { id: 'ov', label: 'Overdue', w: 10, al: 'r', num: 1, val: (r) => r.over, html: (r) => `<b class="num">${M(r.over)}</b>` },
+    { id: 'o6', label: 'Over 60 days', w: 10, al: 'r', num: 1, val: (r) => r.o60, html: (r) => (r.o60 ? `<b class="num" style="color:var(--red)">${M(r.o60)}</b>` : '<span class="mut">-</span>') },
+    { id: 'n', label: 'Customers overdue', w: 9, al: 'r', num: 1, val: (r) => r.n, html: (r) => `<span class="num">${r.n.toLocaleString()}</span>` },
+    { id: 'tg', label: 'Target this month', w: 11, al: 'r', num: 1, val: (r) => r.tgt, html: (r) => (r.tgt ? `<span class="num">${M(r.tgt)}</span>` : '<span class="mut">-</span>') },
+    { id: 'ac', label: 'Collected so far', w: 12, al: 'r', num: 1, val: (r) => r.act, html: (r) => (r.act || r.tgt ? `<b class="num">${M(r.act)}</b>${r.tgt ? `<small class="num mut" style="display:block">${pc(r.act, r.tgt)}% of target</small>` : ''}` : '<span class="mut">-</span>') },
+    { id: 'lm', label: 'Last month', w: 12, al: 'r', num: 1, val: (r) => (r.ptgt ? r.pact / r.ptgt : -1), html: (r) => (r.ptgt ? `<b class="num">${pc(r.pact, r.ptgt)}%</b><small class="num mut" style="display:block">${M(r.pact)} of ${M(r.ptgt)}</small>` : '<span class="mut">-</span>') }];
+  const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+  const tbl = dt('cashr', cols, rows, { def: { id: 'ov', dir: -1 }, attr: (r) => (D.reps.some((x) => x.name === r.rep) ? `data-open="rep:${esc(r.rep)}"` : ''), minw: 900 });
+  return tbl + gpNote(`All reps together: collected ${M(sum('act'))} of a ${M(sum('tgt'))} target so far this month (${pc(sum('act'), sum('tgt'))}%); last month ended at ${M(sum('pact'))} of ${M(sum('ptgt'))} (${pc(sum('pact'), sum('ptgt'))}%). The month target and the amount collected are the AR hub&rsquo;s own figures for JMD accounts, so they can be compared with how last month finished. Overdue and owed are today&rsquo;s snapshot, split by the rep on the account in the AR hub (house and staff accounts are listed too).`);
+}
+function cashTrend(d) {
+  const mo = d.months || [], labels = mo.map((r, i) => mLabel(r[0], i)), vals = mo.map((r) => num(r[1]) + num(r[2])), tr = d.trend || [];
+  return '<h3 class="sub">Cash received each month</h3>' + barChart(labels, vals, '#1A8F4C') +
+    gpNote('JMD payments applied in each month, less any payments voided. The last bar is the month so far, and not yet the whole month.') +
+    '<h3 class="sub">Owed and overdue, week by week</h3>' + (tr.length > 1 ? trendChart(tr) : '<p class="dnote" style="padding:0 20px 8px;margin:0">Not enough weekly snapshots yet.</p>') +
+    gpNote('From the AR snapshot taken on each date, with overdue worked out against that date. Owed is invoices and debit memos up to a year late; credits are not netted off.');
+}
+function cashOld(d) {
+  const t = d.tot, rows = (d.old_list || []).map((x) => ({ id: x.id, name: tc(x.name), rep: x.rep || 'No rep', old: num(x.old), owed: num(x.owed) }));
+  const cols = [
+    { id: 'n', label: 'Customer', w: 40, val: (r) => r.name, html: (r) => `<b>${esc(r.name)}</b>` },
+    { id: 'r', label: 'Rep', w: 20, val: (r) => r.rep, html: (r) => esc(r.rep) },
+    { id: 'o', label: 'Over a year late', w: 20, al: 'r', num: 1, val: (r) => r.old, html: (r) => `<b class="num" style="color:var(--red)">${M(r.old)}</b>` },
+    { id: 'w', label: 'Also owes (not over a year)', w: 20, al: 'r', num: 1, val: (r) => r.owed, html: (r) => `<span class="num">${M(r.owed)}</span>` }];
+  return dt('cashold', cols, rows, { def: { id: 'o', dir: -1 }, open: (r) => 'cust:' + r.id, minw: 640, empty: 'Nothing is over a year late.' }) +
+    gpNote(`${M(t.old)} across ${num(t.n_old).toLocaleString()} customers is more than a year past its due date. It is kept out of the overdue figures because it sits with AR. Biggest ${rows.length} shown.`);
 }
 
 /* price calculator inside the product pop-up: any two of cost, price and GP % give the third. 30% GP is the target, under 25% is yours to approve. */
@@ -1151,7 +1282,7 @@ function render() {
   if (D.error) { $('strip').innerHTML = ''; $('view').innerHTML = `<div class="err">${esc(D.error)}</div>`; return; }
   if (!D.loaded) { $('view').innerHTML = '<div class="empty">Loading the latest figures…</div>'; return; }
   $('strip').innerHTML = t === 'pulse' ? stripHTML() : '';
-  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : t === 'today' ? vToday() : t === 'stock' ? vStock() : vBO();
+  $('view').innerHTML = t === 'pulse' ? vPulse() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'gp' ? vGP() : t === 'today' ? vToday() : t === 'stock' ? vStock() : t === 'cash' ? vCash() : vBO();
 }
 
 /* ---------- side panel ---------- */
@@ -1185,14 +1316,36 @@ async function dCust(id) {
     return li(esc(b.item), `${num(b.qty)} &middot; ${num(b.days)} days`, `${esc(b.nbr)} &middot; ${ss[0]} &middot; ${b.ans ? ANS[b.ans][0] : 'not answered'}${l ? ' &middot; support: ' + esc(l.sup) : ''}`); }).join('') || '<div class="li"><span>No back orders</span></div>';
   openPanel(tc(c.name), (c.chan ? c.chan.charAt(0).toUpperCase() + c.chan.slice(1) : (c.segment || 'Customer')), `${esc(c.rep || 'No rep on record')} &middot; ${esc(c.area || '')}`,
     co + `<div class="facts">${fact('Sales this month', K(sales), pct == null ? 'no target set' : `${pct}% of ${SHOULD}% pace`, pct == null ? '' : cls(pct))}${fact('Month target', tgt ? K(tgt) : 'none', c.rep || '')}${fact('Owes in total', J(a.total), 'incl. current')}${fact('Past its due date', J(over), '', over ? 'r' : '')}</div>` +
-    gpBoxHTML + `<h4>What they owe</h4>${arList(c)}<h4>Open orders</h4><div class="list">${ords}</div><h4>Back orders</h4><div class="list">${bo}</div>` +
+    gpBoxHTML + `<h4>What they owe</h4>${arList(c)}<div id="cashBox"><h4>Invoices and payments</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div><h4>Open orders</h4><div class="list">${ords}</div><h4>Back orders</h4><div class="list">${bo}</div>` +
     `<div class="acts">${noteBtn('Follow-up on ' + tc(c.name) + ': ' + (c.credit_hold ? 'credit hold, ' : '') + (over ? J(over) + ' past due. ' : '') + 'sales ' + K(sales) + (tgt ? ' of ' + K(tgt) + ' target.' : '.'))}</div>`);
+  loadCashBox(id);
   loadGPBox('gp_customer', { id }, (r) => {
     const cats = (r.cats || []).map((x) => li(esc(x.c), `<span class="num">${M(x.rev)}</span> &middot; ${gpPct(gpp(x.gp, x.rev))}`)).join('');
     const g = gpp(r.gp, r.rev), co = g != null && g < GP_FLOOR ? `<div class="callout r"><b>Margin is under ${GP_FLOOR}% on this account.</b> ${num(r.low_n) ? 'Lines to look at are below.' : ''}</div>` : '';
     return co + gpFacts(r) + (cats ? `<div class="list">${cats}</div>` : '') +
       (num(r.low_n) ? `<p class="dsum" style="margin-top:12px"><b>${num(r.low_n)}</b> invoice line${num(r.low_n) === 1 ? '' : 's'} under ${GP_FLOOR}% in the last 90 days. Biggest ${(r.low || []).length}:</p>${gpLines(r.low || [])}` : '');
   });
+}
+/* invoices, payments and calls for one customer, inside the customer panel */
+let CASHTOK = 0;
+async function loadCashBox(id) {
+  const tok = ++CASHTOK; let r; try { r = await rpc2('cash_customer', { id }); } catch (e) { r = null; }
+  const box = $('cashBox'); if (!box || tok !== CASHTOK) return;
+  if (!r) { box.innerHTML = '<h4>Invoices and payments</h4><div class="err">Could not load the invoices and payments. Try again.</div>'; return; }
+  const inv = r.inv || [], late = inv.filter((i) => num(i.late) > 0), notdue = inv.filter((i) => num(i.late) === 0), pay = (r.pay || []).slice(0, 6), log = (r.log || []).slice(0, 5);
+  const lim = r.lim == null ? null : num(r.lim), ovlim = lim > 0 && num(r.owed) > lim ? num(r.owed) - lim : 0;
+  const oldest = late.length ? Math.max.apply(null, late.map((i) => num(i.late))) : 0;
+  const row = (i) => li(`<b>${esc(i.t === 'Invoice' ? 'Invoice' : i.t)} ${esc(i.ref)}</b>${i.dis ? ' <span class="pill a">Disputed</span>' : ''}${num(i.late) > 365 ? ' <span class="pill r">Over a year</span>' : ''}`, `<b${num(i.late) > 0 ? ' style="color:var(--red)"' : ''}>${J(i.bal)}</b>`,
+    `due ${esc(fmtShort(i.due))}${num(i.late) > 0 ? ' &middot; ' + num(i.late) + ' days late' : ''}${i.terms ? ' &middot; ' + esc(terms(i.terms)) : ''}${i.cur === 'USD' ? ' &middot; USD' : ''}${i.dis ? ' &middot; ' + esc(i.dis) : ''}`);
+  const lateHtml = late.length ? `<p class="dsum" style="margin-top:4px"><b>${late.length}${num(r.ninv) > inv.length ? '+' : ''}</b> invoice${late.length === 1 ? '' : 's'} past due, oldest first:</p><div class="list">${late.slice(0, 15).map(row).join('')}${late.length > 15 ? li(`&hellip;and ${late.length - 15} more past due`, '') : ''}</div>` : '<div class="callout g">Nothing past its due date.</div>';
+  const ndSum = notdue.reduce((s, i) => s + num(i.bal), 0);
+  box.innerHTML = '<h4>Invoices and payments</h4>' +
+    `<div class="facts">${fact('Owes (up to a year late)', J(r.owed), num(r.credit) ? 'credits waiting ' + J(Math.abs(num(r.credit))) : '')}${fact('Past its due date', J(r.over), oldest ? 'oldest ' + oldest + ' days late' : '', num(r.over) ? 'r' : '')}` +
+    `${fact('Credit limit', lim ? J(lim) : 'none set', ovlim ? 'over by ' + J(ovlim) : '', ovlim ? 'r' : '')}${fact('Paid, last 12 months', J(r.pay12), r.dtp != null ? 'pays in about ' + num(r.dtp) + ' days' : 'no payments')}</div>` +
+    (num(r.old) ? `<div class="callout a">${J(r.old)} is more than a year late and sits with AR.</div>` : '') +
+    lateHtml + (notdue.length ? `<div class="list">${li('Not yet due', J(ndSum), notdue.length + ' invoice' + (notdue.length === 1 ? '' : 's'))}</div>` : '') +
+    (pay.length ? `<p class="dsum" style="margin-top:12px"><b>Recent payments</b></p><div class="list">${pay.map((p) => li(`${esc(fmtShort(p.d))}${p.m ? ' &middot; ' + esc(String(p.m).toLowerCase()) : ''}`, J(p.amt), 'Receipt ' + esc(p.ref) + (p.cur === 'USD' ? ' &middot; USD' : ''))).join('')}</div>` : '<p class="dsum" style="margin-top:12px">No payments on record.</p>') +
+    (log.length ? `<p class="dsum" style="margin-top:12px"><b>Calls and notes</b> (AR hub)</p><div class="list">${log.map((l) => li(`${esc(outc(l.o))}${l.pd ? ' &middot; promised ' + esc(fmtShort(l.pd)) + (l.pa ? ' ' + J(l.pa) : '') : ''}`, esc(fmtShort(l.d)), [l.to ? 'spoke to ' + esc(l.to) : '', l.note ? esc(l.note) : '', l.by ? esc(l.by) : ''].filter(Boolean).join(' &middot; '))).join('')}</div>` : '<p class="dsum" style="margin-top:12px">No calls logged in the AR hub for this customer.</p>');
 }
 async function dOrder(nbr) {
   openPanel(nbr, 'Order', '', '<div class="empty" style="margin:0">Loading the order…</div>');
@@ -1224,13 +1377,26 @@ function dRep(name) {
   const d = daysAgo(r.last);
   openPanel(r.name, 'Rep &middot; support ' + esc(r.support), esc(r.area || ''),
     `<div class="facts">${fact('Achieved', r.ach + '%', 'should be ' + SHOULD + '% by today', cls(r.ach))}${fact('Sales / target', M(r.sales), 'of ' + M(r.target))}${fact('Still to sell', M(Math.max(r.target - r.sales, 0)), 'needs ' + M(need) + ' a working day')}${fact('Last order', d == null ? 'none' : d === 0 ? 'today' : d + 'd ago', '')}${fact('Open orders', M(r.open_v), 'awaiting shipment')}${fact('Back orders', M(r.bo_v), 'owed to customers')}</div>${hs}` +
-    gpBoxHTML + `<div id="dropBox"><h4>Stopped ordering this month</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div><div class="acts"><button class="btn" data-snap="${esc(r.name)}" data-pack="call">Call list card for ${esc(r.short)}</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="tgt">Behind target</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="opp">Opportunities</button></div>`);
+    gpBoxHTML + `<div id="repCash" data-rep="${esc(r.name)}"><h4>Collections</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div><div id="dropBox"><h4>Stopped ordering this month</h4><div class="empty" style="margin:0">Working it out&hellip;</div></div><div class="acts"><button class="btn" data-snap="${esc(r.name)}" data-pack="call">Call list card for ${esc(r.short)}</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="tgt">Behind target</button><button class="btn ghost" data-snap="${esc(r.name)}" data-pack="opp">Opportunities</button></div>`);
   loadDropped(r.name);
+  loadRepCash(r.name);
   loadGPBox('gp_rep', { rep: r.name }, (x) => {
     const weak = (x.weak || []).map((w) => lik(esc(tc(w.name)), gpPct(num(w.gpp) * 100), `${M(w.rev)} sales this year`, 'cust:' + w.id)).join('');
     return gpFacts(x) + (num(x.low_n) ? `<p class="dsum" style="margin-top:12px"><b>${num(x.low_n)}</b> invoice line${num(x.low_n) === 1 ? '' : 's'} went out under ${GP_FLOOR}% in the last 90 days, ${M(x.low_loss)} short of ${GP_FLOOR}%.</p>` : '') +
       (weak ? `<p class="dsum" style="margin-top:12px"><b>Lowest-margin accounts</b> (J$300K+ of sales this year)</p><div class="list">${weak}</div>` : '');
   });
+}
+/* what the rep's customers owe and what has been collected this month, from the same figures as the Cash & AR tab */
+async function loadRepCash(name) {
+  const d = await cashData(), box = $('repCash'); if (!box || box.getAttribute('data-rep') !== name) return;
+  if (!d) { box.innerHTML = '<h4>Collections</h4><div class="err">Could not load the cash figures. Try again.</div>'; return; }
+  const x = (d.reps || []).find((q) => q.rep === name);
+  if (!x) { box.innerHTML = '<h4>Collections</h4><div class="empty" style="margin:0">Nothing owed by this rep&rsquo;s customers.</div>'; return; }
+  const tg = num(x.tgt), ac = num(x.act), pt = num(x.ptgt), pa = num(x.pact), n = (d.cust || []).filter((c) => c.rep === name && num(c.over) > 0).length;
+  box.innerHTML = '<h4>Collections</h4>' +
+    `<div class="facts">${fact('Owed by their customers', M(x.owed), M(x.over) + ' overdue', num(x.over) ? 'a' : '')}${fact('More than 60 days late', M(x.o60), num(x.n) + ' customers overdue', num(x.o60) ? 'r' : '')}` +
+    `${fact('Collected this month', M(ac), tg ? Math.round(ac / tg * 100) + '% of a ' + M(tg) + ' target' : 'no target')}${fact('Last month', pt ? Math.round(pa / pt * 100) + '%' : '-', pt ? M(pa) + ' of ' + M(pt) : '')}</div>` +
+    (n ? `<div class="acts"><button class="btn ghost" data-cashrep="${esc(name)}">See their overdue customers (${n})</button></div>` : '');
 }
 /* customers in the rep's book who bought in the last 3 full months but have not been invoiced this month */
 async function loadDropped(name) {
@@ -1447,7 +1613,7 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- clicks ---------- */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-open],[data-tab],[data-snap],[data-copy],[data-close],[data-spec],[data-repf],[data-go],[data-set],[data-export],[data-dlrep],[data-share],[data-sort],[data-exp],[data-area],[data-ov],[data-rrep]');
+  const t = e.target.closest('[data-open],[data-tab],[data-snap],[data-copy],[data-close],[data-spec],[data-repf],[data-go],[data-set],[data-export],[data-dlrep],[data-share],[data-sort],[data-exp],[data-area],[data-ov],[data-rrep],[data-cashrep]');
   if (!e.target.closest('.search')) $('qres').hidden = true;
   if (e.target === $('scrim')) { closeAll(); return; }
   if (!t) return;
@@ -1457,6 +1623,7 @@ document.addEventListener('click', (e) => {
     S.sort[k] = (cur && cur.id === id) ? { id, dir: -cur.dir } : { id, dir: t.hasAttribute('data-n') ? -1 : 1 }; render(); return; }
   if (t.hasAttribute('data-exp')) { if (e.target.closest('tr.sub')) return; const k = t.getAttribute('data-exp'); S.boOpen[k] = !S.boOpen[k]; render(); return; }
   if (t.hasAttribute('data-ov')) { const v = t.getAttribute('data-ov'); if (v === 'area' || v === 'rep') S.ordView = v; else { S.ordView = 'list'; S.ordChan = v === 'list' ? 'all' : v; } render(); return; }
+  if (t.hasAttribute('data-cashrep')) { S.cashRep = t.getAttribute('data-cashrep'); S.cashV = 'cust'; S.cashShow = 'all'; S.cashQ = ''; closeAll(); setTab('cash'); return; }
   if (t.hasAttribute('data-rrep')) { S.ordRep = t.getAttribute('data-rrep'); S.ordView = 'list'; S.ordChan = 'all'; S.ordF = 'all'; S.ordArea = 'all'; render(); return; }
   if (t.hasAttribute('data-area')) { S.ordArea = t.getAttribute('data-area'); S.ordView = 'list'; S.ordF = 'all'; render(); return; }
   if (t.hasAttribute('data-go')) { const g = t.getAttribute('data-go').split(':');

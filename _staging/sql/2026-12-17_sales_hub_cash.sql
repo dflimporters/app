@@ -1,0 +1,15 @@
+-- DFL Sales Centre: cash and AR. Read-only, Scott only (is_price_approver), same gate as sales_hub_data.
+-- public.sales_hub_cash(p_part text, p jsonb): parts 'cash' (company view) and 'cash_customer' {id}.
+-- Reads the daily AR snapshot (ar_aging_snapshots / ar_aging_rows, latest complete one), ar_payments, customer_credit,
+-- ar_contact_log, ar_disputes and the AR hub's ar_month_summary (month target and amount collected, JMD accounts).
+-- Rules:
+--   owed = invoices and debit memos up to a year past the due date; overdue = past the due date (due today is not overdue);
+--   over a year late is shown on its own (it sits with AR); credits and unapplied payments are not netted off the totals.
+--   USD invoices are in the AR totals at the snapshot rate (balance_jmd); USD payments are left out of the cash figures
+--   because ar_payments carries USD amounts unconverted.
+--   Cash received = JMD payments (Payment, Prepayment) less voided payments, by payment date, up to today.
+--   Days to pay = payment days_to_pay weighted by applied amount, last 90 days against the 90 before.
+--   Rep names normalised with public.sc_rep_norm (Shallet Marsh. and SHALLET ROUTE SALES -> Shallet Marsh; Kimberly Brown -> Oniel Carby).
+-- Applied to Supabase as migrations "sales_hub_cash", "sales_hub_cash_rep_names" and "sales_hub_cash_prev_month" on 2026-12-17
+-- (the full function body is in those migrations; the later two patch the first by text replacement).
+-- Note: "over" is a reserved word in Postgres; column aliases here are "ovr".
