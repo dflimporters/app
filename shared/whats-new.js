@@ -53,6 +53,28 @@
 // ============================================================
 
 window.DFL_UPDATES = [
+  // ── Week of 18 Dec 2026 ──
+  {
+    id: '2026-12-18-back-orders-live-status',
+    date: '2026-12-18',
+    apps: ['sales'],
+    title: 'Back orders: see where each one is now',
+    items: [
+      'In My Back Orders, each closed or reopened order now shows what Acumatica says about it right now, and when that was last checked.',
+      'If an order has gone back on back order, it shows in amber so you can check with sales support.',
+      'Tap "See what is on it" to see the lines that were owed.',
+    ],
+  },
+  {
+    id: '2026-12-18-sales-fixes',
+    date: '2026-12-18',
+    apps: ['sales'],
+    title: 'Fixes and improvements',
+    items: [
+      'Fixed: Specials & Flyers now shows the right end date, and a special stays up until the end of its last day instead of disappearing a day early.',
+      'Fixed: "Should be at" on your home screen now counts December as 17 shipping days, so it matches the colours on your progress.',
+    ],
+  },
   // ── Week of 11 Dec 2026 ──
   {
     id: '2026-12-11-rep-home-refresh',
