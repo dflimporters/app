@@ -659,6 +659,7 @@ h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8p
 <script src="/shared/routes.js"></script>
 <script src="/shared/auth-guard.js"></script>
 <script src="/shared/side-nav.js"></script>
+<script src="/shared/short-shipments.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script>window.DFL_PAGE_TITLE = 'DFL Sales Centre';</script>
 <script>
@@ -1819,7 +1820,6 @@ const hic = (col, ic) => `<span class="hic" style="--hc:${col}">${icon(ic, 2)}</
 const famOf = (t) => (TFAM.find((f) => f[2].includes(t)) || [])[0];
 const tRank = (i) => (i.t === 'gone' ? 1e13 : i.imp);
 const TSUF = { fix: 'GP lost', slip: 'GP lost' };  /* small caption under the amount on price flags */
-const PRICE_T = [['fix', 'Orders to fix'], ['slip', 'Sold below cost']];
 function areaRows() {
   const areas = AREA_ORDER.map((a) => { const rs = D.reps.filter((r) => r.area === a), tg = rs.reduce((s, r) => s + r.target, 0), sa = rs.reduce((s, r) => s + r.sales, 0); return { a, tg, sa, ach: tg > 0 ? Math.round(sa / tg * 100) : null }; }).filter((x) => x.tg > 0);
   areas.sort((x, y) => (x.sa / x.tg) - (y.sa / y.tg));
@@ -1891,27 +1891,31 @@ function scorecard() {
     sub('Area performance vs target', 'reps', 'Reps') + areaRows() + sub('Category performance vs target &middot; managed categories', 'cats', 'All categories') + catBoxes() + sub('Sales rep performance vs target', 'reps', 'Reps tab') +
     '<div class="slim">' + dt('todayreps', cols, reps, { def: { id: 'ach', dir: -1 }, open: (r) => 'rep:' + r.name, minw: 720 }) + '</div>';
 }
+/* Short shipments sits where the price checks were (23 Dec 2026). The card is built once and moved back into place on each
+   redraw, so it keeps its place and does not reload every time something else on the page does. Price checks: GP & returns > Margin. */
+let shortsEl = null, shortsCard = null;
+function placeShorts() {
+  const slot = $('shortsSlot'); if (!slot || !window.DFL_SHORTS) return;
+  if (!shortsEl) { shortsEl = document.createElement('div'); shortsEl.style.marginTop = '16px';
+    shortsCard = DFL_SHORTS.mount(shortsEl, { compact: true, rpc: async (part, p) => { const r = await sb.rpc('short_ship_data', { p_part: part, p }); if (r.error) throw r.error; return r.data; } }); }
+  slot.appendChild(shortsEl);
+}
 function vToday() {
-  const mm = needMoney('margin'), rr = needMoney('returns'), ss = needStock(), cs = needCash(), dd = needMoney('dl_returns'), dv = needDlv();
-  const everything = todayItems(); everything.forEach((i) => { i.fam = famOf(i.t); });
-  const isSmall = (i) => i.fam === 'price' && i.imp < TODAY_T.priceMin, nSmall = everything.filter(isSmall).length, all = S.todaySmall ? everything : everything.filter((i) => !isSmall(i));
-  if (S.todayImp !== 'all') S.todayImp = 'price';
-  const imp = S.todayImp, byImp = all.filter((i) => imp === 'all' || i.fam === 'price'), nFlag = all.filter((i) => i.fam === 'price').length;
-  let fam = S.todayFam; const okFam = imp === 'all' ? TFAM.map((f) => f[0]) : PRICE_T.map((f) => f[0]); if (fam !== 'all' && !okFam.includes(fam)) fam = S.todayFam = 'all';
-  const cntF = (k) => byImp.filter((i) => k === 'all' || (imp === 'all' ? i.fam === k : i.t === k)).length;
-  const list = byImp.filter((i) => fam === 'all' || (imp === 'all' ? i.fam === fam : i.t === fam)).sort((a, b) => tRank(b) - tRank(a));
+  const rr = needMoney('returns'), ss = needStock(), cs = needCash(), dd = needMoney('dl_returns'), dv = needDlv();
+  const all = todayItems().filter((i) => { i.fam = famOf(i.t); return i.fam !== 'price'; });
+  const fams = TFAM.filter((f) => f[0] !== 'price');
+  let fam = S.todayFam; if (fam !== 'all' && !fams.some((f) => f[0] === fam)) fam = S.todayFam = 'all';
+  const cntF = (k) => all.filter((i) => k === 'all' || i.fam === k).length;
+  const list = all.filter((i) => fam === 'all' || i.fam === fam).sort((a, b) => tRank(b) - tRank(a));
   const max = S.todayAll ? 999 : TODAY_T.show, shown = list.slice(0, max);
-  const waiting = (mm.loading || rr.loading || ss.loading || cs.loading || dd.loading || dv.loading) ? '<p class="dnote" style="padding:0 20px 10px;margin:0">Still checking margin, returns, stock, cash and deliveries. More may appear in a moment.</p>' : (mm.err || rr.err || ss.err || cs.err || dd.err || dv.err) ? '<div class="err" style="margin:0 20px 12px">Could not check everything. Press Refresh to try again.</div>' : '';
-  const seg = `<div class="hseg" role="group" aria-label="What to show"><button type="button" data-set="todayImp:price" aria-pressed="${imp === 'price'}">Low margin <span>${nFlag}</span></button><button type="button" data-set="todayImp:all" aria-pressed="${imp === 'all'}">Everything <span>${all.length}</span></button></div>`;
-  const chipDefs = imp === 'all' ? TFAM.map((f) => [f[0], f[1]]) : PRICE_T;
-  const chipsRow = `<div class="filters">${gxPills('todayFam', [['all', 'All', cntF('all')]].concat(chipDefs.filter((f) => cntF(f[0]) > 0 || fam === f[0]).map((f) => [f[0], f[1], cntF(f[0])])))}</div>`;
-  const row = (r) => `<button type="button" class="tcard" data-open="${esc(r.open)}" title="${esc(String(r.why).replace(/<[^>]*>/g, ''))}" style="--ac:${COL[TT[r.t][1]]}"><span class="ti">${icon(TICO[r.t], 2)}</span><span class="tm"><span class="t1"><span class="ty">${TT[r.t][0]}</span><span class="tn">${r.head}</span></span><span class="tw">${r.why}</span></span><span class="amt">${r.imp ? M(r.imp) + (TSUF[r.t] ? `<small>${TSUF[r.t]}</small>` : '') : ''}</span></button>`;
+  const waiting = (rr.loading || ss.loading || cs.loading || dd.loading || dv.loading) ? '<p class="dnote" style="padding:0 20px 10px;margin:0">Still checking returns, stock, cash and deliveries. More may appear in a moment.</p>' : (rr.err || ss.err || cs.err || dd.err || dv.err) ? '<div class="err" style="margin:0 20px 12px">Could not check everything. Press Refresh to try again.</div>' : '';
+  const chipsRow = `<div class="filters">${gxPills('todayFam', [['all', 'All', cntF('all')]].concat(fams.filter((f) => cntF(f[0]) > 0 || fam === f[0]).map((f) => [f[0], f[1], cntF(f[0])])))}</div>`;
+  const row = (r) => `<button type="button" class="tcard" data-open="${esc(r.open)}" title="${esc(String(r.why).replace(/<[^>]*>/g, ''))}" style="--ac:${COL[TT[r.t][1]]}"><span class="ti">${icon(TICO[r.t], 2)}</span><span class="tm"><span class="t1"><span class="ty">${TT[r.t][0]}</span><span class="tn">${r.head}</span></span><span class="tw">${r.why}</span></span><span class="amt">${r.imp ? M(r.imp) : ''}</span></button>`;
   const moreBtn = list.length > TODAY_T.show ? `<button type="button" class="btn ghost" data-set="todayAll:${S.todayAll ? '' : '1'}">${S.todayAll ? 'Show fewer' : 'Show all ' + list.length}</button>` : '';
-  const smallBtn = nSmall ? `<button type="button" class="btn ghost" data-set="todaySmall:${S.todaySmall ? '' : '1'}">${S.todaySmall ? 'Hide the small ones' : 'Show ' + nSmall + ' smaller (under ' + M(TODAY_T.priceMin) + ')'}</button>` : '';
-  const more = moreBtn || smallBtn ? `<div class="smore">${moreBtn}${smallBtn}</div>` : '';
-  const empty = !list.length ? `<div class="empty" style="margin:0 20px 16px">${imp === 'price' ? 'Nothing is being sold under the margin floor right now.' : 'Nothing in this group today.'}</div>` : '';
-  return todayCard() +
-    `<section class="card"><header><div class="ht">${hic('#D63B3B', 'gp')}<div><h2>${'Review board'}</h2><p>${imp === 'price' ? 'Orders and sales priced under the margin floor, biggest GP loss first. Tap a card to open it.' : 'Everything to look at, biggest first. Tap a card to open it.'}</p></div></div>${seg}</header>${chipsRow}${waiting}<div class="tgrid">${shown.map(row).join('')}</div>${empty}${more}</section>`;
+  const more = moreBtn ? `<div class="smore">${moreBtn}</div>` : '';
+  const empty = !list.length ? '<div class="empty" style="margin:0 20px 16px">Nothing in this group today.</div>' : '';
+  return todayCard() + '<div id="shortsSlot"></div>' +
+    `<section class="card"><header><div class="ht">${hic('#D63B3B', 'orders')}<div><h2>Review board</h2><p>Everything else to look at, biggest first. Tap a card to open it.</p></div></div></header>${chipsRow}${waiting}<div class="tgrid">${shown.map(row).join('')}</div>${empty}${more}</section>`;
 }
 
 
@@ -2424,6 +2428,7 @@ function render() {
   if (!D.loaded) { $('view').innerHTML = '<div class="empty">Loading the latest figures…</div>'; return; }
   $('view').innerHTML = t === 'sup' ? vSup() : t === 'reps' ? vReps() : t === 'orders' ? vOrders() : t === 'cats' ? vCats() : t === 'stores' ? vStores() : t === 'sto' ? vSto() : t === 'prod' ? vProd() : t === 'pen' ? vPen() : t === 'gp' ? vGP() : t === 'today' ? vToday() : t === 'stock' ? vStock() : t === 'cash' ? vCash() : t === 'deliv' ? vDeliv() : vBO();
   tidyIntro(); heroify();
+  if (t === 'today') placeShorts();
 }
 
 /* ---------- side panel ---------- */
@@ -2999,7 +3004,7 @@ document.addEventListener('input', (e) => { const q = e.target.getAttribute && e
 $('snapTop').addEventListener('click', () => openSnapModal(S.snapRep || undefined));
 async function reload(manual) {
   const btn = $('refreshBtn'); btn.disabled = true;
-  try { if (manual) { Object.keys(MONEY).forEach((k) => { delete MONEY[k]; }); GX.t = {}; GX.prep = null; SXSKU = {}; } await loadAll(); header(); renderTabs(); render(); if (manual) toast('Refreshed.'); }
+  try { if (manual) { Object.keys(MONEY).forEach((k) => { delete MONEY[k]; }); GX.t = {}; GX.prep = null; SXSKU = {}; } await loadAll(); header(); renderTabs(); render(); if (manual) { if (shortsCard) shortsCard.reload(); toast('Refreshed.'); } }
   catch (e) { if (!D.loaded) { D.error = /42501|not allowed/.test(String((e && (e.message || e.code)) || '')) ? 'The Sales Centre is not open to you.' : 'Could not load the figures. Reload the page; if it keeps happening, tell Scott.'; render(); } else if (manual) toast('Could not refresh. Try again.'); }
   finally { btn.disabled = false; $('ldr').classList.add('off'); }
 }
@@ -3012,7 +3017,7 @@ function start() {
   const h = location.hash.replace('#', ''); if (TABS.some((t) => t[0] === h)) S.tab = h;
   renderTabs(); reload(false);
   // orders and back orders change all day: look again every 10 minutes while the page is open and visible
-  setInterval(() => { if (!document.hidden && D.loaded) reload(false); }, 10 * 60000);
+  setInterval(() => { if (!document.hidden && D.loaded) { reload(false); if (shortsCard) shortsCard.reload(); } }, 10 * 60000);
 }
 document.addEventListener('dfl-auth-ready', start);
 if (window.DFL_PROFILE) start();
