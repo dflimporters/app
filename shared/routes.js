@@ -182,6 +182,7 @@ const DFL_PAGE_ROLES = {
   // DFL Sales Centre (Scott's one page for the day): sales_hub_data() checks is_price_approver() itself, so Scott only.
   // Side-nav: approverOnly.
   '/management/sales-centre.html':             ['admin'],
+  '/management/short-shipments.html':          ['admin'],
   '/management/stock-outage-tracker.html':  ['manager', 'admin'],
   // `fleet` can view, search, export and print. Document upload/approve still
   // needs is_manager() in Postgres, so those actions fail for her by design.
