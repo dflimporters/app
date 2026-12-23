@@ -1,5 +1,5 @@
 -- DFL Sales Centre: year-to-date figures for the Today card (Month / Year toggle).
--- Read-only, Scott only (same gate as the other sales_hub_* functions). NOT YET APPLIED.
+-- Read-only, Scott only (same gate as the other sales_hub_* functions). Applied 2026-12-23.
 -- Returns, for the current calendar year: each month's target (budget_2026) and sales (invoiced_items, company rules),
 -- last year's sales by month, and last year's sales to the same day (month to date and year to date).
 -- The page adds the current month's live figures (sales, target, projection) from the Pulse part, so this only has to be right for

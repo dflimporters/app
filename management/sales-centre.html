@@ -218,6 +218,7 @@ button.ob.kp:hover{background:color-mix(in srgb,var(--c) 8%,#fff)}
 .kgo:hover{filter:brightness(1.07)}.kgo:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .kgo-l{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#CBD8F8}
 .kgo-p{font-family:var(--head);font-size:52px;font-weight:800;line-height:1.1;color:#fff}
+.kgo-top{display:flex;align-items:center;gap:14px}.kgo-top .pill{font-size:11px;padding:4px 11px}
 .kgo .ktrack{display:block;flex:none;margin:26px 0 16px;background:rgba(255,255,255,.24)}.kgo .ktrack u{background:#fff}.kgo .ktrack em{color:#fff}
 .kgo-f{display:flex;flex-direction:column;gap:6px;margin-top:auto;font-size:13px;color:#E3EAFC}
 .kgo-f b{font-family:var(--head);font-size:16px;font-weight:800;color:#fff}.kgo-f b.up{color:#B5F2CF}.kgo-f b.down{color:#FFC9C2}
@@ -653,7 +654,7 @@ h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8p
 <style id="phone-css">
 /* ---------- PHONE ONLY. Nothing here applies on a desktop screen: every rule sits inside a phone media query
    (the one line below only hides the extra buttons if a phone-sized window is widened again). ---------- */
-.m-more,.m-sort,.mnav .m-find{display:none}
+.m-more,.m-sort,.mnav .m-find,.mnav .m-menu,.m-shade,.m-sheet{display:none}
 
 /* tables become cards (also a phone held sideways) */
 @media (max-width:640px), (max-height:500px) and (pointer:coarse){
@@ -708,15 +709,27 @@ h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8p
   #refreshBtn::before{content:"\21BB";font-size:19px}
   #snapTop{grid-column:3;grid-row:1;height:40px;padding:0 11px}
 
-  /* the tabs stay at the top as you scroll, with Find on the end */
-  .mnav{position:sticky;top:52px;z-index:40;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;padding:3px;box-shadow:0 4px 12px rgba(13,27,62,.14)}
-  .mnav .mh{position:relative;display:flex;flex-direction:column;gap:2px;min-height:46px;padding:4px 0;font-size:9.5px;line-height:1.15;white-space:normal;text-align:center}
-  .mnav .mh svg{display:block;width:17px;height:17px}
-  .mnav .ct{position:absolute;top:0;right:0;font-size:9px;line-height:14px;padding:0 4px;border-radius:8px}
-  .mnav .m-find{color:var(--blue)}
+  /* the menu sits along the bottom, within reach of a thumb: Today, Orders, Sales, Find and More.
+     Stock, GP and Cash are under More */
+  .mnav{position:fixed;left:0;right:0;bottom:0;z-index:48;margin:0;max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 4px env(safe-area-inset-bottom,0px);background:#fff;border-radius:0;border-top:1px solid #DFE5F0;box-shadow:0 -4px 14px rgba(13,27,62,.09)}
+  .mnav .mh{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:58px;padding:6px 0;border-radius:0;font-size:10.5px;line-height:1.15;text-align:center}
+  .mnav .mh svg{display:block;width:21px;height:21px}
+  .mnav .mh:hover{background:none}
+  .mnav .mh[aria-selected="true"]{background:none;box-shadow:none;color:var(--blue)}
+  .mnav .mh[data-grp="stock"],.mnav .mh[data-grp="gp"],.mnav .mh[data-grp="cash"]{display:none}
+  .mnav:has([data-grp="stock"][aria-selected="true"],[data-grp="gp"][aria-selected="true"],[data-grp="cash"][aria-selected="true"]) .m-menu{color:var(--blue)}
+  .mnav .mh[aria-selected="true"]::before,.mnav:has([data-grp="stock"][aria-selected="true"],[data-grp="gp"][aria-selected="true"],[data-grp="cash"][aria-selected="true"]) .m-menu::before{content:"";position:absolute;top:0;left:50%;width:34px;height:3px;margin-left:-17px;border-radius:0 0 3px 3px;background:var(--blue)}
+  .mnav .ct{position:absolute;top:5px;left:50%;margin-left:6px;font-size:9.5px;line-height:15px;padding:0 5px;border-radius:8px}
+  .m-shade.open{display:block;position:fixed;inset:0;z-index:46;background:rgba(13,27,62,.45)}
+  .m-sheet.open{display:block;position:fixed;left:0;right:0;bottom:calc(59px + env(safe-area-inset-bottom,0px));z-index:47;padding:6px 14px 8px;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(13,27,62,.18)}
+  .m-sheet button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 8px;border:0;border-bottom:1px solid #EEF1F7;background:none;text-align:left;font-family:var(--head);font-size:14px;font-weight:700;color:var(--ink)}
+  .m-sheet button:last-child{border-bottom:0}
+  .m-sheet button[aria-current="true"]{color:var(--blue)}
+  .m-sheet svg{width:21px;height:21px;flex:none;color:var(--blue)}
+  .content{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .asofline{margin:8px 4px}
 
-  .toast{bottom:max(16px,env(safe-area-inset-bottom,0px));width:max-content}
+  .toast{bottom:calc(72px + env(safe-area-inset-bottom,0px));width:max-content}
   /* sales support rows */
   .row.rowsup{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 14px}
   .row.rowsup>span:nth-child(2){grid-column:1/-1;order:3}
@@ -1995,7 +2008,8 @@ function todayCard() {
   const col = { [COL.g]: '#5EE0A0', [COL.a]: '#FFB84D', [COL.r]: '#FF9A90' }[paceCol(ach, pace)], toGo = tgt - sales;  /* pace colours, lifted to read on the blue panel */
   const toGoTxt = toGo > 0 ? `<b>${MM(toGo)}</b> to go &middot; ${mtd ? nOf(left, 'working day') + ' left' : 'to hit the year'}` : `<b>${MM(-toGo)}</b> over target`;
   const gapTxt = `<b class="${gap >= 0 ? 'up' : 'down'}">${MM(Math.abs(gap))}</b> ${gap >= 0 ? 'ahead of' : 'behind'} pace &middot; ${MM(due)}`;
-  const achBar = late ? '' : `<button type="button" class="kgo" data-go="reps"><small class="kgo-l">Achieved</small><b class="kgo-p">${ach}%</b><span class="ktrack" title="${ach}% of target, should be ${pace}% by today"><i style="width:${Math.min(Math.max(ach, 0), 100)}%;background:${col}"></i><u style="left:${Math.min(pace, 100)}%"><em>Pace ${pace}%</em></u></span><span class="kgo-f"><span>${toGoTxt}</span><span>${gapTxt}</span></span></button>`;
+  const diff = ach - pace;
+  const achBar = late ? '' : `<button type="button" class="kgo" data-go="reps"><small class="kgo-l">Achieved</small><span class="kgo-top"><b class="kgo-p">${ach}%</b><span class="pill ${diff >= 0 ? 'g' : diff >= -10 ? 'a' : 'r'}">${diff ? (diff > 0 ? '+' : '') + diff + '% ' + (diff > 0 ? 'ahead' : 'behind') : 'on pace'}</span></span><span class="ktrack" title="${ach}% of target, should be ${pace}% by today"><i style="width:${Math.min(Math.max(ach, 0), 100)}%;background:${col}"></i><u style="left:${Math.min(pace, 100)}%"><em>Pace ${pace}%</em></u></span><span class="kgo-f"><span>${toGoTxt}</span><span>${gapTxt}</span></span></button>`;
   return `<section class="card"><header><div class="ht">${hic('#326BD3', 'today')}<div><h2>Today</h2><p>${fmtDay(p.as_at)}</p></div></div>${perSeg()}</header><div class="kpw"><div class="tdg">${achBar}${cards}</div></div>${scorecard()}</section>`;
 }
 /* areas, categories and every rep against this month's target, opened from the button under the achieved bar (as in the Morning Brief) */
@@ -3257,13 +3271,29 @@ if (window.DFL_PROFILE) start();
     at.before(bar);
   }
 
-  /* Find sits on the end of the tab bar: it jumps to the search box from anywhere on the page */
+  /* More opens the tabs that don't fit on the bottom bar. Its buttons carry data-grp, so the page's own click handling switches tab */
+  const shade = el('div', 'm-shade'), sheet = el('div', 'm-sheet');
+  document.body.append(shade, sheet);
+  function moreMenu(open) {
+    if (open) sheet.innerHTML = ['stock', 'gp', 'cash'].map((id) => { const t = document.querySelector('#tabs [data-grp="' + id + '"]'); return t ? `<button type="button" data-grp="${id}" aria-current="${t.getAttribute('aria-selected')}">${t.innerHTML}</button>` : ''; }).join('');
+    shade.classList.toggle('open', open); sheet.classList.toggle('open', open);
+    const b = document.querySelector('#tabs .m-menu'); if (b) b.setAttribute('aria-expanded', open);
+  }
+  shade.addEventListener('click', () => moreMenu(false));
+  sheet.addEventListener('click', (e) => { if (e.target.closest('button')) moreMenu(false); });
+  document.getElementById('tabs').addEventListener('click', (e) => { if (!e.target.closest('.m-menu')) moreMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') moreMenu(false); });
+
+  /* Find and More sit on the end of the bar. Find jumps to the search box from anywhere on the page */
   function findTab() {
     const nav = document.getElementById('tabs'); if (!nav || !nav.children.length || nav.querySelector('.m-find')) return;
-    const b = el('button', 'mh m-find', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>Find');
+    const b = el('button', 'mh m-find', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span>Find</span>');
     b.type = 'button';
     b.addEventListener('click', () => { window.scrollTo(0, 0); const q = document.getElementById('q'); q.focus(); q.select(); });
-    nav.appendChild(b);
+    const m = el('button', 'mh m-menu', '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>More</span>');
+    m.type = 'button'; m.setAttribute('aria-expanded', sheet.classList.contains('open'));
+    m.addEventListener('click', () => moreMenu(!sheet.classList.contains('open')));
+    nav.append(b, m);
   }
 
   /* the arrow opens the rest of a card without also opening the customer or order behind it */
