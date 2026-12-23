@@ -192,13 +192,10 @@ button.ob{cursor:pointer}button.ob:hover{background:color-mix(in srgb,var(--c) 1
 .ob.kp.warm{background:#FFF8EC}
 button.ob.kp:hover{background:color-mix(in srgb,var(--c) 8%,#fff)}
 .ob.kp b{font-size:26px;line-height:1.1}
-.kbar{display:flex;align-items:center;gap:14px;padding:30px 20px 4px}
-.kbl{width:78px;flex:none;font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3)}
 .ktrack{flex:1;position:relative;height:12px;border-radius:6px;background:#E2E8F2}
 .ktrack i{display:block;height:100%;border-radius:6px}
 .ktrack u{position:absolute;top:-6px;bottom:-6px;width:2px;background:#0D1B3E;text-decoration:none}
 .ktrack em{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);font-style:normal;font-family:var(--head);font-size:10px;font-weight:700;color:#0D1B3E;white-space:nowrap}
-.kbar>b{font-family:var(--head);font-size:18px;font-weight:800}
 .kmore{display:flex;justify-content:center;padding:10px 20px 14px}
 /* the scorecard under the achieved bar */
 .sechd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 20px 6px;padding-top:14px;border-top:1px solid var(--line)}
@@ -211,7 +208,22 @@ button.ob.kp:hover{background:color-mix(in srgb,var(--c) 8%,#fff)}
 .cbox i{display:block;height:4px;border-radius:2px;background:#E2E8F2}.cbox i u{display:block;height:100%;border-radius:2px;background:var(--c)}
 .cbox small{font-size:11.5px;color:var(--ink3);margin-top:2px}
 @media (max-width:640px){.cboxes{grid-template-columns:repeat(2,minmax(0,1fr));padding:2px 14px 10px}.sechd{margin:8px 14px 6px}}
-@media (max-width:640px){.ob.kp{padding:11px 12px}.ob.kp b{font-size:19px}.kbar{flex-wrap:wrap;gap:8px;padding:28px 14px 4px}.kbl{width:100%;margin-bottom:12px}.ktrack{flex:1 1 100%;order:2}.kbar>b{order:3}.kbar>.pill{order:4}}
+/* Today: the achieved panel on the left, six cards beside it */
+.kpw{container-type:inline-size}
+.tdg{display:grid;grid-template-columns:clamp(270px,28cqw,340px) minmax(0,1fr);gap:12px;padding:0 20px 4px}
+.tdg:not(:has(>.kgo)){grid-template-columns:minmax(0,1fr)}
+.tdg .obs.kps{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0}
+.ob.kp{padding:13px 14px}.ob.kp b{font-size:clamp(21px,2.1cqw,26px)}
+.kgo{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:16px 20px;background:linear-gradient(135deg,#3B63D4,#27479F);border:1px solid #27479F;border-radius:12px;text-align:left;font-family:var(--body);color:#E3EAFC;cursor:pointer}
+.kgo:hover{filter:brightness(1.07)}.kgo:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.kgo-l{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#CBD8F8}
+.kgo-p{font-family:var(--head);font-size:52px;font-weight:800;line-height:1.1;color:#fff}
+.kgo .ktrack{display:block;flex:none;margin:26px 0 16px;background:rgba(255,255,255,.24)}.kgo .ktrack u{background:#fff}.kgo .ktrack em{color:#fff}
+.kgo-f{display:flex;flex-direction:column;gap:6px;margin-top:auto;font-size:13px;color:#E3EAFC}
+.kgo-f b{font-family:var(--head);font-size:16px;font-weight:800;color:#fff}.kgo-f b.up{color:#B5F2CF}.kgo-f b.down{color:#FFC9C2}
+@container (max-width:859px){.tdg{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:560px){.tdg .obs.kps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.ob.kp{padding:11px 12px}.ob.kp b{font-size:19px}.tdg{padding:0 14px 4px;gap:10px}.tdg .obs.kps{gap:10px}.kgo{padding:13px 14px}.kgo-p{font-size:40px}.kgo .ktrack{margin:22px 0 12px}}
 .drawer .facts .fact small,.drawer .facts .fact span{color:rgba(255,255,255,.82)}
 .drawer .facts .fact b{color:#fff!important}
 /* filters as rounded pills */
@@ -1955,7 +1967,7 @@ const paceCol = (a, pace) => (a >= pace ? COL.g : a >= pace - 10 ? COL.a : COL.r
 /* Month uses the Pulse and brief figures; Year adds the earlier months from sales_hub_ytd and takes GP from the margin figures */
 function todayCard() {
   const p = D.pulse, br = D.brief || {}, yy = needMoney('ytd'), mm = needMoney('margin'), mtd = S.todayPer !== 'ytd';
-  const MM = (v) => (mtd ? M(v) : MB(v)), signed = (v) => (v < 0 ? '&minus;' : '+') + MM(Math.abs(v));
+  const MM = (v) => (mtd ? M(v) : MB(v));
   let tgt = num(p.target), sales = num(p.sales), proj = num(p.projected), due = tgt * SHOULD / 100, pace = SHOULD, late = '';
   if (!mtd) {
     const y = yy.data;
@@ -1975,15 +1987,16 @@ function todayCard() {
   const cards = '<div class="obs kps">' +
     kp('#1A8F4C', (mtd ? 'Full' : 'Year') + ' target', v(MM(tgt)), h(mtd ? 'monthly budget' : 'annual budget'), 'reps') +
     kp('#326BD3', 'Invoiced sales', v(MM(sales)), h(mtd ? (br.invoice_count ? num(br.invoice_count).toLocaleString() + ' invoices' : 'to ' + fmtDay(p.as_at).replace(/^\w+ /, '')) : 'year to date'), 'reps') +
-    kp('#0D1B3E', 'Sales to go', v(MM(Math.max(tgt - sales, 0))), h(mtd ? nOf(left, 'working day') + ' left' : 'to hit the year'), 'reps') +
-    kp('#0D1B3E', 'Gap vs pace', v(signed(gap)), h(`vs ${MM(due)} at ${pace}%`), 'reps', late ? '' : gap >= 0 ? COL.g : COL.r) +
     kp('#326BD3', 'Projected ' + per + '-end', v(MM(proj)), h(pp + '% of target' + (mtd && p.proj_low ? ` &middot; ${M(p.proj_low)} to ${M(p.proj_high)}` : '')), 'reps', late ? '' : proj >= tgt ? COL.g : COL.r) +
     kp('#1A8F4C', 'Avg GP % ' + (mtd ? 'MTD' : 'YTD'), gpNow == null ? '-' : gpNow.toFixed(1) + '%', gpHint, 'gp') +
     kp('#326BD3', 'Open orders', M(p.open_v), nOf(num(p.open_n), 'order') + ' to ship', 'orders:open') +
     kp('#C47A1A', 'Back orders', M(p.bo_v), nOf(num(p.bo_n), 'order'), 'bo:all', '#92400E', true) + '</div>';
-  const col = paceCol(ach, pace), diff = ach - pace;
-  const achBar = late ? '' : `<div class="kbar"><span class="kbl">Achieved</span><div class="ktrack" title="${ach}% of target, should be ${pace}% by today"><i style="width:${Math.min(Math.max(ach, 0), 100)}%;background:${col}"></i><u style="left:${Math.min(pace, 100)}%"><em>Pace ${pace}%</em></u></div><b style="color:${col}">${ach}%</b><span class="pill ${diff >= 0 ? 'g' : diff >= -10 ? 'a' : 'r'}">${diff >= 0 ? '+' + diff + '% ahead' : diff + '% behind'}</span></div>`;
-  return `<section class="card"><header><div class="ht">${hic('#326BD3', 'today')}<div><h2>Today</h2><p>${fmtDay(p.as_at)}</p></div></div>${perSeg()}</header>${cards}${achBar}${scorecard()}</section>`;
+  /* achieved, what is left to sell and how far off pace, read together in one panel beside the cards */
+  const col = { [COL.g]: '#5EE0A0', [COL.a]: '#FFB84D', [COL.r]: '#FF9A90' }[paceCol(ach, pace)], toGo = tgt - sales;  /* pace colours, lifted to read on the blue panel */
+  const toGoTxt = toGo > 0 ? `<b>${MM(toGo)}</b> to go &middot; ${mtd ? nOf(left, 'working day') + ' left' : 'to hit the year'}` : `<b>${MM(-toGo)}</b> over target`;
+  const gapTxt = `<b class="${gap >= 0 ? 'up' : 'down'}">${MM(Math.abs(gap))}</b> ${gap >= 0 ? 'ahead of' : 'behind'} pace &middot; ${MM(due)}`;
+  const achBar = late ? '' : `<button type="button" class="kgo" data-go="reps"><small class="kgo-l">Achieved</small><b class="kgo-p">${ach}%</b><span class="ktrack" title="${ach}% of target, should be ${pace}% by today"><i style="width:${Math.min(Math.max(ach, 0), 100)}%;background:${col}"></i><u style="left:${Math.min(pace, 100)}%"><em>Pace ${pace}%</em></u></span><span class="kgo-f"><span>${toGoTxt}</span><span>${gapTxt}</span></span></button>`;
+  return `<section class="card"><header><div class="ht">${hic('#326BD3', 'today')}<div><h2>Today</h2><p>${fmtDay(p.as_at)}</p></div></div>${perSeg()}</header><div class="kpw"><div class="tdg">${achBar}${cards}</div></div>${scorecard()}</section>`;
 }
 /* areas, categories and every rep against this month's target, opened from the button under the achieved bar (as in the Morning Brief) */
 function scorecard() {
