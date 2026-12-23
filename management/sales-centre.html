@@ -626,6 +626,17 @@ h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8p
 @media (max-width:760px){.content{padding-left:14px;padding-right:14px}}
 @media (max-width:520px){.row{grid-template-columns:minmax(0,1fr) auto}.row .bt{grid-column:1/-1;order:3}}
 @media (prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+/* Today: short shipments slot and the review board rows */
+#shortsSlot{margin-bottom:18px}
+.rbh,.rbr{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 160px 110px;gap:14px;align-items:center;width:100%;padding:11px 18px}
+.rbh{background:#FAFBFD;font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--ink3)}
+.rbh span:nth-child(2){text-align:center}.rbh span:nth-child(3){text-align:right}
+.rbr{background:none;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.rbr:hover{background:#E8F0FC}
+.rbr>span:first-child{min-width:0}.rbr b{display:block;font-weight:600;font-size:13px}.rbr small{display:block;font-size:12px;color:var(--ink3)}
+.rbr>span:nth-child(2){text-align:center}.rbr i{font-style:normal}.rbr>span:last-child{text-align:right;font-weight:700}
+.rbr .rbm{display:none}
+@media (max-width:640px){.rbh,.rbr{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:11px 12px}.rbh span:nth-child(2),.rbr>span:nth-child(2){display:none}.rbr .rbm{display:inline-block;margin-top:5px}}
 </style>
 </head>
 <body style="visibility:hidden">
@@ -1896,7 +1907,7 @@ function scorecard() {
 let shortsEl = null, shortsCard = null;
 function placeShorts() {
   const slot = $('shortsSlot'); if (!slot || !window.DFL_SHORTS) return;
-  if (!shortsEl) { shortsEl = document.createElement('div'); shortsEl.style.marginTop = '16px';
+  if (!shortsEl) { shortsEl = document.createElement('div'); shortsEl.style.marginTop = '18px';
     shortsCard = DFL_SHORTS.mount(shortsEl, { compact: true, rpc: async (part, p) => { const r = await sb.rpc('short_ship_data', { p_part: part, p }); if (r.error) throw r.error; return r.data; } }); }
   slot.appendChild(shortsEl);
 }
@@ -1909,13 +1920,16 @@ function vToday() {
   const list = all.filter((i) => fam === 'all' || i.fam === fam).sort((a, b) => tRank(b) - tRank(a));
   const max = S.todayAll ? 999 : TODAY_T.show, shown = list.slice(0, max);
   const waiting = (rr.loading || ss.loading || cs.loading || dd.loading || dv.loading) ? '<p class="dnote" style="padding:0 20px 10px;margin:0">Still checking returns, stock, cash and deliveries. More may appear in a moment.</p>' : (rr.err || ss.err || cs.err || dd.err || dv.err) ? '<div class="err" style="margin:0 20px 12px">Could not check everything. Press Refresh to try again.</div>' : '';
-  const chipsRow = `<div class="filters">${gxPills('todayFam', [['all', 'All', cntF('all')]].concat(fams.filter((f) => cntF(f[0]) > 0 || fam === f[0]).map((f) => [f[0], f[1], cntF(f[0])])))}</div>`;
-  const row = (r) => `<button type="button" class="tcard" data-open="${esc(r.open)}" title="${esc(String(r.why).replace(/<[^>]*>/g, ''))}" style="--ac:${COL[TT[r.t][1]]}"><span class="ti">${icon(TICO[r.t], 2)}</span><span class="tm"><span class="t1"><span class="ty">${TT[r.t][0]}</span><span class="tn">${r.head}</span></span><span class="tw">${r.why}</span></span><span class="amt">${r.imp ? M(r.imp) : ''}</span></button>`;
-  const moreBtn = list.length > TODAY_T.show ? `<button type="button" class="btn ghost" data-set="todayAll:${S.todayAll ? '' : '1'}">${S.todayAll ? 'Show fewer' : 'Show all ' + list.length}</button>` : '';
-  const more = moreBtn ? `<div class="smore">${moreBtn}</div>` : '';
-  const empty = !list.length ? '<div class="empty" style="margin:0 20px 16px">Nothing in this group today.</div>' : '';
+  const moreBtn = list.length > TODAY_T.show ? `<button type="button" class="btn ghost sm" data-set="todayAll:${S.todayAll ? '' : '1'}">${S.todayAll ? 'Show fewer' : 'Show all ' + list.length}</button>` : '';
+  /* set out like the Sales pages: title, filters, then the blue band sitting on the table */
+  const blue = '#2F5FD0';
+  const stat = (f, label) => { const x = all.filter((i) => i.fam === f), v = x.reduce((t, i) => t + num(i.imp), 0); return [label, x.length, v ? M(v) : '']; };
+  const head = gxHead(blue, 'RB', 'Flags to look at', 'Biggest first &middot; click a row to open it', [['All flags', all.length, ''], stat('cash', 'Cash'), stat('orders', 'Orders'), stat('rtn', 'Returns')]);
+  const row = (r) => { const k = TT[r.t][1]; return `<button type="button" class="rbr" data-open="${esc(r.open)}"><span><b>${r.head}</b><small>${r.why}</small><i class="pill ${k} rbm">${TT[r.t][0]}</i></span><span><i class="pill ${k}">${TT[r.t][0]}</i></span><span class="num">${r.imp ? M(r.imp) : ''}</span></button>`; };
+  const table = list.length ? '<div class="rbh"><span>What happened</span><span>Type</span><span>Value</span></div>' + shown.map(row).join('') : '<div class="empty" style="margin:16px">Nothing in this group today.</div>';
+  const pills = gxPills('todayFam', [['all', 'All', cntF('all')]].concat(fams.filter((f) => cntF(f[0]) > 0 || fam === f[0]).map((f) => [f[0], f[1], cntF(f[0])])));
   return todayCard() + '<div id="shortsSlot"></div>' +
-    `<section class="card"><header><div class="ht">${hic('#D63B3B', 'orders')}<div><h2>Review board</h2><p>Everything else to look at, biggest first. Tap a card to open it.</p></div></div></header>${chipsRow}${waiting}<div class="tgrid">${shown.map(row).join('')}</div>${empty}${more}</section>`;
+    sxPage(head, pills, waiting + table + (moreBtn ? `<div class="sxmore">${moreBtn}</div>` : ''), '', '', sxTop(blue, 'sup', 'Review board', 'Everything else to look at'));
 }
 
 
