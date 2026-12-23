@@ -1,0 +1,22 @@
+-- DFL Sales Centre, stage 5: deliveries and the returns pipeline.
+-- Applied to Supabase project hzagwndglwhcepsirafi as migration "sales_hub_delivery" (full function body lives there).
+--
+--   public.sales_hub_delivery(p_part text, p jsonb default '{}')
+--     read-only, SECURITY DEFINER, gated by public.is_price_approver() (Scott only)
+--     search_path public, pg_temp; revoke from public, anon; grant execute to authenticated
+--
+-- Parts (the page calls them as dl_loads, dl_load, dl_returns, dl_service so they do not clash with sales_hub_money):
+--   loads    {day?}  loads for a day (default: today in Jamaica, else the next load day), with shipment counts/value from Acumatica shipments,
+--                    days strip (last 10 days to +3), shipments not on any load (Open/On Hold, ship date in last 7 days or later),
+--                    shipments taken off a load (load_gone_shipments, unacknowledged first)
+--   load     {id}    one load: header, shipments, events (substitutes, gone, acknowledgements, moves)
+--   returns  {}      Acumatica RC (return) orders: waiting = On Hold, age buckets, last 30 days vs the 30 before by reason / rep / customer, weekly value
+--   service  {}      order date to first shipment (Issue shipments on SO orders, first shipped in the last 60 days): bands, by area, weekly, slowest
+--
+-- Rules and caveats:
+--   * "Shipped" = shipment Completed or Invoiced in Acumatica. The trucker app (lm_* tables) is a trial only (Oct 23 to Nov 7), so customer receipt is not shown.
+--   * Rep names: sales_orders.default_salesperson code -> rep_dashboard_cache.salesperson_id, else the AR snapshot rep_name; then sc_rep_norm().
+--   * Return orders On Hold = goods not yet received and completed. Median 1.8 days to complete, 90% within 6.9 days (last 60 days).
+--   * 11 return orders over 60 days old (J$961K) are old holds nobody closed.
+--   * Dates are Jamaica time (America/Jamaica); the database clock is UTC.
+--   * Mock data for the local preview: SC-Temp/.claude/preview/sales_hub/mock.js (cases dl_loads, dl_load, dl_returns, dl_service).
