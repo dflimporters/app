@@ -9,12 +9,21 @@
 body{visibility:hidden;margin:0;background:#F3F5F9;color:#1A2340;font-family:'Open Sans',system-ui,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.45}
 .content{padding:0 16px 48px}
 .content>*{max-width:1000px;margin-left:auto;margin-right:auto}
-h1{font-family:Montserrat,system-ui,Arial,sans-serif;font-size:22px;font-weight:800;margin:0;padding:20px 0 12px}
+h1{font-family:Montserrat,system-ui,Arial,sans-serif;font-size:22px;font-weight:800;margin:0}
+/* title and the way back to Today stay in view while the list scrolls */
+.ss-head{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;background:#F3F5F9;padding:16px 0 12px}
+.ss-back{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid #E3E8F1;color:#326BD3;box-shadow:0 1px 3px rgba(13,27,62,.08)}
+.ss-back:hover{background:#EAF1FD}.ss-back:focus-visible{outline:2px solid #326BD3;outline-offset:2px}
+.ss-back svg{width:20px;height:20px}
+@media (max-width:767px){.ss-head{top:52px}}
 </style>
 </head>
 <body>
 <div class="content portal">
-  <h1>Short shipments</h1>
+  <div class="ss-head">
+    <a class="ss-back" id="ssBack" href="/management/sales-centre.html#today" aria-label="Back to Today" title="Back to Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <h1>Short shipments</h1>
+  </div>
   <div id="shorts"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -24,6 +33,12 @@ h1{font-family:Montserrat,system-ui,Arial,sans-serif;font-size:22px;font-weight:
 <script src="/shared/side-nav.js"></script>
 <script src="/shared/short-shipments.js"></script>
 <script>window.DFL_PAGE_TITLE = 'Short Shipments';</script>
+<script>
+/* if you came from the Sales Centre, go back to it as you left it instead of loading it afresh */
+document.getElementById('ssBack').addEventListener('click', (e) => {
+  if (history.length > 1 && /\/management\/sales-centre(\.html)?([?#]|$)/.test(document.referrer)) { e.preventDefault(); history.back(); }
+});
+</script>
 <script>
 document.addEventListener('dfl-auth-ready', () => {
   DFL_SHORTS.mount(document.getElementById('shorts'), {
