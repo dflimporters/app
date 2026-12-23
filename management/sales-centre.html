@@ -314,6 +314,7 @@ table.dense th:first-child,table.dense td:first-child{padding-left:20px}
 table.dense th:last-child,table.dense td:last-child{padding-right:20px}
 th.r,td.r{text-align:right}
 th.c,td.c{text-align:center}
+th.c .sorth{padding-left:10px} /* balances the sort arrow, so the heading words sit over the figures */
 .sorth{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
 .sorth i{font-style:normal;font-size:8px;opacity:.35}
 .sorth.on{color:var(--ink)}
@@ -616,6 +617,7 @@ label.l{font-family:var(--head);font-size:10px;font-weight:700;letter-spacing:.9
 @media (max-width:1100px){.ftiles.f5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ftiles.f3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:640px){.ftiles.f3{grid-template-columns:minmax(0,1fr)}}
+.calch{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
 .calc label{display:block;font-family:var(--head);font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3)}
 .calc input{display:block;width:100%;margin-top:4px;padding:8px 8px;font-size:14px;border:1px solid var(--line);border-radius:8px;font-family:inherit;box-sizing:border-box}
@@ -2099,7 +2101,7 @@ function vAllProd() {
   const tbl = dt('allp', [
     { id: 'n', label: 'Product', w: 31, val: (r) => r.n, html: (r) => `<b>${esc(r.n)}</b><small class="mut" style="display:block">${esc(r.sku)} &middot; ${esc(r.c)}</small>` },
     { id: 'st', label: 'Status', w: 15, al: 'c', val: (r) => ['o', 'l', 'i', 'z'].indexOf(r.k), html: (r) => `<span class="pill ${PILL[r.k][0]}">${PILL[r.k][1]}</span>` },
-    { id: 'oh', label: 'On hand', w: 10, al: 'r', num: 1, val: (r) => r.oh, html: (r) => `<b class="num">${r.oh.toLocaleString()}</b>` },
+    { id: 'oh', label: 'On hand', w: 10, al: 'c', num: 1, val: (r) => r.oh, html: (r) => `<b class="num">${r.oh.toLocaleString()}</b>` },
     { id: 'cost', label: 'Avg cost', w: 12, al: 'r', num: 1, val: (r) => r.cost, html: (r) => price(r.cost) },
     { id: 'list', label: 'List price', w: 12, al: 'r', num: 1, val: (r) => r.list, html: (r) => price(r.list) },
     { id: 'gpd', label: 'GP J$', w: 11, al: 'r', num: 1, val: (r) => (r.gpd == null ? -1e12 : r.gpd), html: (r) => (r.gpd == null ? '<span class="mut">-</span>' : `<b class="num">${P(r.gpd)}</b>`) },
@@ -2138,7 +2140,7 @@ function vStock() {
     const cols = [
       { id: 'n', label: 'Product', w: 24, val: (r) => r.d || '', html: nm },
       { id: 'st', label: 'Status', w: 14, al: 'c', val: (r) => (r.isout ? 0 : 1), html: (r) => (r.isout ? '<span class="pill r">Out of stock</span>' : '<span class="pill a">Running low</span>') },
-      { id: 'oh', label: 'On hand', w: 8, al: 'r', num: 1, val: (r) => num(r.oh), html: (r) => `<span class="num">${num(r.oh).toLocaleString()}</span>` },
+      { id: 'oh', label: 'On hand', w: 8, al: 'c', num: 1, val: (r) => num(r.oh), html: (r) => `<span class="num">${num(r.oh).toLocaleString()}</span>` },
       { id: 'cv', label: 'Cover', w: 9, al: 'r', num: 1, val: (r) => (r.cover == null ? -1 : num(r.cover)), html: (r) => (r.cover == null ? '<span class="mut">-</span>' : `<b class="num" style="color:var(--${r.isout || num(r.cover) < 1.5 ? 'red' : 'amber'})">${num(r.cover).toFixed(1)} wks</b>`) },
       { id: 'wk', label: 'Sells / week', w: 9, al: 'r', num: 1, val: (r) => num(r.wk), html: (r) => `<span class="num">${num(r.wk).toLocaleString()}</span>` },
       { id: 'bo', label: 'Back orders', w: 9, al: 'r', num: 1, val: (r) => num(r.bo), html: (r) => (num(r.bo) > 0 ? `<b class="num" style="color:var(--red)">${num(r.bo).toLocaleString()}</b>` : '<span class="mut">-</span>') },
@@ -2151,7 +2153,7 @@ function vStock() {
     const cols = [
       { id: 'n', label: 'Product', w: 24, val: (r) => r.d || '', html: nm },
       { id: 'st', label: 'Status', w: 14, al: 'c', val: (r) => (r.slow ? 0 : 1), html: (r) => (r.slow ? `<span class="pill a">${r.days == null ? 'Never sold' : 'No sale ' + (num(r.days) >= 60 ? Math.round(num(r.days) / 30) + ' mths' : r.days + 'd')}</span>` : '<span class="pill n">Over a year of cover</span>') },
-      { id: 'oh', label: 'On hand', w: 8, al: 'r', num: 1, val: (r) => num(r.oh), html: (r) => `<span class="num">${num(r.oh).toLocaleString()}</span>` },
+      { id: 'oh', label: 'On hand', w: 8, al: 'c', num: 1, val: (r) => num(r.oh), html: (r) => `<span class="num">${num(r.oh).toLocaleString()}</span>` },
       { id: 'val', label: 'Stock value', w: 11, al: 'r', num: 1, val: (r) => num(r.val), html: (r) => `<b class="num">${r.val ? M(r.val) : '-'}</b>` },
       { id: 'cv', label: 'Cover', w: 9, al: 'r', num: 1, val: (r) => (r.cover == null ? 99999 : num(r.cover)), html: (r) => (r.cover == null ? '<span class="mut">-</span>' : num(r.cover) > 260 ? '5 yrs+' : num(r.cover) >= 8.7 ? Math.round(num(r.cover) / 4.33) + ' mths' : num(r.cover).toFixed(1) + ' wks') },
       { id: 'ls', label: 'Last sold', w: 9, al: 'r', num: 1, val: (r) => (r.days == null ? 99999 : num(r.days)), html: (r) => (r.days == null ? '<span class="mut">never</span>' : r.days + 'd ago') },
@@ -2457,7 +2459,7 @@ async function dLoad(id) {
 
 /* price calculator inside the product pop-up: any two of cost, price and GP % give the third. 30% GP is the target, under 25% is yours to approve. */
 function calcHTML(cost, list) {
-  return `<h4>Price calculator</h4><div class="calc" data-cost="${cost > 0 ? cost : ''}" data-list="${list > 0 ? list : ''}">` +
+  return `<div class="calch"><h4>Price calculator</h4><button type="button" class="btn ghost sm" data-calcreset>&#8634; Reset</button></div><div class="calc" data-cost="${cost > 0 ? cost : ''}" data-list="${list > 0 ? list : ''}">` +
     `<label>Cost<input type="number" step="any" min="0" inputmode="decimal" data-calc="cost" value="${cost > 0 ? Math.round(cost * 100) / 100 : ''}"></label>` +
     `<label>GP %<input type="number" step="any" inputmode="decimal" data-calc="gp" value="30"></label>` +
     `<label>Price<input type="number" step="any" min="0" inputmode="decimal" data-calc="price" value="${cost > 0 ? Math.round(cost / 0.7 * 100) / 100 : ''}"></label>` +
@@ -2479,6 +2481,10 @@ function calcUpdate(root, changed) {
   root.querySelector('.cres').innerHTML = out.join('<br>');
 }
 document.addEventListener('input', (e) => { const k = e.target.getAttribute && e.target.getAttribute('data-calc'); if (k) calcUpdate(e.target.closest('.calc'), k); });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-calcreset]'); if (!b) return;
+  const c = b.closest('.calch').nextElementSibling; c.querySelectorAll('input').forEach((x) => { x.value = x.defaultValue; }); calcUpdate(c, 'cost');
+});
 
 /* margin section inside the customer, rep, product and order panels: opened first, filled in when the figures arrive */
 let GPTOK = 0;
