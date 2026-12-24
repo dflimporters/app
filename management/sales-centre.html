@@ -313,6 +313,8 @@ table.dense th,table.dense td{padding-left:10px;padding-right:10px}
 table.dense th:first-child,table.dense td:first-child{padding-left:20px}
 table.dense th:last-child,table.dense td:last-child{padding-right:20px}
 th.r,td.r{text-align:right}
+td:has(>.wr){white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+.lmsg{display:block;box-sizing:border-box;width:100%;min-height:190px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:var(--body);font-size:13px;line-height:1.5;color:var(--ink);resize:vertical}
 th.c,td.c{text-align:center}
 th.c .sorth{padding-left:10px} /* balances the sort arrow, so the heading words sit over the figures */
 .sorth{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
@@ -438,6 +440,7 @@ textarea{resize:vertical;line-height:1.5;font-size:13px}
 .list button.li:hover{background:var(--blue-t)}
 .list button.li small{color:var(--ink3);display:block;font-size:12px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.acts a.btn{text-decoration:none;text-align:center}
 .callout{border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 .callout.r{background:var(--red-t);color:#8f1f1f}.callout.a{background:var(--amber-t);color:#7a4a0c}.callout.g{background:var(--green-t);color:#0f5f31}.callout.n{background:var(--blue-t);color:#1d4a9e}
 .modal{position:fixed;inset:0;z-index:302;display:none;align-items:center;justify-content:center;padding:16px}
@@ -695,7 +698,7 @@ h3.sub{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.8p
 @media (max-width:640px){
   .content{padding-left:10px;padding-right:10px}
   /* iPhones zoom the whole page when a box with small writing is tapped */
-  input,select,textarea,.search input,.filters input.s,.filters select{font-size:16px}
+  input,select,textarea,.search input,.filters input.s,.filters select,.lmsg{font-size:16px}
 
   /* title, refresh and card on one line, search underneath */
   .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 6px;align-items:center;padding-block:12px 4px}
@@ -1670,6 +1673,17 @@ function gxProdFall(sc) {
     const why = co != null && co > 0.03 && co >= -(pr || 0) ? `Cost up ${pct(co, 0)}` : pr != null && pr < -0.03 ? `Price down ${pct(-pr, 0)}` : 'Mix of what sold';
     return { s, pa, pb, d: pa - pb, imp: (pa - pb) * ra, why }; }).filter((x) => x && x.d <= -0.02).sort((a, b) => a.imp - b.imp);
 }
+/* likely cause of a thin or loss-making invoice line, as on the Category Manager Hub: the price against the product's usual price
+   this year, else the cost against current stock cost. A pointer, not a verdict */
+const usualPrice = (sku) => { const s = GX.prep.skuBy.get(sku); return s ? div(num(s.ytd_rev), num(s.ytd_qty)) : null; };
+const slipCause = (r) => {
+  const s = GX.prep.skuBy.get(r.sku), usual = usualPrice(r.sku), pd = usual ? num(r.price) / usual - 1 : null, cd = s && num(s.avg_cost) ? num(r.cost) / num(s.avg_cost) - 1 : null;
+  if (pd != null && pd < -0.08) return `Priced ${pct(-pd, 0)} below its usual price`;
+  if (cd != null && cd > 0.1) return `Cost ${pct(cd, 0)} above current stock cost`;
+  if (num(r.gp) >= 0) return 'Thin margin at the usual price';
+  if (usual == null) return 'Priced under cost';
+  return usual <= num(r.cost) ? 'Usual price is not covering the cost' : `Thin margin, and priced ${pct(-pd, 0)} below usual`;
+};
 const gxDays = (dt_) => Math.round((new Date(GX.prep.max + 'T12:00:00') - new Date(String(dt_).slice(0, 10) + 'T12:00:00')) / 864e5);
 
 function gxMargin(md, col) {
@@ -1715,12 +1729,13 @@ function gxMargin(md, col) {
     const rows = view === 'below' ? below : low;
     tbl = dt('gx' + view, [
       { id: 'dt', label: 'Invoice', w: 10, val: (r) => r.dt, html: (r) => two(esc(r.ref), fmtShort(r.dt)) },
-      { id: 'cn', label: 'Customer', w: 25, val: (r) => r.cn, html: (r) => two(esc(tc(r.cn)), esc(r.rep || 'No rep')) },
-      { id: 'd', label: 'Product', w: 29, val: (r) => r.d || '', html: (r) => two(gxName(r.d || r.sku), esc(r.c)) },
+      { id: 'cn', label: 'Customer', w: 20, val: (r) => r.cn, html: (r) => two(esc(tc(r.cn)), esc(r.rep || 'No rep')) },
+      { id: 'd', label: 'Product', w: 24, val: (r) => r.d || '', html: (r) => two(gxName(r.d || r.sku), esc(r.c)) },
       { id: 'p', label: 'Price', w: 11, al: 'c', num: 1, val: (r) => num(r.price), html: (r) => two(P(r.price), 'cost ' + P(r.cost)) },
-      { id: 'gpp', label: 'GP %', w: 10, al: 'c', num: 1, val: (r) => (num(r.rev) ? num(r.gp) / num(r.rev) : -9), html: (r) => gpPct(gpp(r.gp, r.rev)) },
-      { id: 'gp', label: view === 'below' ? 'Lost' : 'GP', w: 11, al: 'c', num: 1, val: (r) => num(r.gp), html: (r) => (num(r.gp) < 0 ? red(Ms(r.gp)) : n0(Ms(r.gp))) }],
-      rows, { def: { id: 'gp', dir: view === 'below' ? 1 : -1 }, open: (r) => 'prod:' + r.sku, minw: 760, empty: 'None in this period.' });
+      { id: 'gpp', label: 'GP %', w: 8, al: 'c', num: 1, val: (r) => (num(r.rev) ? num(r.gp) / num(r.rev) : -9), html: (r) => gpPct(gpp(r.gp, r.rev)) },
+      { id: 'gp', label: view === 'below' ? 'Lost' : 'GP', w: 9, al: 'c', num: 1, val: (r) => num(r.gp), html: (r) => (num(r.gp) < 0 ? red(Ms(r.gp)) : n0(Ms(r.gp))) },
+      { id: 'why', label: 'Likely cause', w: 18, val: (r) => slipCause(r), html: (r) => `<span class="mut wr">${esc(slipCause(r))}</span>` }],
+      rows, { def: { id: 'gp', dir: view === 'below' ? 1 : -1 }, open: (r) => `line:${r.ref}|${r.sku}|${r.price}|${r.qty}`, minw: 900, empty: 'None in this period.' });
   } else if (view === 'falling') {
     tbl = dt('gxfall', [
       { id: 'n', label: 'Customer', w: 34, val: (r) => r.cn, html: (r) => two(esc(tc(r.cn)), esc(r.rep || 'No rep')) },
@@ -1761,7 +1776,7 @@ function gxMargin(md, col) {
       { id: 'sh', label: 'Short of ' + GP_FLOOR + '%', w: 12, al: 'c', num: 1, val: (r) => num(r.loss) + num(r.short), html: (r) => red(M(num(r.loss) + num(r.short))) }],
       (md.risk || []).filter((r) => gxMatch(r.nbr, r.cust, r.rep)), { def: { id: 'sh', dir: -1 }, open: (r) => 'order:' + r.nbr, minw: 760, empty: 'No open order is priced under ' + GP_FLOOR + '%.' });
   }
-  const note = isLines ? `Lines invoiced ${view === 'below' ? 'below cost' : `from 0% to ${GP_FLOOR}% GP`} in the last ${days} days. Free goods at J$0 are left out.`
+  const note = isLines ? `Lines invoiced ${view === 'below' ? 'below cost' : `from 0% to ${GP_FLOOR}% GP`} in the last ${days} days. Free goods at J$0 are left out. Click a line for the quantity and a message to the rep.`
     : view === 'falling' ? 'Customers with J$500K of sales in both years whose GP % has fallen 3 points or more.'
     : view === 'products' ? 'Products with J$200K of sales in both periods whose GP % has fallen 2 points or more, finished months only.'
     : view === 'cats' && sc.all ? '&ldquo;No product&rdquo; is the credits that name no product, so the rows add up to the company total.'
@@ -1869,6 +1884,37 @@ function dRet(key) {
     `<div class="list">${i.rc_note ? li('Note on the return order', esc(i.rc_note)) : ''}${i.inv_ref ? li('Original invoice', esc(i.inv_ref), fmtShort(i.inv_date)) : ''}${i.rc_nbr ? li('Return order', esc(i.rc_nbr), i.rc_kind === 2 ? 'likely match' : '') : ''}${num(i.prior_n) ? li('Repeat', `${num(i.prior_n)} other credit${num(i.prior_n) === 1 ? '' : 's'}`, 'same store and product, last 90 days') : ''}</div>` +
     `<h4>What to do</h4><p class="dsum">${todo}</p><div class="acts">${noteBtn(`Hi ${first(l.rep || '')}, credit ${ref} for ${tc(l.cn)}: ${qty.toLocaleString()} cases of ${l.d || l.sku || 'goods'}, ${M(amt)}. Reason: ${rcName(code)}. ${todo}`)}</div>`);
 }
+
+/* one thin or loss-making invoice line: what was sold, to whom, and a message to the rep that can be edited before it goes.
+   The message leaves out cost and GP %, since it goes to the rep */
+function dLine(key) {
+  const P_ = GX.prep; if (!P_) return; const [ref, sku, price, qty] = key.split('|');
+  const l = P_.slip.find((r) => r.ref === ref && r.sku === sku && String(r.price) === price && String(r.qty) === qty); if (!l) return;
+  const name = String(l.d || l.sku).replace(/\s+/g, ' ').trim(), q = num(l.qty), gp = num(l.gp), usual = usualPrice(l.sku), s = P_.skuBy.get(l.sku);
+  const rep = l.rep && l.rep !== 'Unassigned' ? l.rep : '';
+  const again = P_.slip.filter((r) => r !== l && r.cid === l.cid && r.sku === l.sku).sort((a, b) => String(b.dt).localeCompare(String(a.dt)));
+  const also = P_.slip.filter((r) => r !== l && r.ref === l.ref);
+  const msg = `${rep ? 'Hi ' + first(rep) + ', ' : ''}please check invoice ${l.ref} (${fmtShort(l.dt)}).\n\n${tc(l.cn)}\n${name}\n${q.toLocaleString()} sold at ${P(l.price)} each, ${P(l.rev)} in total.` +
+    `${usual && num(l.price) < usual * 0.92 ? '\nIts usual price this year is about ' + P(usual) + '.' : ''}\n\nThis was ${gp < 0 ? 'below cost' : 'under our margin floor'}. Why was this price given?`;
+  const line = (r) => li(`${esc(r.ref)}<small>${fmtShort(r.dt)}${r.sku === l.sku ? '' : ' &middot; ' + esc(String(r.d || r.sku))}</small>`, `${num(r.qty).toLocaleString()} at ${P(r.price)}`, `GP ${P(r.gp)}`);
+  openPanel(tc(l.cn), 'Invoice ' + l.ref, `${gxName(name)} &middot; ${esc(l.rep || 'No rep')}`,
+    `<div class="facts">${fact('Quantity sold', q.toLocaleString(), fmtShort(l.dt))}${fact('Price each', P(l.price), 'cost ' + P(l.cost))}${fact(gp < 0 ? 'Lost' : 'GP', P(Math.abs(gp)), (num(l.rev) ? pct(gp / num(l.rev)) + ' GP on ' : '') + P(l.rev), gp < 0 ? 'r' : 'a')}</div>` +
+    `<div class="list">${li('Likely cause', esc(slipCause(l)))}${usual ? li('Usual price this year', P(usual)) : ''}${s && num(s.avg_cost) ? li('Current stock cost', P(s.avg_cost)) : ''}</div>` +
+    (again.length ? `<h4>Other low-margin sales of this to them</h4><div class="list">${again.slice(0, 5).map(line).join('')}</div>` : '') +
+    (also.length ? `<h4>Other low-margin lines on this invoice</h4><div class="list">${also.slice(0, 5).map(line).join('')}</div>` : '') +
+    `<h4>Message to ${rep ? esc(first(rep)) : 'the rep'}</h4><textarea class="lmsg" aria-label="Message to the rep" data-rep="${esc(rep)}">${esc(msg)}</textarea>` +
+    `<div class="acts"><a class="btn" data-linewa target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a><button type="button" class="btn ghost" data-linecopy>Copy message</button>` +
+    `<button type="button" class="btn ghost" data-open="prod:${esc(l.sku)}">Open product</button><button type="button" class="btn ghost" data-open="cust:${esc(l.cid)}">Open customer</button></div>`);
+  lineWa();
+}
+/* the WhatsApp link carries whatever is in the box, to the rep's number (or their cover's) when it is on file */
+async function lineWa() {
+  const box = document.querySelector('.lmsg'), a = document.querySelector('[data-linewa]'); if (!box || !a) return;
+  const rep = box.getAttribute('data-rep'), tel = rep ? (await repPhones())[repKey(COVERED[rep] || rep)] : '';
+  a.href = `https://wa.me/${tel || ''}?text=${encodeURIComponent(box.value)}`;
+}
+document.addEventListener('input', (e) => { if (e.target.classList && e.target.classList.contains('lmsg')) lineWa(); });
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-linecopy]')) copyText(document.querySelector('.lmsg').value); });
 
 const GV = [['Promotion', 'Promotions and tastings', '#1E8CA3'], ['Customer appreciation', 'Gifts to customers', '#7A4BC4'], ['Sales samples', 'Samples for the sales team', '#1A8F4C'], ['Donations', 'Churches, schools, charities', '#C47A1A']];
 function gxGive(col) {
@@ -2885,7 +2931,7 @@ function dSupport(n) {
 }
 function openDrawer(spec) {
   const i = spec.indexOf(':'), type = spec.slice(0, i), key = spec.slice(i + 1);
-  if (type === 'cust') dCust(key); else if (type === 'order') dOrder(key); else if (type === 'rep') dRep(key); else if (type === 'support') dSupport(key); else if (type === 'prod') dProduct(key); else if (type === 'cat') dCat(key); else if (type === 'load') dLoad(key); else if (type === 'ret') dRet(key); else if (type === 'pen') dPen(key);
+  if (type === 'cust') dCust(key); else if (type === 'order') dOrder(key); else if (type === 'rep') dRep(key); else if (type === 'support') dSupport(key); else if (type === 'prod') dProduct(key); else if (type === 'line') dLine(key); else if (type === 'cat') dCat(key); else if (type === 'load') dLoad(key); else if (type === 'ret') dRet(key); else if (type === 'pen') dPen(key);
 }
 
 /* ---------- WhatsApp cards (images) ---------- */
@@ -3195,7 +3241,7 @@ if (window.DFL_PROFILE) start();
     'n,st,db,b0,pen,q,a': ['n', 'st', 'db,pen,a'],
     'n,area,rng,n1,n0,lost,gap': ['n', 'area', 'n1,lost,gap'],
     'rep,y,pen,l,stop,notyet,neu,ar,room': ['rep', '', 'y,pen,notyet'],
-    'dt,cn,d,p,gpp,gp': ['cn', 'd', 'p,gpp,gp'],
+    'dt,cn,d,p,gpp,gp,why': ['cn', 'd,why', 'p,gpp,gp'],
     'n,lg,g,d,imp': ['n', '', 'g,d,imp'],
     'n,lg,g,d,imp,why': ['n', '', 'g,d,imp'],
     'n,rev,gp,gpp,dl': ['n', '', 'rev,gp,gpp'],
